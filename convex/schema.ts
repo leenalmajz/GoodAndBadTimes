@@ -56,6 +56,17 @@ export default defineSchema({
     videoId: v.id('funnyVideos'),
   }).index('by_user_and_video', ['userId', 'videoId']),
 
+  // Virtual postcards between linked buddies. Content is revealed when opened.
+  postcards: defineTable({
+    fromId: v.id('users'),
+    toId: v.id('users'),
+    message: v.optional(v.string()),
+    drawingId: v.optional(v.id('_storage')),
+    openedAt: v.optional(v.number()),
+  })
+    .index('by_to', ['toId'])
+    .index('by_from', ['fromId']),
+
   pushSubscriptions: defineTable({
     userId: v.id('users'),
     endpoint: v.string(),

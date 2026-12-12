@@ -17,6 +17,7 @@ export function Home({
   onCheckIn: () => void
 }) {
   const recent = useQuery(api.moodLogs.mine, { limit: 5 })
+  const unopened = useQuery(api.postcards.unopenedCount) ?? 0
   const needsSupport =
     saved !== null && (saved.score < 20 || saved.emotions.some((e) => URGENT_EMOTIONS.has(e)))
 
@@ -58,7 +59,14 @@ export function Home({
       <button type="button" className="path-card path-self" onClick={() => onPick('self')}>
         <span className="path-emoji" aria-hidden="true">🫶</span>
         <span>
-          <strong>Get support</strong>
+          <strong>
+            Get support
+            {unopened > 0 && (
+              <span className="badge" aria-label={`${unopened} unopened postcards`}>
+                {unopened}
+              </span>
+            )}
+          </strong>
           <span className="path-sub">Things that can help lift your mood</span>
         </span>
       </button>
