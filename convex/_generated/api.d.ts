@@ -9,7 +9,12 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as buddies from "../buddies.js";
+import type * as lib from "../lib.js";
 import type * as moodLogs from "../moodLogs.js";
+import type * as push from "../push.js";
+import type * as pushStore from "../pushStore.js";
+import type * as sos from "../sos.js";
 import type * as users from "../users.js";
 
 import type {
@@ -20,7 +25,12 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  buddies: typeof buddies;
+  lib: typeof lib;
   moodLogs: typeof moodLogs;
+  push: typeof push;
+  pushStore: typeof pushStore;
+  sos: typeof sos;
   users: typeof users;
 }>;
 

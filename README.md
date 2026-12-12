@@ -41,6 +41,22 @@ Backend code lives in `convex/`. `npx convex dev` pushes every change to your de
    ```
    Locally nothing is needed (defaults to `localhost:5173`). Vercel preview URLs can't sign in, because each has its own domain; test sign-in locally or in production.
 
+## Support buddy alerts (Web Push)
+
+Holding the purple corn sends a push notification to every phone where an accepted buddy turned on alerts
+(Buddies → *Alerts on this phone*). Each Convex deployment needs its own VAPID keys:
+
+```bash
+npx web-push generate-vapid-keys            # prints a public and a private key
+npx convex env set VAPID_PUBLIC_KEY <public>        # add --prod for production
+npx convex env set VAPID_PRIVATE_KEY <private>
+npx convex env set VAPID_SUBJECT https://good-and-bad-times.vercel.app
+```
+
+Without them the app still works, but the corn's status sheet says alerts aren't set up. On iPhone, a buddy must
+add the app to the Home Screen before alerts can be turned on. iOS plays the normal notification sound and won't
+break through silent mode.
+
 ## Install on a phone
 
 - **iPhone:** open the URL in Safari → Share → Add to Home Screen (push works only from the home-screen app, iOS 16.4+).
