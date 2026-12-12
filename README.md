@@ -34,6 +34,12 @@ Backend code lives in `convex/`. `npx convex dev` pushes every change to your de
    vercel env add CONVEX_DEPLOY_KEY production   # paste the key from step 2
    ```
    The build command is already set in `vercel.json`.
+4. **Passkey sign-in in production:** passkeys are tied to the domain, so the production Convex deployment needs:
+   ```bash
+   npx convex env set --prod PASSKEY_RP_ID good-and-bad-times.vercel.app
+   npx convex env set --prod PASSKEY_ORIGIN https://good-and-bad-times.vercel.app
+   ```
+   Locally nothing is needed (defaults to `localhost:5173`). Vercel preview URLs can't sign in, because each has its own domain; test sign-in locally or in production.
 
 ## Install on a phone
 
