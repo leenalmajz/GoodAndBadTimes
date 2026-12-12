@@ -273,7 +273,6 @@ textarea {
   color: #fff;
 }
 .chip-add {
-  margin-top: 10px;
   border-style: dashed;
   color: var(--purple-dark);
 }
@@ -330,4 +329,14 @@ textarea {
   display: flex;
   justify-content: space-between;
   gap: 8px;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: -8px -4px 0 0;
+}
+.card-actions .link-button {
+  font-size: 0.9rem;
+  padding: 4px;
 }
