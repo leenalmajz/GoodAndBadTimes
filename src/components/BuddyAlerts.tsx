@@ -7,14 +7,14 @@ import { MoodFace } from './MoodFace'
 const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 /** Shown to a buddy while someone they support has an active alert. */
-export function BuddyAlerts() {
+export function BuddyAlerts({ floating = false }: { floating?: boolean }) {
   const alerts = useQuery(api.sos.forMe)
   const acknowledge = useMutation(api.sos.acknowledge)
   const [open, setOpen] = useState<string | null>(null)
   if (!alerts || alerts.length === 0) return null
 
   return (
-    <div className="buddy-alerts">
+    <div className={`buddy-alerts${floating ? ' floating' : ''}`}>
       {alerts.map((a) => (
         <section key={a.alertId} className="card alert-card" role="alert">
           <h2>💜 {a.username} needs you now</h2>
