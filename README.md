@@ -2,42 +2,38 @@
 
 A self-care web app (PWA) for hard moments, used together with a support buddy.
 
-**Stack:** React + Vite + TypeScript · vite-plugin-pwa · Supabase (Postgres, Auth, Storage, Edge Functions) · Vercel hosting
+**Stack:** React + Vite + TypeScript · vite-plugin-pwa · Convex (database, auth, file storage, scheduled jobs) · Vercel hosting
 
 ## How deploys work
 
 | What | Trigger | Where |
 |---|---|---|
-| Web app | push / merge to `main` | Vercel production (Git integration) |
-| Web app preview | push to any other branch / PR | Vercel preview URL |
-| DB migrations + edge functions | merge to `main` touching `supabase/**` | `.github/workflows/supabase-deploy.yml` |
-| Lint + build check | every PR and push to `main` | `.github/workflows/ci.yml` |
+| Web app + Convex functions | push / merge to `main` | Vercel production. Its build runs `npx convex deploy`, which pushes the backend first |
+| Web app preview | push to any other branch / PR | Vercel preview URL (frontend only, unless a Convex preview deploy key is set) |
+| Lint + typecheck + build | every PR and push to `main` | `.github/workflows/ci.yml` |
 
 ## Local development
 
 ```bash
 npm install
-npm run db:start          # local Supabase in Docker; prints API URL + anon key
-cp .env.example .env.local  # paste the anon key in
-npm run dev               # http://localhost:5173
+npx convex dev   # first run: log in + create the project; writes .env.local; keep it running
+npm run dev      # in a second terminal → http://localhost:5173
 ```
 
-Database changes: `npm run db:new <name>` → edit the SQL in `supabase/migrations/` → `npm run db:reset` to apply locally → merge to `main` to apply in production.
+Backend code lives in `convex/`. `npx convex dev` pushes every change to your dev deployment instantly. Commit `convex/_generated/`.
 
 ## One-time setup
 
-1. **Supabase:** create a project at supabase.com, then `npx supabase login` and `npx supabase link --project-ref <ref>`.
-2. **GitHub secrets** (used by the deploy workflow):
+1. **Convex:** `npx convex login`, then `npx convex dev` and pick "create a new project".
+2. **Production deploy key:** Convex dashboard → your project → Production deployment → Settings → *Generate Production Deploy Key* (with the `deployment:deploy` permission).
+3. **Vercel:**
    ```bash
-   gh secret set SUPABASE_ACCESS_TOKEN   # supabase.com → Account → Access Tokens
-   gh secret set SUPABASE_DB_PASSWORD    # the password chosen when creating the project
-   gh secret set SUPABASE_PROJECT_ID     # the project ref
+   vercel login
+   vercel link
+   vercel git connect
+   vercel env add CONVEX_DEPLOY_KEY production   # paste the key from step 2
    ```
-3. **Vercel:** `vercel login`, `vercel link`, `vercel git connect`, then add env vars:
-   ```bash
-   vercel env add VITE_SUPABASE_URL production
-   vercel env add VITE_SUPABASE_ANON_KEY production
-   ```
+   The build command is already set in `vercel.json`.
 
 ## Install on a phone
 
