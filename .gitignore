@@ -25,3 +25,6 @@ dist-ssr
 
 # Playwright MCP
 .playwright-mcp
+.vercel
+.env*
+!.env.example
