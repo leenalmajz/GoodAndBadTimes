@@ -41,6 +41,21 @@ export default defineSchema({
     ),
   }).index('by_user_and_status', ['userId', 'status']),
 
+  // Funny videos anyone can share; everyone sees them in the feed.
+  funnyVideos: defineTable({
+    youtubeId: v.string(),
+    title: v.string(),
+    addedBy: v.id('users'),
+  })
+    .index('by_youtube_id', ['youtubeId'])
+    .index('by_added_by', ['addedBy']),
+
+  // "Not funny anymore": hidden for this user only.
+  hiddenVideos: defineTable({
+    userId: v.id('users'),
+    videoId: v.id('funnyVideos'),
+  }).index('by_user_and_video', ['userId', 'videoId']),
+
   pushSubscriptions: defineTable({
     userId: v.id('users'),
     endpoint: v.string(),

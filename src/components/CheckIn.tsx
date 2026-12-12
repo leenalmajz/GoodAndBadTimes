@@ -1,7 +1,7 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
-import { HARD_EMOTIONS, LIGHTER_EMOTIONS, URGENT_EMOTIONS, moodLabel } from '../emotions'
+import { HARD_EMOTIONS, LIGHTER_EMOTIONS, moodLabel } from '../emotions'
 import { MoodFace } from './MoodFace'
 
 type Category = 'hard' | 'lighter'
@@ -28,9 +28,10 @@ function loadCustom(): CustomEmotions {
   }
 }
 
-type Saved = { score: number; emotions: string[] }
+export type Saved = { score: number; emotions: string[] }
 
-export function CheckIn() {
+/** The mood check-in. Calls onDone with what was saved, or null when skipped. */
+export function CheckIn({ onDone }: { onDone: (saved: Saved | null) => void }) {
   const [score, setScore] = useState(50)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [custom, setCustom] = useState<CustomEmotions>(loadCustom)
@@ -38,8 +39,6 @@ export function CheckIn() {
   const [showNote, setShowNote] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [saved, setSaved] = useState<Saved | null>(null)
-  const [skipped, setSkipped] = useState(false)
   const logMood = useMutation(api.moodLogs.log)
 
   const toggle = (emotion: string) =>
@@ -68,30 +67,12 @@ export function CheckIn() {
     const emotions = [...selected]
     try {
       await logMood({ score, emotions, note: note.trim() || undefined })
-      setSaved({ score, emotions })
-      window.scrollTo({ top: 0 })
-      setSelected(new Set())
-      setNote('')
-      setShowNote(false)
-      setScore(50)
+      onDone({ score, emotions })
     } catch {
       setError("Couldn't save your check-in. Check your connection and try again.")
     } finally {
       setSaving(false)
     }
-  }
-
-  if (saved || skipped) {
-    return (
-      <AfterView
-        saved={saved}
-        onCheckIn={() => {
-          setSaved(null)
-          setSkipped(false)
-          window.scrollTo({ top: 0 })
-        }}
-      />
-    )
   }
 
   return (
@@ -101,10 +82,7 @@ export function CheckIn() {
           <button
             type="button"
             className="link-button"
-            onClick={() => {
-              setSkipped(true)
-              window.scrollTo({ top: 0 })
-            }}
+            onClick={() => onDone(null)}
           >
             Skip for now
           </button>
@@ -246,87 +224,4 @@ function EmotionGroup({
       )}
     </>
   )
-}
-
-/** Shown after saving a check-in, or after skipping it (saved is null). */
-function AfterView({ saved, onCheckIn }: { saved: Saved | null; onCheckIn: () => void }) {
-  const recent = useQuery(api.moodLogs.mine, { limit: 5 })
-  const needsSupport =
-    saved !== null && (saved.score < 20 || saved.emotions.some((e) => URGENT_EMOTIONS.has(e)))
-
-  return (
-    <main className="screen checkin">
-      {saved ? (
-        <section className="card center-text">
-          <MoodFace score={saved.score} size={110} />
-          <h1>Checked in</h1>
-          <p className="muted">
-            {saved.score < 35
-              ? "Thank you for being honest with yourself. That's a hard thing to do right now."
-              : 'Thanks for checking in with yourself.'}
-          </p>
-        </section>
-      ) : (
-        <section className="card center-text">
-          <h1>That's okay</h1>
-          <p className="muted">
-            You don't have to put it into words right now. You can check in later, whenever it feels right.
-          </p>
-        </section>
-      )}
-
-      {needsSupport && (
-        <section className="card support-card">
-          <h2>You don't have to get through this alone</h2>
-          <p>
-            Reach out to your support person. If you might act on thoughts of hurting yourself, call your
-            local emergency number or a crisis line now.
-          </p>
-          <a className="secondary block" href="https://findahelpline.com" target="_blank" rel="noreferrer">
-            Find a crisis line near you
-          </a>
-        </section>
-      )}
-
-      <section className="card">
-        <h2>Coming next</h2>
-        <p className="muted small">Breathing aid, grounding tasks, journal and funny videos will live here.</p>
-      </section>
-
-      <section className="card">
-        <h2>Recent check-ins</h2>
-        {recent === undefined ? (
-          <p className="muted small">Loading…</p>
-        ) : recent.length === 0 ? (
-          <p className="muted small">No check-ins yet.</p>
-        ) : (
-          <ul className="recent">
-            {recent.map((log) => (
-              <li key={log._id}>
-                <MoodFace score={log.score} size={36} />
-                <div>
-                  <div className="recent-top">
-                    <strong>{moodLabel(log.score)}</strong>
-                    <span className="muted small">{formatTime(log._creationTime)}</span>
-                  </div>
-                  {log.emotions.length > 0 && <div className="muted small">{log.emotions.join(' · ')}</div>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <button type="button" className="secondary save-button" onClick={onCheckIn}>
-        {saved ? 'New check-in' : 'Check in now'}
-      </button>
-    </main>
-  )
-}
-
-function formatTime(ms: number): string {
-  const d = new Date(ms)
-  const sameDay = d.toDateString() === new Date().toDateString()
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  return sameDay ? time : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`
 }
