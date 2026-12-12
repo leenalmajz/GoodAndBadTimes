@@ -1,11 +1,14 @@
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
 
-// Tables get added feature by feature (mood logs, buddy pairs, SOS alerts, ...).
 export default defineSchema({
+  // Usernames and passkeys live in the Convex Auth components, not here.
+  users: defineTable({}),
+
   moodLogs: defineTable({
+    userId: v.id('users'),
     score: v.number(), // 0 (worst) – 100 (best)
     emotions: v.array(v.string()),
     note: v.optional(v.string()),
-  }),
+  }).index('by_user', ['userId']),
 })
