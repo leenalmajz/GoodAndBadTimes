@@ -1,34 +1,56 @@
+import { useQuery } from 'convex/react'
+import { api } from '../../convex/_generated/api'
 import type { Path } from './Home'
 
-export type Tool = 'funny-videos' | 'share-video'
+export type Tool = 'funny-videos' | 'share-video' | 'open-post' | 'write-postcard'
 
-type Tile = { tool?: Tool; emoji: string; title: string; sub: string }
+type Tile = { tool?: Tool; emoji: string; title: string; sub: string; badge?: number; locked?: boolean }
 
-const TILES: Record<Path, { title: string; intro: string; tiles: Tile[] }> = {
-  self: {
-    title: 'Get support',
-    intro: 'Pick whatever feels doable. Small things count.',
-    tiles: [
+export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => void; onOpen: (tool: Tool) => void }) {
+  const inbox = useQuery(api.postcards.inbox, path === 'self' ? {} : 'skip')
+
+  let title: string
+  let intro: string
+  let tiles: Tile[]
+  if (path === 'self') {
+    const unopened = inbox?.cards.filter((c) => !c.opened).length ?? 0
+    const hasCards = (inbox?.cards.length ?? 0) > 0
+    const postSub = !hasCards
+      ? 'No postcards yet'
+      : inbox?.canOpen
+        ? unopened > 0
+          ? 'Postcards from your buddies'
+          : 'Read your postcards again'
+        : inbox?.reason === 'FEELING_OKAY'
+          ? 'Saved for harder moments 💜'
+          : 'Opens after a check-in where you feel low'
+    title = 'Get support'
+    intro = 'Pick whatever feels doable. Small things count.'
+    tiles = [
       { tool: 'funny-videos', emoji: '😂', title: 'Funny videos', sub: 'Scroll through videos picked to make you laugh' },
+      {
+        tool: 'open-post',
+        emoji: '💌',
+        title: 'Open post',
+        sub: postSub,
+        badge: unopened,
+        locked: !hasCards || !inbox?.canOpen,
+      },
       { emoji: '🌬️', title: 'Breathing', sub: 'Coming soon' },
       { emoji: '🪨', title: 'Grounding tasks', sub: 'Coming soon' },
       { emoji: '📓', title: 'Journal', sub: 'Coming soon' },
-    ],
-  },
-  give: {
-    title: 'Support someone',
-    intro: 'A little care goes a long way on a hard day.',
-    tiles: [
+    ]
+  } else {
+    title = 'Support someone'
+    intro = 'A little care goes a long way on a hard day.'
+    tiles = [
       { tool: 'share-video', emoji: '😂', title: 'Send a funny video', sub: 'Share a YouTube video that makes people laugh' },
-      { emoji: '💌', title: 'Virtual postcard', sub: 'Coming soon' },
+      { tool: 'write-postcard', emoji: '💌', title: 'Virtual postcard', sub: 'Draw or write something for your buddy' },
       { emoji: '🎨', title: 'Draw something', sub: 'Coming soon' },
       { emoji: '🎥', title: 'Video message', sub: 'Coming soon' },
-    ],
-  },
-}
+    ]
+  }
 
-export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => void; onOpen: (tool: Tool) => void }) {
-  const { title, intro, tiles } = TILES[path]
   return (
     <main className="screen checkin">
       <button type="button" className="link-button back" onClick={onBack}>
@@ -44,9 +66,14 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
             key={t.title}
             type="button"
             className="tile"
-            disabled={!t.tool}
+            disabled={!t.tool || t.locked}
             onClick={() => t.tool && onOpen(t.tool)}
           >
+            {t.badge ? (
+              <span className="badge tile-badge" aria-label={`${t.badge} new`}>
+                {t.badge}
+              </span>
+            ) : null}
             <span className="tile-emoji" aria-hidden="true">
               {t.emoji}
             </span>
