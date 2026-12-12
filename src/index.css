@@ -273,7 +273,6 @@ textarea {
   color: #fff;
 }
 .chip-add {
-  margin-top: 10px;
   border-style: dashed;
   color: var(--purple-dark);
 }

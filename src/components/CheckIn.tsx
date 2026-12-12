@@ -4,14 +4,27 @@ import { api } from '../../convex/_generated/api'
 import { HARD_EMOTIONS, LIGHTER_EMOTIONS, URGENT_EMOTIONS, moodLabel } from '../emotions'
 import { MoodFace } from './MoodFace'
 
-const CUSTOM_KEY = 'gbt.customEmotions'
+type Category = 'hard' | 'lighter'
+type CustomEmotions = Record<Category, string[]>
 
-function loadCustom(): string[] {
+const CUSTOM_KEY = 'gbt.customEmotions.v2'
+const LEGACY_CUSTOM_KEY = 'gbt.customEmotions' // flat list from before the split
+
+const strings = (x: unknown): string[] =>
+  Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []
+
+function loadCustom(): CustomEmotions {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(CUSTOM_KEY) ?? '[]')
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
+    const raw = localStorage.getItem(CUSTOM_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<Record<Category, unknown>>
+      return { hard: strings(parsed.hard), lighter: strings(parsed.lighter) }
+    }
+    // Older custom feelings had no group; they were mostly hard ones.
+    const legacy = strings(JSON.parse(localStorage.getItem(LEGACY_CUSTOM_KEY) ?? '[]'))
+    return { hard: legacy, lighter: [] }
   } catch {
-    return []
+    return { hard: [], lighter: [] }
   }
 }
 
@@ -20,9 +33,7 @@ type Saved = { score: number; emotions: string[] }
 export function CheckIn() {
   const [score, setScore] = useState(50)
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [custom, setCustom] = useState<string[]>(loadCustom)
-  const [adding, setAdding] = useState(false)
-  const [draft, setDraft] = useState('')
+  const [custom, setCustom] = useState<CustomEmotions>(loadCustom)
   const [note, setNote] = useState('')
   const [showNote, setShowNote] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -39,13 +50,12 @@ export function CheckIn() {
       return next
     })
 
-  const addCustom = () => {
-    const name = draft.trim().slice(0, 40)
-    setDraft('')
-    setAdding(false)
+  const addCustom = (category: Category, raw: string) => {
+    const name = raw.trim().slice(0, 40)
     if (!name) return
-    if (!custom.includes(name)) {
-      const next = [...custom, name]
+    const builtIn: readonly string[] = category === 'hard' ? HARD_EMOTIONS : LIGHTER_EMOTIONS
+    if (!builtIn.includes(name) && !custom[category].includes(name)) {
+      const next = { ...custom, [category]: [...custom[category], name] }
       setCustom(next)
       localStorage.setItem(CUSTOM_KEY, JSON.stringify(next))
     }
@@ -124,40 +134,21 @@ export function CheckIn() {
       <section className="card">
         <h2>What are you feeling?</h2>
         <p className="muted small">Pick as many as fit. It's okay if they don't make sense together.</p>
-        <EmotionChips items={HARD_EMOTIONS} selected={selected} onToggle={toggle} />
+        <EmotionGroup
+          label="Harder feelings"
+          items={[...HARD_EMOTIONS, ...custom.hard]}
+          selected={selected}
+          onToggle={toggle}
+          onAdd={(name) => addCustom('hard', name)}
+        />
         <h3 className="chip-group-title">Lighter feelings</h3>
-        <EmotionChips items={LIGHTER_EMOTIONS} selected={selected} onToggle={toggle} />
-        {custom.length > 0 && (
-          <>
-            <h3 className="chip-group-title">Yours</h3>
-            <EmotionChips items={custom} selected={selected} onToggle={toggle} />
-          </>
-        )}
-        {adding ? (
-          <form
-            className="add-emotion"
-            onSubmit={(e) => {
-              e.preventDefault()
-              addCustom()
-            }}
-          >
-            <input
-              autoFocus
-              value={draft}
-              maxLength={40}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="Name the feeling"
-              aria-label="Your own feeling"
-            />
-            <button type="submit" className="secondary">
-              Add
-            </button>
-          </form>
-        ) : (
-          <button type="button" className="chip chip-add" onClick={() => setAdding(true)}>
-            + Add your own
-          </button>
-        )}
+        <EmotionGroup
+          label="Lighter feelings"
+          items={[...LIGHTER_EMOTIONS, ...custom.lighter]}
+          selected={selected}
+          onToggle={toggle}
+          onAdd={(name) => addCustom('lighter', name)}
+        />
       </section>
 
       <section className="card">
@@ -191,29 +182,69 @@ export function CheckIn() {
   )
 }
 
-function EmotionChips({
+function EmotionGroup({
+  label,
   items,
   selected,
   onToggle,
+  onAdd,
 }: {
+  label: string
   items: readonly string[]
   selected: Set<string>
   onToggle: (emotion: string) => void
+  onAdd: (name: string) => void
 }) {
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState('')
+
   return (
-    <div className="chips">
-      {items.map((emotion) => (
-        <button
-          key={emotion}
-          type="button"
-          className="chip"
-          aria-pressed={selected.has(emotion)}
-          onClick={() => onToggle(emotion)}
+    <>
+      <div className="chips" role="group" aria-label={label}>
+        {items.map((emotion) => (
+          <button
+            key={emotion}
+            type="button"
+            className="chip"
+            aria-pressed={selected.has(emotion)}
+            onClick={() => onToggle(emotion)}
+          >
+            {emotion}
+          </button>
+        ))}
+        {!adding && (
+          <button type="button" className="chip chip-add" onClick={() => setAdding(true)}>
+            + Add your own
+          </button>
+        )}
+      </div>
+      {adding && (
+        <form
+          className="add-emotion"
+          onSubmit={(e) => {
+            e.preventDefault()
+            onAdd(draft)
+            setDraft('')
+            setAdding(false)
+          }}
         >
-          {emotion}
-        </button>
-      ))}
-    </div>
+          <input
+            autoFocus
+            value={draft}
+            maxLength={40}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => {
+              if (!draft.trim()) setAdding(false)
+            }}
+            placeholder="Name the feeling"
+            aria-label={`Your own feeling (${label.toLowerCase()})`}
+          />
+          <button type="submit" className="secondary">
+            Add
+          </button>
+        </form>
+      )}
+    </>
   )
 }
 
