@@ -9,6 +9,7 @@
   --line: #e2daf5;
   --danger: #c2185b;
   --radius: 18px;
+  --header-h: calc(72px + env(safe-area-inset-top));
 
   color-scheme: light;
   font-family: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -77,6 +78,7 @@ p {
 }
 
 .app-header {
+  height: var(--header-h);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -179,6 +181,7 @@ button,
   font-size: 0.95rem;
 }
 input[type='text'],
+input[type='url'],
 textarea,
 .add-emotion input {
   font: inherit;
@@ -512,4 +515,202 @@ textarea {
 }
 .alert-card p {
   margin: 0;
+}
+
+/* Home: pick a path */
+.section-title {
+  margin: 8px 4px 0;
+}
+.path-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 20px 18px;
+  border: none;
+  border-radius: var(--radius);
+  text-align: left;
+  color: var(--ink);
+  font-size: 1.1rem;
+  box-shadow: 0 1px 2px rgb(42 31 69 / 6%), 0 4px 16px rgb(42 31 69 / 8%);
+}
+.path-card strong {
+  display: block;
+}
+.path-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.path-self {
+  background: linear-gradient(135deg, #f3ecff, #e4d6ff);
+}
+.path-give {
+  background: linear-gradient(135deg, #fff3e6, #ffe1c2);
+}
+.path-emoji {
+  font-size: 2.2rem;
+}
+
+/* Toolkit tiles */
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 140px;
+  padding: 16px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 1px 2px rgb(42 31 69 / 6%), 0 4px 16px rgb(42 31 69 / 5%);
+}
+.tile:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tile-emoji {
+  font-size: 2rem;
+  margin-bottom: 6px;
+}
+.tile-sub {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* Share video */
+.video-preview {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.video-thumb {
+  width: 72px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.video-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Funny video feed */
+.feed {
+  height: calc(100dvh - var(--header-h));
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  background: #120c1f;
+  color: #fff;
+}
+.feed-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+.feed-message .muted {
+  color: #c9bfe3;
+}
+.feed-message .secondary {
+  max-width: 240px;
+  margin-top: 8px;
+}
+.feed-emoji {
+  font-size: 3rem;
+  margin: 0;
+}
+.reel {
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  flex-direction: column;
+}
+.reel-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  min-height: 52px;
+}
+.reel-back {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+  font-size: 1.1rem;
+}
+.reel-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reel-video {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #000;
+}
+.reel-video iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.reel-video img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.7;
+}
+.reel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+}
+.reel-button {
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: none;
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+  font-weight: 600;
+}
+.reel-next {
+  background: var(--purple);
+}
+.reel-end {
+  color: #c9bfe3;
+  font-size: 0.9rem;
 }

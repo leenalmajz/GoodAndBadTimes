@@ -3,11 +3,21 @@ import { useState } from 'react'
 import { api } from '../convex/_generated/api'
 import { BuddyAlerts } from './components/BuddyAlerts'
 import { Buddies } from './components/Buddies'
-import { CheckIn } from './components/CheckIn'
+import { CheckIn, type Saved } from './components/CheckIn'
 import { CornButton } from './components/CornButton'
+import { FunnyFeed } from './components/FunnyFeed'
+import { Home, type Path } from './components/Home'
+import { ShareVideo } from './components/ShareVideo'
 import { SignIn } from './components/SignIn'
+import { Toolkit } from './components/Toolkit'
 
-type View = 'home' | 'buddies'
+type View =
+  | { name: 'checkin' }
+  | { name: 'home' }
+  | { name: 'toolkit'; path: Path }
+  | { name: 'funny-videos' }
+  | { name: 'share-video' }
+  | { name: 'buddies'; back: View }
 
 function App() {
   return (
@@ -26,7 +36,9 @@ function App() {
 }
 
 function SignedIn() {
-  const [view, setView] = useState<View>('home')
+  const [view, setView] = useState<View>({ name: 'checkin' })
+  const [saved, setSaved] = useState<Saved | null>(null)
+  const [checkedIn, setCheckedIn] = useState(false)
   const overview = useQuery(api.buddies.overview)
   const pendingRequests = overview?.supporting.filter((l) => l.status === 'pending').length ?? 0
 
@@ -34,23 +46,61 @@ function SignedIn() {
     setView(next)
     window.scrollTo({ top: 0 })
   }
+  const home = () => go(checkedIn ? { name: 'home' } : { name: 'checkin' })
+  const openBuddies = () => go({ name: 'buddies', back: view.name === 'buddies' ? view.back : view })
+
+  let screen
+  switch (view.name) {
+    case 'checkin':
+      screen = (
+        <CheckIn
+          onDone={(result) => {
+            setSaved(result)
+            setCheckedIn(true)
+            go({ name: 'home' })
+          }}
+        />
+      )
+      break
+    case 'home':
+      screen = (
+        <Home saved={saved} onPick={(path) => go({ name: 'toolkit', path })} onCheckIn={() => go({ name: 'checkin' })} />
+      )
+      break
+    case 'toolkit':
+      screen = <Toolkit path={view.path} onBack={() => go({ name: 'home' })} onOpen={(tool) => go({ name: tool })} />
+      break
+    case 'funny-videos':
+      screen = <FunnyFeed onBack={() => go({ name: 'toolkit', path: 'self' })} />
+      break
+    case 'share-video':
+      screen = <ShareVideo onBack={() => go({ name: 'toolkit', path: 'give' })} />
+      break
+    case 'buddies':
+      screen = <Buddies onBack={() => go(view.back)} />
+      break
+  }
 
   return (
     <>
       <header className="app-header">
-        <button type="button" className="app-title" onClick={() => go('home')}>
+        <button type="button" className="app-title" onClick={home}>
           Good &amp; Bad Times
         </button>
         <span className="header-actions">
-          <button type="button" className="link-button buddies-link" onClick={() => go('buddies')}>
+          <button type="button" className="link-button buddies-link" onClick={openBuddies}>
             Buddies
-            {pendingRequests > 0 && <span className="badge" aria-label={`${pendingRequests} new requests`}>{pendingRequests}</span>}
+            {pendingRequests > 0 && (
+              <span className="badge" aria-label={`${pendingRequests} new requests`}>
+                {pendingRequests}
+              </span>
+            )}
           </button>
-          <CornButton onOpenBuddies={() => go('buddies')} />
+          <CornButton onOpenBuddies={openBuddies} />
         </span>
       </header>
       <BuddyAlerts />
-      {view === 'home' ? <CheckIn /> : <Buddies onBack={() => go('home')} />}
+      {screen}
     </>
   )
 }
