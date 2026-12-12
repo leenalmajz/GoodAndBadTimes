@@ -28,6 +28,7 @@ export function CheckIn() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<Saved | null>(null)
+  const [skipped, setSkipped] = useState(false)
   const logMood = useMutation(api.moodLogs.log)
 
   const toggle = (emotion: string) =>
@@ -70,14 +71,34 @@ export function CheckIn() {
     }
   }
 
-  if (saved) return <SavedView saved={saved} onAgain={() => {
-        setSaved(null)
-        window.scrollTo({ top: 0 })
-      }} />
+  if (saved || skipped) {
+    return (
+      <AfterView
+        saved={saved}
+        onCheckIn={() => {
+          setSaved(null)
+          setSkipped(false)
+          window.scrollTo({ top: 0 })
+        }}
+      />
+    )
+  }
 
   return (
     <main className="screen checkin">
       <section className="card mood-card">
+        <div className="card-actions">
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              setSkipped(true)
+              window.scrollTo({ top: 0 })
+            }}
+          >
+            Skip for now
+          </button>
+        </div>
         <h1>How are you feeling right now?</h1>
         <MoodFace score={score} />
         <p className="mood-label" aria-live="polite">
@@ -196,21 +217,32 @@ function EmotionChips({
   )
 }
 
-function SavedView({ saved, onAgain }: { saved: Saved; onAgain: () => void }) {
+/** Shown after saving a check-in, or after skipping it (saved is null). */
+function AfterView({ saved, onCheckIn }: { saved: Saved | null; onCheckIn: () => void }) {
   const recent = useQuery(api.moodLogs.mine, { limit: 5 })
-  const needsSupport = saved.score < 20 || saved.emotions.some((e) => URGENT_EMOTIONS.has(e))
+  const needsSupport =
+    saved !== null && (saved.score < 20 || saved.emotions.some((e) => URGENT_EMOTIONS.has(e)))
 
   return (
     <main className="screen checkin">
-      <section className="card center-text">
-        <MoodFace score={saved.score} size={110} />
-        <h1>Checked in</h1>
-        <p className="muted">
-          {saved.score < 35
-            ? "Thank you for being honest with yourself. That's a hard thing to do right now."
-            : 'Thanks for checking in with yourself.'}
-        </p>
-      </section>
+      {saved ? (
+        <section className="card center-text">
+          <MoodFace score={saved.score} size={110} />
+          <h1>Checked in</h1>
+          <p className="muted">
+            {saved.score < 35
+              ? "Thank you for being honest with yourself. That's a hard thing to do right now."
+              : 'Thanks for checking in with yourself.'}
+          </p>
+        </section>
+      ) : (
+        <section className="card center-text">
+          <h1>That's okay</h1>
+          <p className="muted">
+            You don't have to put it into words right now. You can check in later, whenever it feels right.
+          </p>
+        </section>
+      )}
 
       {needsSupport && (
         <section className="card support-card">
@@ -234,6 +266,8 @@ function SavedView({ saved, onAgain }: { saved: Saved; onAgain: () => void }) {
         <h2>Recent check-ins</h2>
         {recent === undefined ? (
           <p className="muted small">Loading…</p>
+        ) : recent.length === 0 ? (
+          <p className="muted small">No check-ins yet.</p>
         ) : (
           <ul className="recent">
             {recent.map((log) => (
@@ -252,8 +286,8 @@ function SavedView({ saved, onAgain }: { saved: Saved; onAgain: () => void }) {
         )}
       </section>
 
-      <button type="button" className="secondary save-button" onClick={onAgain}>
-        New check-in
+      <button type="button" className="secondary save-button" onClick={onCheckIn}>
+        {saved ? 'New check-in' : 'Check in now'}
       </button>
     </main>
   )
