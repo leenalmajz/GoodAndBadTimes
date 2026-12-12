@@ -2,16 +2,25 @@ import { useMutation, usePaginatedQuery } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { CornButton } from './CornButton'
 
 const PAGE = 6
 
-/** A vertical, swipeable feed of funny videos, one per screen. */
-export function FunnyFeed({ onBack }: { onBack: () => void }) {
+/** Send a command to a YouTube embed (needs enablejsapi=1). */
+function ytCommand(frame: HTMLIFrameElement | null, func: string, args: unknown[] = []) {
+  frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*')
+}
+
+/** A full-screen, swipeable feed of funny videos, one per screen. */
+export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpenBuddies: () => void }) {
   const { results, status, loadMore } = usePaginatedQuery(api.videos.feed, {}, { initialNumItems: PAGE })
   const hide = useMutation(api.videos.hide)
   const [hidden, setHidden] = useState<Set<Id<'funnyVideos'>>>(new Set())
   const [active, setActive] = useState(0)
+  const [soundOn, setSoundOn] = useState(false)
+  const [paused, setPaused] = useState(false)
   const feedRef = useRef<HTMLDivElement>(null)
+  const frameRef = useRef<HTMLIFrameElement>(null)
   const videos = results.filter((v) => !hidden.has(v._id))
 
   // Track which reel is on screen.
@@ -21,7 +30,10 @@ export function FunnyFeed({ onBack }: { onBack: () => void }) {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) setActive(Number((entry.target as HTMLElement).dataset.index))
+          if (entry.isIntersecting) {
+            setActive(Number((entry.target as HTMLElement).dataset.index))
+            setPaused(false)
+          }
         }
       },
       { root, threshold: 0.6 },
@@ -35,54 +47,68 @@ export function FunnyFeed({ onBack }: { onBack: () => void }) {
     if (status === 'CanLoadMore' && active >= videos.length - 2) loadMore(PAGE)
   }, [active, videos.length, status, loadMore])
 
-  const scrollTo = (index: number) => {
-    const el = feedRef.current?.querySelector(`[data-index="${index}"]`)
-    el?.scrollIntoView({ behavior: 'smooth' })
+  // Videos start muted (browsers only autoplay muted); a tap turns sound on.
+  const onTap = () => {
+    const frame = frameRef.current
+    if (!soundOn) {
+      ytCommand(frame, 'unMute')
+      ytCommand(frame, 'setVolume', [100])
+      ytCommand(frame, 'playVideo')
+      setSoundOn(true)
+      setPaused(false)
+    } else if (paused) {
+      ytCommand(frame, 'playVideo')
+      setPaused(false)
+    } else {
+      ytCommand(frame, 'pauseVideo')
+      setPaused(true)
+    }
   }
 
+  let content
   if (status === 'LoadingFirstPage') {
-    return <div className="feed feed-message">Loading funny videos…</div>
-  }
-
-  if (videos.length === 0) {
-    return (
-      <div className="feed feed-message">
+    content = <div className="feed-message">Loading funny videos…</div>
+  } else if (videos.length === 0) {
+    content = (
+      <div className="feed-message">
         <p className="feed-emoji">🙈</p>
         <h2>No funny videos yet</h2>
         <p className="muted">Ask your buddy to send some from “Support someone”.</p>
-        <button type="button" className="secondary" onClick={onBack}>
-          Back
-        </button>
       </div>
     )
-  }
-
-  return (
-    <div className="feed" ref={feedRef}>
-      {videos.map((v, i) => (
-        <section key={v._id} className="reel" data-index={i}>
-          <div className="reel-top">
-            <button type="button" className="reel-back" onClick={onBack} aria-label="Back">
-              ←
-            </button>
-            <span className="reel-title">{v.title}</span>
-          </div>
-          <div className="reel-video">
-            {Math.abs(i - active) === 0 ? (
+  } else {
+    content = (
+      <div className="feed" ref={feedRef}>
+        {videos.map((v, i) => (
+          <section key={v._id} className="reel" data-index={i} aria-label={v.title}>
+            {i === active ? (
               <iframe
-                src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1&playsinline=1&rel=0&loop=1&playlist=${v.youtubeId}`}
+                ref={frameRef}
+                src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1&mute=1&playsinline=1&controls=0&rel=0&loop=1&playlist=${v.youtubeId}&enablejsapi=1`}
                 title={v.title}
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
+                allow="autoplay; encrypted-media; picture-in-picture"
+                onLoad={(e) => {
+                  // Keep sound on for the next videos once it's been turned on.
+                  if (soundOn) {
+                    const frame = e.currentTarget
+                    window.setTimeout(() => {
+                      ytCommand(frame, 'unMute')
+                      ytCommand(frame, 'setVolume', [100])
+                    }, 600)
+                  }
+                }}
               />
             ) : (
               <img src={`https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg`} alt="" loading="lazy" />
             )}
-          </div>
-          <div className="reel-actions">
+            {/* Catches swipes (so the feed scrolls) and taps (sound / pause). */}
+            <button type="button" className="reel-touch" onClick={onTap} aria-label={soundOn ? 'Pause or play' : 'Turn on sound'}>
+              {i === active && !soundOn && <span className="reel-chip">🔇 Tap for sound</span>}
+              {i === active && soundOn && paused && <span className="reel-paused">▶</span>}
+            </button>
             <button
               type="button"
-              className="reel-button"
+              className="reel-hide"
               onClick={() => {
                 setHidden((prev) => new Set(prev).add(v._id))
                 void hide({ videoId: v._id })
@@ -90,16 +116,27 @@ export function FunnyFeed({ onBack }: { onBack: () => void }) {
             >
               🙅 Not funny anymore
             </button>
-            {i < videos.length - 1 ? (
-              <button type="button" className="reel-button reel-next" onClick={() => scrollTo(i + 1)}>
-                Next ↓
-              </button>
-            ) : (
-              <span className="reel-end">{status === 'Exhausted' ? "That's all for now 💜" : 'Loading more…'}</span>
-            )}
-          </div>
-        </section>
-      ))}
+          </section>
+        ))}
+        {status === 'Exhausted' && (
+          <section className="reel reel-end-card">
+            <p className="feed-emoji">💜</p>
+            <p>That's all for now</p>
+          </section>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="feed-screen">
+      {content}
+      <button type="button" className="reel-back" onClick={onBack} aria-label="Back">
+        ←
+      </button>
+      <div className="feed-corn">
+        <CornButton onOpenBuddies={onOpenBuddies} />
+      </div>
     </div>
   )
 }

@@ -75,7 +75,7 @@ function SignedIn() {
       screen = <Toolkit path={view.path} onBack={() => go({ name: 'home' })} onOpen={(tool) => go({ name: tool })} />
       break
     case 'funny-videos':
-      screen = <FunnyFeed onBack={() => go({ name: 'toolkit', path: 'self' })} />
+      screen = <FunnyFeed onBack={() => go({ name: 'toolkit', path: 'self' })} onOpenBuddies={openBuddies} />
       break
     case 'share-video':
       screen = <ShareVideo onBack={() => go({ name: 'toolkit', path: 'give' })} />
@@ -89,6 +89,16 @@ function SignedIn() {
     case 'buddies':
       screen = <Buddies onBack={() => go(view.back)} />
       break
+  }
+
+  // The funny video feed is full screen: no header, its own corn on top of the video.
+  if (view.name === 'funny-videos') {
+    return (
+      <>
+        <BuddyAlerts floating />
+        {screen}
+      </>
+    )
   }
 
   return (
