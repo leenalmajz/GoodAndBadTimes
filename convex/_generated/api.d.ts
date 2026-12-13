@@ -21,6 +21,7 @@ import type * as moodLogs from "../moodLogs.js";
 import type * as postcards from "../postcards.js";
 import type * as push from "../push.js";
 import type * as pushStore from "../pushStore.js";
+import type * as songs from "../songs.js";
 import type * as sos from "../sos.js";
 import type * as stickers from "../stickers.js";
 import type * as users from "../users.js";
@@ -48,6 +49,7 @@ declare const fullApi: ApiFromModules<{
   postcards: typeof postcards;
   push: typeof push;
   pushStore: typeof pushStore;
+  songs: typeof songs;
   sos: typeof sos;
   stickers: typeof stickers;
   users: typeof users;

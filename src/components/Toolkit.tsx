@@ -16,6 +16,8 @@ export type Tool =
   | 'gifts'
   | 'send-gift'
   | 'send-hug'
+  | 'send-song'
+  | 'songs'
 
 type Tile = { tool?: Tool; emoji: string; title: string; sub: string; badge?: number; locked?: boolean }
 
@@ -71,6 +73,7 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
         locked: !hasVideos || !videos?.canOpen,
       },
       { tool: 'gifts', emoji: '🎁', title: 'Gifts', sub: 'Vouchers your buddies sent you', badge: wrappedGifts },
+      { tool: 'songs', emoji: '🎧', title: 'Songs', sub: 'Songs your buddies sent you, to play again' },
       { tool: 'breathing', emoji: '🌬️', title: 'Breathing', sub: 'Follow a calm rhythm to slow everything down' },
       { tool: 'grounding', emoji: '🪨', title: 'Grounding tasks', sub: 'For splitting, numbness, or when it’s all too much' },
       { tool: 'mini-games', emoji: '🧩', title: 'Mini games', sub: 'Sudoku and picture puzzles to quietly get lost in' },
@@ -82,6 +85,7 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
     tiles = [
       { tool: 'share-video', emoji: '😂', title: 'Send a funny video', sub: 'Share a YouTube video that makes people laugh' },
       { tool: 'send-hug', emoji: '🫂', title: 'Virtual hug', sub: 'A hug they’ll feel the next time they open the app' },
+      { tool: 'send-song', emoji: '🎵', title: 'Send a song', sub: 'Share a song from Spotify to listen to together' },
       { tool: 'write-postcard', emoji: '💌', title: 'Virtual postcard', sub: 'Draw or write something for your buddy' },
       { tool: 'send-gift', emoji: '🎁', title: 'Send a gift', sub: 'A coffee, cake or treat voucher, wrapped up' },
       { tool: 'voice-message', emoji: '🎙️', title: 'Voice message', sub: 'Record something only your buddy will hear' },
