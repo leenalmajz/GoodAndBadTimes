@@ -93,6 +93,34 @@ export const sosTargets = internalQuery({
   },
 })
 
+/** One user's devices, for a gentle personal notification. */
+export const userSubscriptions = internalQuery({
+  args: { userId: v.id('users') },
+  returns: v.array(v.object({ endpoint: v.string(), p256dh: v.string(), auth: v.string() })),
+  handler: async (ctx, args) => {
+    const subs = await ctx.db
+      .query('pushSubscriptions')
+      .withIndex('by_user', (q) => q.eq('userId', args.userId))
+      .take(10)
+    return subs.map(({ endpoint, p256dh, auth }) => ({ endpoint, p256dh, auth }))
+  },
+})
+
+export const forgetEndpoints = internalMutation({
+  args: { endpoints: v.array(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const endpoint of args.endpoints) {
+      const sub = await ctx.db
+        .query('pushSubscriptions')
+        .withIndex('by_endpoint', (q) => q.eq('endpoint', endpoint))
+        .first()
+      if (sub) await ctx.db.delete('pushSubscriptions', sub._id)
+    }
+    return null
+  },
+})
+
 export const recordDelivery = internalMutation({
   args: {
     alertId: v.id('sosAlerts'),

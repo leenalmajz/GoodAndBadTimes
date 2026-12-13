@@ -2,13 +2,14 @@ import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Path } from './Home'
 
-export type Tool = 'funny-videos' | 'share-video' | 'open-post' | 'write-postcard' | 'open-videos' | 'video-message' | 'journal' | 'breathing' | 'grounding'
+export type Tool = 'funny-videos' | 'share-video' | 'open-post' | 'write-postcard' | 'open-videos' | 'video-message' | 'journal' | 'breathing' | 'grounding' | 'gifts' | 'send-gift'
 
 type Tile = { tool?: Tool; emoji: string; title: string; sub: string; badge?: number; locked?: boolean }
 
 export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => void; onOpen: (tool: Tool) => void }) {
   const inbox = useQuery(api.postcards.inbox, path === 'self' ? {} : 'skip')
   const videos = useQuery(api.videoMessages.inbox, path === 'self' ? {} : 'skip')
+  const wrappedGifts = useQuery(api.gifts.unopenedCount, path === 'self' ? {} : 'skip') ?? 0
 
   let title: string
   let intro: string
@@ -56,6 +57,7 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
         badge: unwatched,
         locked: !hasVideos || !videos?.canOpen,
       },
+      { tool: 'gifts', emoji: '🎁', title: 'Gifts', sub: 'Vouchers your buddies sent you', badge: wrappedGifts },
       { tool: 'breathing', emoji: '🌬️', title: 'Breathing', sub: 'Follow a calm rhythm to slow everything down' },
       { tool: 'grounding', emoji: '🪨', title: 'Grounding tasks', sub: 'For splitting, numbness, or when it’s all too much' },
       { tool: 'journal', emoji: '📓', title: 'Journal', sub: 'Write or sketch what you feel. Only you can read it' },
@@ -66,6 +68,7 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
     tiles = [
       { tool: 'share-video', emoji: '😂', title: 'Send a funny video', sub: 'Share a YouTube video that makes people laugh' },
       { tool: 'write-postcard', emoji: '💌', title: 'Virtual postcard', sub: 'Draw or write something for your buddy' },
+      { tool: 'send-gift', emoji: '🎁', title: 'Send a gift', sub: 'A coffee, cake or treat voucher, wrapped up' },
       { emoji: '🎨', title: 'Draw something', sub: 'Coming soon' },
       { tool: 'video-message', emoji: '🎥', title: 'Video message', sub: 'Record something only your buddy will see' },
     ]
