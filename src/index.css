@@ -1993,11 +1993,6 @@ textarea {
   gap: 10px;
   margin-top: 10px;
 }
-.page-stickers.editing {
-  flex-shrink: 0;
-  gap: 6px;
-  margin-top: 6px;
-}
 .page-stickers > span {
   display: inline-flex;
 }
@@ -2010,11 +2005,6 @@ textarea {
 }
 .sticker svg {
   display: block;
-}
-.sticker-placed {
-  padding: 0;
-  border: none;
-  background: none;
 }
 .attach-buttons {
   display: grid;
@@ -2036,10 +2026,6 @@ textarea {
   font-size: 0.95rem;
   font-weight: 600;
 }
-.attach[aria-expanded='true'] {
-  border-color: var(--purple);
-  background: var(--purple-soft);
-}
 .attach-row {
   display: flex;
   align-items: center;
@@ -2048,33 +2034,6 @@ textarea {
 }
 .attach-row .secondary {
   flex: 1;
-}
-.sticker-sheet {
-  padding: 14px;
-}
-.sticker-sheet p {
-  margin: 0 0 10px;
-}
-.sticker-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
-  gap: 8px;
-}
-.sticker-choice {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 16px;
-  background: var(--bg);
-}
-.sticker-choice[aria-pressed='true'] {
-  border-color: var(--purple);
-  background: var(--purple-soft);
-}
-.sticker-choice:disabled {
-  opacity: 0.4;
 }
 
 /* Grounding */
@@ -2464,4 +2423,90 @@ textarea {
 .g-rate-button:active {
   border-color: var(--purple);
   background: var(--purple-soft);
+}
+
+/* Journal stickers: star tab, tray, and stickers placed on the page */
+.sticker-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.placed-sticker {
+  position: absolute;
+  display: inline-flex;
+}
+.placed-sticker.editable {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.placed-sticker.lifted {
+  opacity: 0;
+}
+.sticker-tab {
+  position: absolute;
+  z-index: 4;
+  top: 58px;
+  right: -12px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(42 31 69 / 22%);
+  transition: transform 0.2s ease;
+}
+.sticker-tab.open {
+  transform: rotate(72deg);
+  background: var(--purple-soft);
+}
+.sticker-tray {
+  position: absolute;
+  z-index: 3;
+  top: 110px;
+  right: 2px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 52px;
+  padding: 8px 0;
+  overflow-y: auto;
+  border-radius: 26px;
+  background: rgb(255 255 255 / 55%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: tray-in 0.2s ease-out;
+}
+@keyframes tray-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+.tray-sticker {
+  display: inline-flex;
+  flex-shrink: 0;
+  opacity: 0.55;
+  touch-action: none;
+  cursor: grab;
+}
+.tray-sticker:active {
+  opacity: 1;
+}
+.tray-sticker.full {
+  opacity: 0.2;
+  cursor: default;
+}
+.sticker-ghost {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-6deg) scale(1.1);
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 25%));
 }
