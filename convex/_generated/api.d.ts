@@ -17,6 +17,7 @@ import type * as push from "../push.js";
 import type * as pushStore from "../pushStore.js";
 import type * as sos from "../sos.js";
 import type * as users from "../users.js";
+import type * as videoMessages from "../videoMessages.js";
 import type * as videos from "../videos.js";
 import type * as youtube from "../youtube.js";
 
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   pushStore: typeof pushStore;
   sos: typeof sos;
   users: typeof users;
+  videoMessages: typeof videoMessages;
   videos: typeof videos;
   youtube: typeof youtube;
 }>;

@@ -8,6 +8,8 @@ import { CornButton } from './components/CornButton'
 import { FunnyFeed } from './components/FunnyFeed'
 import { Home, type Path } from './components/Home'
 import { OpenPost } from './components/OpenPost'
+import { OpenVideos } from './components/OpenVideos'
+import { SendVideoMessage } from './components/SendVideoMessage'
 import { ShareVideo } from './components/ShareVideo'
 import { SignIn } from './components/SignIn'
 import { Toolkit } from './components/Toolkit'
@@ -21,6 +23,8 @@ type View =
   | { name: 'share-video' }
   | { name: 'open-post' }
   | { name: 'write-postcard' }
+  | { name: 'open-videos' }
+  | { name: 'video-message' }
   | { name: 'buddies'; back: View }
 
 function App() {
@@ -85,6 +89,12 @@ function SignedIn() {
       break
     case 'write-postcard':
       screen = <WritePostcard onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
+      break
+    case 'open-videos':
+      screen = <OpenVideos onBack={() => go({ name: 'toolkit', path: 'self' })} />
+      break
+    case 'video-message':
+      screen = <SendVideoMessage onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
       break
     case 'buddies':
       screen = <Buddies onBack={() => go(view.back)} />
