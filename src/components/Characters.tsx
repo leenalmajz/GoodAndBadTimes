@@ -69,14 +69,9 @@ const HER_BACK_CURLS: [number, number, number][] = [
   [21, 41, 7],
 ]
 
-/** His neck and teal top. */
+/** His teal top: rounded shoulders just under his head, like the hug. */
 export function HisBody() {
-  return (
-    <>
-      <rect className="hug-face right" x="-8" y="14" width="16" height="22" rx="4" />
-      <path className="hug-body right" d="M-48 96 L-47 56 Q-44 34 -16 30 Q0 37 16 30 Q44 34 47 56 L48 96 Z" />
-    </>
-  )
+  return <path className="hug-body right" d="M-36 34 Q0 18 36 34 L44 96 L-44 96 Z" />
 }
 
 /** His face and short coily hair, tilted `tilt` degrees around the neck. */
@@ -111,14 +106,9 @@ export function HerBackHair({ tilt = 0, children }: { tilt?: number; children?: 
   )
 }
 
-/** Her neck and purple top. */
+/** Her purple top: rounded shoulders just under her head, like the hug. */
 export function HerBody() {
-  return (
-    <>
-      <rect className="hug-face left" x="-8" y="14" width="16" height="22" rx="4" />
-      <path className="hug-body left" d="M-44 90 L-43 54 Q-40 34 -14 30 Q0 37 14 30 Q40 34 43 54 L44 90 Z" />
-    </>
-  )
+  return <path className="hug-body left" d="M-26 35 Q0 19 26 35 L38 90 L-38 90 Z" />
 }
 
 /** Her face and fringe of soft curls. */
