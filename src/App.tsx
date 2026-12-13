@@ -1,5 +1,5 @@
 import { Authenticated, AuthLoading, Unauthenticated, useQuery } from 'convex/react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { api } from '../convex/_generated/api'
 import { Breathing } from './components/Breathing'
 import { BuddyAlerts } from './components/BuddyAlerts'
@@ -21,6 +21,9 @@ import { SignIn } from './components/SignIn'
 import { Toolkit } from './components/Toolkit'
 import { WritePostcard } from './components/WritePostcard'
 
+// The puzzle engines are only downloaded when someone opens Mini games.
+const MiniGames = lazy(() => import('./components/MiniGames').then((m) => ({ default: m.MiniGames })))
+
 type View =
   | { name: 'checkin' }
   | { name: 'home' }
@@ -34,6 +37,7 @@ type View =
   | { name: 'journal' }
   | { name: 'breathing' }
   | { name: 'grounding' }
+  | { name: 'mini-games' }
   | { name: 'gifts' }
   | { name: 'send-gift' }
   | { name: 'buddies'; back: View }
@@ -86,9 +90,7 @@ function SignedIn() {
       )
       break
     case 'home':
-      screen = (
-        <Home saved={saved} onPick={(path) => go({ name: 'toolkit', path })} onCheckIn={() => go({ name: 'checkin' })} />
-      )
+      screen = <Home saved={saved} onPick={(path) => go({ name: 'toolkit', path })} onCheckIn={() => go({ name: 'checkin' })} />
       break
     case 'toolkit':
       screen = <Toolkit path={view.path} onBack={() => go({ name: 'home' })} onOpen={(tool) => go({ name: tool })} />
@@ -119,6 +121,13 @@ function SignedIn() {
       break
     case 'grounding':
       screen = <Grounding onBack={() => go({ name: 'toolkit', path: 'self' })} onBreathe={() => go({ name: 'breathing' })} />
+      break
+    case 'mini-games':
+      screen = (
+        <Suspense fallback={<div className="screen center muted">Loading…</div>}>
+          <MiniGames onBack={() => go({ name: 'toolkit', path: 'self' })} />
+        </Suspense>
+      )
       break
     case 'gifts':
       screen = <Gifts onBack={() => go({ name: 'toolkit', path: 'self' })} onUnwrap={() => setGiftsLater(false)} />

@@ -3469,7 +3469,7 @@ button.gift-stage .giftbox:not(.opening) {
   background: #1d1636;
   box-shadow: inset 0 0 0 0.6cqw rgb(255 255 255 / 12%);
 }
-.reel {
+.tape-reel {
   flex-shrink: 0;
   width: 14cqw;
   height: 14cqw;
@@ -3479,7 +3479,7 @@ button.gift-stage .giftbox:not(.opening) {
     radial-gradient(circle, #1d1636 0 18%, transparent 19%),
     repeating-conic-gradient(#fffaf0 0 14deg, #b9aadf 14deg 60deg);
 }
-.cassette.spinning .reel {
+.cassette.spinning .tape-reel {
   animation: reel-spin 1.8s linear infinite;
 }
 @keyframes reel-spin {
@@ -3545,4 +3545,496 @@ button.gift-stage .giftbox:not(.opening) {
 .tape-progress input {
   width: 100%;
   accent-color: var(--purple);
+}
+
+/* Mini games */
+.game-list {
+  display: grid;
+  gap: 12px;
+}
+.game-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 1px 2px rgb(42 31 69 / 6%), 0 4px 16px rgb(42 31 69 / 5%);
+}
+.game-card:active {
+  transform: scale(0.98);
+}
+.game-text {
+  display: grid;
+  gap: 4px;
+  font-size: 0.95rem;
+}
+.game-text strong {
+  font-size: 1.1rem;
+}
+.game-art {
+  flex-shrink: 0;
+  display: grid;
+  width: 76px;
+  height: 76px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--purple-soft);
+}
+.sudoku-art {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+}
+.sudoku-art span {
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: #fff;
+  color: var(--purple-dark);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.nono-art {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  padding: 6px;
+}
+.nono-art span {
+  border-radius: 3px;
+  background: #fff;
+}
+.nono-art span.on {
+  background: var(--purple);
+}
+
+.game-screen {
+  gap: 16px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.game-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.95rem;
+}
+.game-tools {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.game-tools > button,
+.nono-mode button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.8rem;
+  box-shadow: 0 1px 2px rgb(42 31 69 / 8%);
+}
+.game-tools > button span {
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+.game-tools > button[aria-pressed='true'] {
+  background: var(--purple);
+  color: #fff;
+}
+.game-tools > button:disabled {
+  opacity: 0.4;
+}
+.game-won {
+  animation: game-won-in 0.5s ease-out both 0.5s;
+}
+.game-won h2 {
+  margin: 0;
+}
+.game-won-emoji {
+  margin: 0;
+  font-size: 3rem;
+  animation: game-won-bounce 1.2s ease-in-out infinite 1s;
+}
+@keyframes game-won-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes game-won-bounce {
+  50% {
+    transform: translateY(-6px) scale(1.08);
+  }
+}
+
+/* Sudoku */
+.sudoku {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  width: min(100%, 460px);
+  margin: 0 auto;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+.sd-cell {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 6.4cqw;
+  font-weight: 400;
+}
+.sd-cell:nth-child(9n) {
+  border-right: none;
+}
+.sd-cell:nth-child(n + 73) {
+  border-bottom: none;
+}
+.sd-cell.edge-r {
+  border-right: 2px solid var(--ink);
+}
+.sd-cell.edge-b {
+  border-bottom: 2px solid var(--ink);
+}
+.sd-cell.given {
+  font-weight: 700;
+}
+.sd-cell.mine {
+  color: var(--purple);
+  font-weight: 600;
+}
+.sd-cell.peer {
+  background: #f6f2ff;
+}
+.sd-cell.same {
+  background: #e4d9ff;
+}
+.sd-cell.selected {
+  background: #cdbaff;
+}
+.sd-cell.clash {
+  color: var(--danger);
+  background: #fde8ef;
+}
+.sd-notes {
+  position: absolute;
+  inset: 2px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  color: var(--muted);
+  font-size: 2.3cqw;
+  font-weight: 500;
+  line-height: 1;
+}
+.sd-notes span {
+  display: grid;
+  place-items: center;
+}
+.sudoku.won .sd-cell {
+  animation: sd-wave 0.7s ease-out both;
+}
+@keyframes sd-wave {
+  40% {
+    background: var(--purple-soft);
+    transform: scale(1.12);
+  }
+}
+.sd-pad {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 5px;
+  width: min(100%, 460px);
+  margin: 0 auto;
+}
+.sd-pad button {
+  aspect-ratio: 0.8;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: var(--purple-soft);
+  color: var(--purple-dark);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.sd-pad button:active {
+  background: var(--purple);
+  color: #fff;
+}
+.sd-pad button:disabled {
+  opacity: 0.3;
+}
+.sd-pad.notes button {
+  background: #fff;
+  border: 1.5px dashed var(--purple);
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+/* Nonogram */
+.nono-scroll {
+  margin: 0 auto;
+  width: min(100%, 520px);
+}
+.nono-scroll.zoom {
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - var(--header-h) - 190px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 10px;
+  background: var(--bg);
+}
+.nono {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  font-variant-numeric: tabular-nums;
+  /* Fit view: shrink clue text with the grid. */
+  font-size: clamp(6px, calc(min(100vw, 520px) / var(--n) * 0.42), 16px);
+}
+.nono.zoom {
+  --cell: 26px;
+  grid-template-columns: auto calc(var(--n) * var(--cell));
+  width: max-content;
+  font-size: 12px;
+}
+/* Zoomed: clues stay pinned while you scroll the grid. */
+.nono.zoom .nono-cols {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+.nono.zoom .nono-rows {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+.nono.zoom .nono-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  background: var(--bg);
+}
+.nono-grid.moving {
+  touch-action: pan-x pan-y;
+  cursor: grab;
+}
+.nono-cols {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  align-items: end;
+}
+.nono-rows {
+  display: grid;
+  grid-template-rows: repeat(var(--n), 1fr);
+}
+.nono-clue {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.15;
+  transition: opacity 0.3s;
+}
+.nono-clue.col {
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 3px;
+}
+.nono-clue.row {
+  gap: 0.45em;
+  padding-right: 5px;
+}
+.nono-clue:nth-child(odd) {
+  background: rgb(124 77 255 / 6%);
+}
+.nono-clue.col:nth-child(odd) {
+  border-radius: 6px 6px 0 0;
+}
+.nono-clue.row:nth-child(odd) {
+  border-radius: 6px 0 0 6px;
+}
+.nono-clue.done {
+  opacity: 0.3;
+}
+.nono-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: #fff;
+  touch-action: none;
+}
+.nono-cell {
+  position: relative;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transition: background 0.12s;
+}
+.nono-cell.edge-r {
+  border-right: 2px solid #9d8fc4;
+}
+.nono-cell.edge-b {
+  border-bottom: 2px solid #9d8fc4;
+}
+.nono-cell.on {
+  background: var(--purple);
+}
+.nono-cell.x::before,
+.nono-cell.x::after {
+  content: '';
+  position: absolute;
+  inset: 50% 18%;
+  height: 1.5px;
+  background: #b4a8d6;
+  transform: rotate(45deg);
+}
+.nono-cell.x::after {
+  transform: rotate(-45deg);
+}
+.nono-cell.flash {
+  animation: nono-flash 0.9s ease-out;
+}
+@keyframes nono-flash {
+  0%,
+  50% {
+    box-shadow: inset 0 0 0 3px #ffb300;
+  }
+}
+.nono.won .nono-cell {
+  border-color: transparent;
+}
+.nono.won .nono-cell.x::before,
+.nono.won .nono-cell.x::after {
+  display: none;
+}
+.nono.won .nono-cell.on {
+  border-radius: 2px;
+  animation: nono-pop 0.6s ease-out both;
+}
+.nono.won .nono-clue {
+  opacity: 0;
+}
+@keyframes nono-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25);
+    background: #b388ff;
+  }
+}
+.nono-mode {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 16px;
+  background: var(--purple-soft);
+}
+.nono-mode button {
+  box-shadow: none;
+  background: transparent;
+}
+.nono-mode button[aria-checked='true'] {
+  background: #fff;
+  color: var(--purple-dark);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(42 31 69 / 12%);
+}
+.mode-fill {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0;
+  border-radius: 4px;
+  background: var(--purple);
+}
+.mode-x {
+  font-size: 1.15rem;
+  line-height: 24px;
+  color: #9d8fc4;
+}
+
+/* Sudoku levels and hints */
+.sd-levels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sd-levels .pattern-option {
+  padding: 12px 14px;
+}
+.sd-levels .pattern-option:disabled:not([aria-busy='true']) {
+  opacity: 0.5;
+}
+.sd-levels .pattern-option[aria-busy='true'] {
+  border-color: var(--purple);
+  background: var(--purple-soft);
+}
+.sd-level-name {
+  display: grid;
+  gap: 5px;
+}
+.sd-level-dots {
+  display: flex;
+  gap: 3px;
+}
+.sd-level-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.sd-level-dots i.on {
+  background: var(--purple);
+}
+.sd-cell.hint-region {
+  background: #fff6d6;
+}
+.sd-cell.hint-related {
+  background: #ffe9a8;
+}
+.sd-cell.hint-focus {
+  background: #ffd54f;
+  box-shadow: inset 0 0 0 2.5px #f59e0b;
+}
+.sd-cell.hint-wrong {
+  box-shadow: inset 0 0 0 2.5px #f59e0b;
+}
+.sd-tip {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  animation: game-won-in 0.25s ease-out;
+}
+.sd-tip p {
+  margin: 0;
+  font-size: 0.92rem;
+}
+.sd-tip-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 6px;
 }
