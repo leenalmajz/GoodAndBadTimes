@@ -78,6 +78,14 @@ export default defineSchema({
     .index('by_to', ['toId'])
     .index('by_from', ['fromId']),
 
+  // Private journal. Only the owner can ever read it.
+  journalEntries: defineTable({
+    userId: v.id('users'),
+    title: v.optional(v.string()),
+    body: v.string(),
+    drawingId: v.optional(v.id('_storage')),
+  }).index('by_user', ['userId']),
+
   pushSubscriptions: defineTable({
     userId: v.id('users'),
     endpoint: v.string(),

@@ -1,0 +1,85 @@
+import { v } from 'convex/values'
+import { mutation, query } from './_generated/server'
+import { requireUser } from './lib'
+
+const MAX_TITLE = 120
+const MAX_BODY = 10_000
+const MAX_DRAWING_BYTES = 2 * 1024 * 1024
+const MAX_PAGES_SHOWN = 300
+
+export const generateUploadUrl = mutation({
+  args: {},
+  returns: v.string(),
+  handler: async (ctx) => {
+    await requireUser(ctx)
+    return await ctx.storage.generateUploadUrl()
+  },
+})
+
+/** My journal pages, oldest first (like a book), limited to the latest 300. */
+export const pages = query({
+  args: {},
+  returns: v.array(
+    v.object({
+      _id: v.id('journalEntries'),
+      _creationTime: v.number(),
+      title: v.optional(v.string()),
+      body: v.string(),
+      drawingUrl: v.optional(v.string()),
+    }),
+  ),
+  handler: async (ctx) => {
+    const me = await requireUser(ctx).catch(() => null)
+    if (me === null) return []
+    const newestFirst = await ctx.db
+      .query('journalEntries')
+      .withIndex('by_user', (q) => q.eq('userId', me))
+      .order('desc')
+      .take(MAX_PAGES_SHOWN)
+    const entries = await Promise.all(
+      newestFirst.map(async (e) => ({
+        _id: e._id,
+        _creationTime: e._creationTime,
+        title: e.title,
+        body: e.body,
+        drawingUrl: e.drawingId ? ((await ctx.storage.getUrl(e.drawingId)) ?? undefined) : undefined,
+      })),
+    )
+    return entries.reverse()
+  },
+})
+
+export const add = mutation({
+  args: {
+    title: v.optional(v.string()),
+    body: v.string(),
+    drawingId: v.optional(v.id('_storage')),
+  },
+  returns: v.id('journalEntries'),
+  handler: async (ctx, args) => {
+    const me = await requireUser(ctx)
+    const title = args.title?.trim().slice(0, MAX_TITLE) || undefined
+    const body = args.body.trim()
+    if (!body && !args.drawingId) throw new Error('Write or draw something first')
+    if (body.length > MAX_BODY) throw new Error('That entry is too long')
+    if (args.drawingId) {
+      const file = await ctx.db.system.get('_storage', args.drawingId)
+      const okType = file?.contentType === 'image/png' || file?.contentType === 'image/jpeg'
+      if (!file || !okType || file.size > MAX_DRAWING_BYTES) throw new Error('Sketch could not be attached')
+    }
+    return await ctx.db.insert('journalEntries', { userId: me, title, body, drawingId: args.drawingId })
+  },
+})
+
+export const remove = mutation({
+  args: { entryId: v.id('journalEntries') },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const me = await requireUser(ctx)
+    const entry = await ctx.db.get('journalEntries', args.entryId)
+    if (!entry || entry.userId !== me) throw new Error('Entry not found')
+    if (entry.drawingId) await ctx.storage.delete(entry.drawingId)
+    await ctx.db.delete('journalEntries', entry._id)
+    return null
+  },
+})

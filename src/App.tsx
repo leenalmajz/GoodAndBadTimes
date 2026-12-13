@@ -7,6 +7,7 @@ import { CheckIn, type Saved } from './components/CheckIn'
 import { CornButton } from './components/CornButton'
 import { FunnyFeed } from './components/FunnyFeed'
 import { Home, type Path } from './components/Home'
+import { Journal } from './components/Journal'
 import { OpenPost } from './components/OpenPost'
 import { OpenVideos } from './components/OpenVideos'
 import { SendVideoMessage } from './components/SendVideoMessage'
@@ -25,6 +26,7 @@ type View =
   | { name: 'write-postcard' }
   | { name: 'open-videos' }
   | { name: 'video-message' }
+  | { name: 'journal' }
   | { name: 'buddies'; back: View }
 
 function App() {
@@ -95,6 +97,9 @@ function SignedIn() {
       break
     case 'video-message':
       screen = <SendVideoMessage onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
+      break
+    case 'journal':
+      screen = <Journal onBack={() => go({ name: 'toolkit', path: 'self' })} />
       break
     case 'buddies':
       screen = <Buddies onBack={() => go(view.back)} />
