@@ -18,6 +18,9 @@ import { OpenPost } from './components/OpenPost'
 import { OpenVoices } from './components/OpenVoices'
 import { SendGift } from './components/SendGift'
 import { SendHug } from './components/SendHug'
+import { SendSong } from './components/SendSong'
+import { SongReveal } from './components/SongReveal'
+import { Songs } from './components/Songs'
 import { SendVoiceMessage } from './components/SendVoiceMessage'
 import { ShareVideo } from './components/ShareVideo'
 import { SignIn } from './components/SignIn'
@@ -44,6 +47,8 @@ type View =
   | { name: 'gifts' }
   | { name: 'send-gift' }
   | { name: 'send-hug' }
+  | { name: 'send-song' }
+  | { name: 'songs' }
   | { name: 'buddies'; back: View }
 
 function App() {
@@ -62,8 +67,20 @@ function App() {
   )
 }
 
+/**
+ * On Android, sharing from Spotify to the installed app opens /share-song?text=…&url=…
+ * Read it once at launch, then put the address back to /.
+ */
+function readSharedSong(): string | null {
+  if (typeof window === 'undefined' || window.location.pathname !== '/share-song') return null
+  const params = new URLSearchParams(window.location.search)
+  window.history.replaceState(null, '', '/')
+  return [params.get('url'), params.get('text'), params.get('title')].filter(Boolean).join(' ')
+}
+const sharedSong = readSharedSong()
+
 function SignedIn() {
-  const [view, setView] = useState<View>({ name: 'checkin' })
+  const [view, setView] = useState<View>(sharedSong !== null ? { name: 'send-song' } : { name: 'checkin' })
   const [saved, setSaved] = useState<Saved | null>(null)
   const [checkedIn, setCheckedIn] = useState(false)
   const overview = useQuery(api.buddies.overview)
@@ -73,9 +90,12 @@ function SignedIn() {
   const [giftsLater, setGiftsLater] = useState(false)
   // Unseen hugs show full screen (above gifts) the next time the app opens.
   const hugs = useQuery(api.hugs.unseen)
+  // Songs too, after hugs.
+  const songs = useQuery(api.songs.unseen)
   const giftReveal = (
     <>
       <GiftReveal gifts={gifts ?? []} hidden={giftsLater} onLater={() => setGiftsLater(true)} />
+      <SongReveal songs={songs ?? []} />
       <HugReveal hugs={hugs ?? []} />
       <AppPrompts />
     </>
@@ -146,6 +166,18 @@ function SignedIn() {
       break
     case 'send-hug':
       screen = <SendHug onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
+      break
+    case 'send-song':
+      screen = (
+        <SendSong
+          onBack={() => go({ name: 'toolkit', path: 'give' })}
+          onOpenBuddies={openBuddies}
+          sharedLink={sharedSong ?? ''}
+        />
+      )
+      break
+    case 'songs':
+      screen = <Songs onBack={() => go({ name: 'toolkit', path: 'self' })} />
       break
     case 'send-gift':
       screen = <SendGift onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />

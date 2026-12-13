@@ -128,6 +128,21 @@ export default defineSchema({
     .index('by_to_and_seen', ['toId', 'seenAt'])
     .index('by_from', ['fromId']),
 
+  // Songs shared from Spotify. Shown full screen to the receiver the next time they open the app, then kept to replay.
+  songs: defineTable({
+    fromId: v.id('users'),
+    toId: v.id('users'),
+    spotifyType: v.union(v.literal('track'), v.literal('album'), v.literal('playlist'), v.literal('episode')),
+    spotifyId: v.string(),
+    title: v.optional(v.string()),
+    imageUrl: v.optional(v.string()),
+    note: v.optional(v.string()),
+    seenAt: v.optional(v.number()),
+  })
+    .index('by_to_and_seen', ['toId', 'seenAt'])
+    .index('by_to', ['toId'])
+    .index('by_from', ['fromId']),
+
   // "Did that help?" answers after a grounding task; used to suggest what helps first.
   groundingRatings: defineTable({
     userId: v.id('users'),

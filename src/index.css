@@ -4494,3 +4494,326 @@ button.gift-stage .giftbox:not(.opening) {
     transform: rotate(0);
   }
 }
+
+/* Send a song */
+.music-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+/* Reuse the hug characters, standing still: no walking in or reaching. */
+.music-scene .hug-side-arm,
+.music-scene .hug-wrap,
+.music-scene .hug-wrap-outline,
+.music-scene .hug-hand,
+.music-scene .hug-shadow {
+  animation: none;
+  stroke-dasharray: none;
+}
+.music-scene .hug-wrap,
+.music-scene .hug-wrap-outline {
+  stroke-width: 12;
+}
+.music-scene .hug-wrap-outline {
+  stroke-width: 15.2;
+}
+.music-bud {
+  fill: #fff;
+  stroke: #1b1430;
+  stroke-width: 1.4;
+}
+.music-cable path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.music-cable-heart {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.music-scene.playing .music-cable-heart {
+  fill: #ff8fb1;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: music-heart 0.9s ease-in-out infinite;
+}
+.music-phone {
+  fill: #2a1f45;
+  stroke: #1b1430;
+  stroke-width: 1.4;
+}
+.music-head {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+/* Heads bob to the beat, a half-beat apart. */
+.music-scene.playing .music-head.left {
+  animation: music-bob-left 0.9s ease-in-out infinite;
+}
+.music-scene.playing .music-head.right {
+  animation: music-bob-right 0.9s 0.45s ease-in-out infinite;
+}
+.music-notes text {
+  font-size: 18px;
+  fill: #c4b5fd;
+  opacity: 0;
+}
+.music-scene.playing .music-notes text {
+  animation: music-note 3.6s ease-out infinite;
+}
+.music-notes text:nth-child(2) {
+  animation-delay: 0.7s;
+  fill: #5eead4;
+}
+.music-notes text:nth-child(3) {
+  animation-delay: 1.5s;
+}
+.music-notes text:nth-child(4) {
+  animation-delay: 2.1s;
+  fill: #ff8fb1;
+}
+.music-notes text:nth-child(5) {
+  animation-delay: 2.8s;
+  fill: #5eead4;
+}
+@keyframes music-bob-left {
+  50% {
+    transform: rotate(3deg) translateY(1.5px);
+  }
+}
+@keyframes music-bob-right {
+  50% {
+    transform: rotate(-3deg) translateY(1.5px);
+  }
+}
+@keyframes music-heart {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+@keyframes music-note {
+  0% {
+    opacity: 0;
+    transform: translate(0, 10px) rotate(-10deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -36px) rotate(12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-scene.playing .music-head,
+  .music-scene.playing .music-cable-heart {
+    animation: none;
+  }
+  .music-scene.playing .music-notes text {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+
+/* The record player: cover art spins as the label */
+.song-overlay {
+  z-index: 84; /* hugs first, then songs, then gifts */
+  justify-content: flex-start;
+}
+.song-overlay-title {
+  margin-bottom: 0;
+}
+.song-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+}
+.vinyl-deck {
+  position: relative;
+  width: 150px;
+  height: 150px;
+}
+.vinyl {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, rgb(255 255 255 / 18%), transparent 40%),
+    repeating-radial-gradient(circle, #1c1528 0 2px, #2b2140 2px 3px);
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 35%),
+    inset 0 0 0 2px #120c1c;
+  animation: vinyl-spin 3.2s linear infinite;
+}
+.vinyl-label {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--purple);
+  box-shadow: 0 0 0 3px #120c1c;
+  font-size: 1.6rem;
+}
+.vinyl-label img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The spindle hole */
+.vinyl::after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f7f3ff;
+}
+.tonearm {
+  position: absolute;
+  top: -6px;
+  right: -14px;
+  width: 6px;
+  height: 92px;
+  border-radius: 3px;
+  background: linear-gradient(#e5e1ee, #a9a3b8);
+  transform-origin: 50% 6px;
+  transform: rotate(26deg);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 30%);
+}
+.tonearm::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #cfc9db;
+}
+.tonearm::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: -3px;
+  width: 12px;
+  height: 14px;
+  border-radius: 3px;
+  background: #e5e1ee;
+}
+@keyframes vinyl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.song-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+}
+.spotify-embed {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 15%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.spotify-embed.loaded {
+  opacity: 1;
+}
+.spotify-open {
+  color: inherit;
+  font-weight: 600;
+}
+.song-overlay .spotify-open {
+  color: #cbbfe8;
+}
+.song-overlay .hug-note {
+  animation: none;
+}
+.song-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.song-note {
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 1.3rem;
+}
+.song-howto ol {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+  line-height: 1.5;
+}
+.song-howto ol li + li {
+  margin-top: 4px;
+}
+.song-link-row {
+  display: flex;
+  gap: 8px;
+}
+.song-link-row input {
+  flex: 1;
+  min-width: 0;
+}
+.song-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.song-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.song-row img,
+.song-row-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--purple-soft);
+  font-size: 1.4rem;
+}
+.song-row > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vinyl {
+    animation-duration: 12s;
+  }
+}
