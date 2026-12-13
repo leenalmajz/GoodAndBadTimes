@@ -63,9 +63,9 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
         </g>
         {/* Purple (shorter): soft black curls. */}
         <g className="hug-person hug-left">
-          <rect className="hug-side-arm left" x="65" y="123" width="11" height="50" rx="5.5" transform="rotate(10 70.5 128)" />
-          <rect className="hug-side-arm left" x="124" y="123" width="11" height="50" rx="5.5" transform="rotate(-10 129.5 128)" />
-          <path className="hug-body left" d="M76 124 Q100 108 124 124 L134 182 Q100 190 66 182 Z" />
+          <rect className="hug-side-arm left" x="65" y="132" width="11" height="44" rx="5.5" transform="rotate(10 70.5 137)" />
+          <rect className="hug-side-arm left" x="124" y="132" width="11" height="44" rx="5.5" transform="rotate(-10 129.5 137)" />
+          <path className="hug-body left" d="M76 133 Q100 117 124 133 L134 182 Q100 190 66 182 Z" />
         </g>
         {/* His arm wraps around her back, passing behind her head. */}
         <g className="hug-person hug-right">
