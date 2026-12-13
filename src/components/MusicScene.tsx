@@ -30,26 +30,42 @@ function Earbud({ x }: { x: number }) {
   )
 }
 
+// Where the earbuds sit in the scene: the notes come out of them.
+const HIS_BUD = { x: 114.5, y: 93.7 }
+const HER_BUD = { x: 132.4, y: 123.1 }
+
 /**
  * The hug characters, head and shoulders, leaning in and sharing a pair of earbuds on one cable.
- * The earbuds pop in, the cable draws itself, their eyes close, then they bob to the beat while notes float up.
+ * The earbuds pop in and the cable draws itself. While `dancing` (the song is playing) their eyes close,
+ * their heads bob to the beat and notes come out of both earbuds; paused, they sit still and look up.
  * Pure SVG: the intro is CSS (index.css, "Send a song"); the bob is SMIL so it rotates around each earbud.
  */
-export function MusicScene({ size = 240, playing = true }: { size?: number; playing?: boolean }) {
+export function MusicScene({
+  size = 240,
+  animated = true,
+  dancing = true,
+}: {
+  size?: number
+  /** Play the intro (lean in, earbuds, cable). Off for small still pictures. */
+  animated?: boolean
+  /** The music is playing. */
+  dancing?: boolean
+}) {
+  const bob = animated && dancing
   return (
     <svg
-      className={`music-scene${playing ? ' playing' : ''}`}
+      className={`music-scene${animated ? ' playing' : ''}${bob ? ' dancing' : ''}`}
       style={{ maxWidth: size }}
-      viewBox="0 -8 240 206"
+      viewBox="0 30 240 168"
       role="img"
-      aria-label="Two people sharing earbuds and listening to music"
+      aria-label={bob ? 'Two people sharing earbuds and listening to music' : 'Two people sharing a pair of earbuds'}
     >
       {/* Him (teal), on the left. */}
       <g className="music-in left">
         <g transform="translate(78 86) scale(1.35)">
           <HisBody />
           <HisHead tilt={6}>
-            {playing && <Bob x={25} y={3} angle={-3} delay="2.1s" />}
+            {bob && <Bob x={25} y={3} angle={-3} delay="0s" />}
             <Earbud x={25} />
           </HisHead>
         </g>
@@ -58,10 +74,10 @@ export function MusicScene({ size = 240, playing = true }: { size?: number; play
       {/* Her (purple), on the right, her shoulder just in front of his. */}
       <g className="music-in right">
         <g transform="translate(166 116) scale(1.24)">
-          <HerBackHair tilt={-6}>{playing && <Bob x={-25} y={3} angle={3} delay="2.55s" />}</HerBackHair>
+          <HerBackHair tilt={-6}>{bob && <Bob x={-25} y={3} angle={3} delay="0s" />}</HerBackHair>
           <HerBody />
           <HerHead tilt={-6}>
-            {playing && <Bob x={-25} y={3} angle={3} delay="2.55s" />}
+            {bob && <Bob x={-25} y={3} angle={3} delay="0s" />}
             <Earbud x={-25} />
           </HerHead>
         </g>
@@ -75,22 +91,18 @@ export function MusicScene({ size = 240, playing = true }: { size?: number; play
         <circle className="music-splitter" cx="123" cy="160" r="2.6" />
       </g>
 
+      {/* The same song coming out of both earbuds: his notes drift up-left, hers up-right. */}
       <g className="music-notes" aria-hidden="true">
-        <text x="30" y="52">
-          ♪
-        </text>
-        <text x="116" y="38">
-          ♫
-        </text>
-        <text x="205" y="44">
-          ♪
-        </text>
-        <text x="12" y="120">
-          ♫
-        </text>
-        <text x="216" y="112">
-          ♪
-        </text>
+        {['♪', '♫', '♪'].map((n, i) => (
+          <text key={`his${i}`} className="from-his" x={HIS_BUD.x - 4} y={HIS_BUD.y - 4}>
+            {n}
+          </text>
+        ))}
+        {['♫', '♪', '♫'].map((n, i) => (
+          <text key={`her${i}`} className="from-her" x={HER_BUD.x + 4} y={HER_BUD.y - 4}>
+            {n}
+          </text>
+        ))}
       </g>
     </svg>
   )

@@ -51,6 +51,7 @@ const HIS_COILS: [number, number, number][] = [
   [18, -8.8, 5],
 ]
 
+// One full mass of loose curls behind her head that opens out over her shoulders and back.
 const HER_BACK_CURLS: [number, number, number][] = [
   [0, -28, 8],
   [-16, -20, 9],
@@ -58,15 +59,20 @@ const HER_BACK_CURLS: [number, number, number][] = [
   [6, -25, 9.5],
   [16, -20, 9],
   [-25, -10, 8.5],
-  [-27, 4, 8.5],
-  [-26, 18, 8],
-  [-26, 31, 8],
-  [-21, 41, 7],
   [25, -10, 8.5],
-  [27, 4, 8.5],
-  [26, 18, 8],
-  [26, 31, 8],
-  [21, 41, 7],
+  [-28, 4, 9],
+  [28, 4, 9],
+  [-31, 18, 9.5],
+  [31, 18, 9.5],
+  [-35, 31, 10],
+  [35, 31, 10],
+  [-38, 44, 10],
+  [38, 44, 10],
+  [-30, 52, 9],
+  [30, 52, 9],
+  [-16, 54, 9],
+  [0, 55, 9],
+  [16, 54, 9],
 ]
 
 /** His teal top: rounded shoulders just under his head, like the hug. */
@@ -96,7 +102,7 @@ export function HerBackHair({ tilt = 0, children }: { tilt?: number; children?: 
   return (
     <g transform={`rotate(${tilt} 0 24)`}>
       <g className="hug-hair left">
-        <ellipse cx="0" cy="-2" rx="28" ry="28" />
+        <path d="M-27 -6 Q-28 -30 0 -30 Q28 -30 27 -6 L38 46 Q0 60 -38 46 Z" />
         {HER_BACK_CURLS.map(([cx, cy, r]) => (
           <circle key={`${cx},${cy}`} cx={cx} cy={cy} r={r} />
         ))}

@@ -57,7 +57,7 @@ export function SendSong({
           ← Back
         </button>
         <section className="card center-text">
-          <MusicScene size={180} playing={false} />
+          <MusicScene size={180} animated={false} />
           <h1>Send a song</h1>
           <p className="muted">Songs go to your buddies. Add a buddy first, or ask someone to add you.</p>
           <button type="button" className="primary" onClick={onOpenBuddies}>

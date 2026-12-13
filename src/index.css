@@ -4530,19 +4530,22 @@ button.gift-stage .giftbox:not(.opening) {
   stroke-width: 0.8;
 }
 .music-notes text {
-  font-size: 18px;
+  font-size: 16px;
+  text-anchor: middle;
   fill: #c4b5fd;
   opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 .music-notes text:nth-child(2),
-.music-notes text:nth-child(5) {
+.music-notes text:nth-child(4) {
   fill: #5eead4;
 }
-.music-notes text:nth-child(4) {
+.music-notes text:nth-child(6) {
   fill: #ff8fb1;
 }
 
-/* 0–0.7s they lean in · 0.7s earbuds pop in · 0.95–2.1s the cable draws · 1.9s eyes close · 2.1s+ bob and notes */
+/* Intro: 0–0.7s they lean in · 0.7s earbuds pop in · 0.95–2.1s the cable draws. Then they wait for the music. */
 .music-scene.playing .music-in {
   animation: music-lean-in 0.7s ease-out both;
 }
@@ -4570,33 +4573,37 @@ button.gift-stage .giftbox:not(.opening) {
 .music-scene.playing .music-splitter {
   animation: music-fade-in 0.2s 1.5s both;
 }
-.music-scene.playing .hug-eyes-open {
-  animation-delay: 1.9s;
-}
-.music-scene.playing .hug-eyes-closed {
-  animation-delay: 2.1s;
-}
-.music-scene:not(.playing) .hug-eyes-open {
+/* Eyes open while the song is paused; they close when it plays. */
+.music-scene .hug-eyes-open,
+.music-scene .hug-eyes-closed {
   animation: none;
+  transition: opacity 0.3s;
 }
-.music-scene:not(.playing) .hug-eyes-closed {
-  animation: none;
+.music-scene .hug-eyes-closed,
+.music-scene.dancing .hug-eyes-open {
   opacity: 0;
 }
-.music-scene.playing .music-notes text {
-  animation: music-note 3.6s 2.1s ease-out infinite;
+.music-scene.dancing .hug-eyes-closed {
+  opacity: 1;
 }
-.music-scene.playing .music-notes text:nth-child(2) {
-  animation-delay: 2.8s;
+/* While it plays, notes come out of both earbuds, one after another. */
+.music-scene.dancing .music-notes text.from-his {
+  animation: music-note-his 2.4s ease-out infinite;
 }
-.music-scene.playing .music-notes text:nth-child(3) {
-  animation-delay: 3.5s;
+.music-scene.dancing .music-notes text.from-her {
+  animation: music-note-her 2.4s 0.4s ease-out infinite;
 }
-.music-scene.playing .music-notes text:nth-child(4) {
-  animation-delay: 4.1s;
+.music-scene.dancing .music-notes text:nth-child(2) {
+  animation-delay: 0.8s;
 }
-.music-scene.playing .music-notes text:nth-child(5) {
-  animation-delay: 4.7s;
+.music-scene.dancing .music-notes text:nth-child(3) {
+  animation-delay: 1.6s;
+}
+.music-scene.dancing .music-notes text:nth-child(5) {
+  animation-delay: 1.2s;
+}
+.music-scene.dancing .music-notes text:nth-child(6) {
+  animation-delay: 2s;
 }
 @keyframes music-lean-in {
   from {
@@ -4628,17 +4635,30 @@ button.gift-stage .giftbox:not(.opening) {
     opacity: 0;
   }
 }
-@keyframes music-note {
+@keyframes music-note-his {
   0% {
     opacity: 0;
-    transform: translate(0, 10px) rotate(-10deg);
+    transform: translate(0, 0) scale(0.5);
   }
   15% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(10px, -36px) rotate(12deg);
+    transform: translate(-34px, -40px) rotate(-14deg) scale(1.1);
+  }
+}
+@keyframes music-note-her {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(34px, -40px) rotate(14deg) scale(1.1);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -4648,9 +4668,8 @@ button.gift-stage .giftbox:not(.opening) {
   .music-scene.playing .music-splitter {
     animation: none;
   }
-  .music-scene.playing .music-notes text {
+  .music-scene.dancing .music-notes text {
     animation: none;
-    opacity: 0.8;
   }
 }
 
@@ -4687,6 +4706,24 @@ button.gift-stage .giftbox:not(.opening) {
 }
 .spotify-embed.loaded {
   opacity: 1;
+}
+/* Spotify's API puts its iframe in here. */
+.spotify-host {
+  width: 100%;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 15%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.spotify-host.loaded {
+  opacity: 1;
+  background: none;
+}
+.spotify-host iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
 }
 .spotify-open {
   color: inherit;
