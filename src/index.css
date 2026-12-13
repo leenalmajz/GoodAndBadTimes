@@ -3469,7 +3469,7 @@ button.gift-stage .giftbox:not(.opening) {
   background: #1d1636;
   box-shadow: inset 0 0 0 0.6cqw rgb(255 255 255 / 12%);
 }
-.reel {
+.tape-reel {
   flex-shrink: 0;
   width: 14cqw;
   height: 14cqw;
@@ -3479,7 +3479,7 @@ button.gift-stage .giftbox:not(.opening) {
     radial-gradient(circle, #1d1636 0 18%, transparent 19%),
     repeating-conic-gradient(#fffaf0 0 14deg, #b9aadf 14deg 60deg);
 }
-.cassette.spinning .reel {
+.cassette.spinning .tape-reel {
   animation: reel-spin 1.8s linear infinite;
 }
 @keyframes reel-spin {
