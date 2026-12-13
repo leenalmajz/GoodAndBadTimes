@@ -2,6 +2,7 @@ import { Authenticated, AuthLoading, Unauthenticated, useQuery } from 'convex/re
 import { lazy, Suspense, useState } from 'react'
 import { api } from '../convex/_generated/api'
 import { Breathing } from './components/Breathing'
+import { AppPrompts } from './components/AppPrompts'
 import { BuddyAlerts } from './components/BuddyAlerts'
 import { Grounding } from './components/Grounding'
 import { Buddies } from './components/Buddies'
@@ -76,6 +77,7 @@ function SignedIn() {
     <>
       <GiftReveal gifts={gifts ?? []} hidden={giftsLater} onLater={() => setGiftsLater(true)} />
       <HugReveal hugs={hugs ?? []} />
+      <AppPrompts />
     </>
   )
 

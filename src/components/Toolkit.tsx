@@ -84,7 +84,6 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
       { tool: 'send-hug', emoji: '🫂', title: 'Virtual hug', sub: 'A hug they’ll feel the next time they open the app' },
       { tool: 'write-postcard', emoji: '💌', title: 'Virtual postcard', sub: 'Draw or write something for your buddy' },
       { tool: 'send-gift', emoji: '🎁', title: 'Send a gift', sub: 'A coffee, cake or treat voucher, wrapped up' },
-      { emoji: '🎨', title: 'Draw something', sub: 'Coming soon' },
       { tool: 'voice-message', emoji: '🎙️', title: 'Voice message', sub: 'Record something only your buddy will hear' },
     ]
   }
