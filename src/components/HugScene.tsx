@@ -72,10 +72,10 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
           <path className="hug-wrap-outline right" pathLength="100" d="M114 104 Q80 110 70 136" />
           <path className="hug-wrap right" pathLength="100" d="M114 104 Q80 110 70 136" />
           <circle className="hug-hand right" cx="69" cy="139" r="6.5" />
-          {/* His other arm wraps around her lower back, just under her arm. */}
-          <path className="hug-wrap-outline right second" pathLength="100" d="M171 126 Q132 178 79 168" />
-          <path className="hug-wrap right second" pathLength="100" d="M171 126 Q132 178 79 168" />
-          <circle className="hug-hand right second" cx="76" cy="168" r="6.5" />
+          {/* His other arm wraps around her middle back, above her arm. */}
+          <path className="hug-wrap-outline right second" pathLength="100" d="M170 122 Q128 130 78 156" />
+          <path className="hug-wrap right second" pathLength="100" d="M170 122 Q128 130 78 156" />
+          <circle className="hug-hand right second" cx="75" cy="157" r="6.5" />
         </g>
         <g className="hug-person hug-left">
           <g className="hug-head left">
