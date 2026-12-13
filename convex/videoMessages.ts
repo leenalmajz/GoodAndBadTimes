@@ -1,0 +1,121 @@
+import { v } from 'convex/values'
+import { mutation, query } from './_generated/server'
+import { areLinked, openState, requireUser, usernameOf } from './lib'
+
+/** Video messages open only at the very lowest moods. */
+export const OPEN_BELOW_SCORE = 10
+const MAX_VIDEO_BYTES = 60 * 1024 * 1024
+const MAX_PROMPT = 200
+const MAX_SENDS_PER_DAY = 10
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export const generateUploadUrl = mutation({
+  args: {},
+  returns: v.string(),
+  handler: async (ctx) => {
+    await requireUser(ctx)
+    return await ctx.storage.generateUploadUrl()
+  },
+})
+
+export const send = mutation({
+  args: {
+    toId: v.id('users'),
+    videoId: v.id('_storage'),
+    prompt: v.optional(v.string()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const me = await requireUser(ctx)
+    if (args.toId === me || !(await areLinked(ctx, me, args.toId))) throw new Error('You can only send to your buddies')
+
+    const file = await ctx.db.system.get('_storage', args.videoId)
+    if (!file || !file.contentType?.startsWith('video/') || file.size > MAX_VIDEO_BYTES) {
+      if (file) await ctx.storage.delete(args.videoId)
+      throw new Error('Video could not be attached')
+    }
+
+    const recent = await ctx.db
+      .query('videoMessages')
+      .withIndex('by_from', (q) => q.eq('fromId', me).gte('_creationTime', Date.now() - DAY_MS))
+      .take(MAX_SENDS_PER_DAY)
+    if (recent.length >= MAX_SENDS_PER_DAY) throw new Error("You've sent a lot today. Try again tomorrow.")
+
+    const prompt = args.prompt?.trim().slice(0, MAX_PROMPT) || undefined
+    await ctx.db.insert('videoMessages', { fromId: me, toId: args.toId, videoId: args.videoId, prompt })
+    return null
+  },
+})
+
+/** My clapperboards, newest first. The video URL is only included once opened. */
+export const inbox = query({
+  args: {},
+  returns: v.object({
+    canOpen: v.boolean(),
+    reason: v.optional(v.union(v.literal('NO_RECENT_CHECKIN'), v.literal('FEELING_OKAY'))),
+    cards: v.array(
+      v.object({
+        _id: v.id('videoMessages'),
+        fromName: v.string(),
+        sentAt: v.number(),
+        opened: v.boolean(),
+        prompt: v.optional(v.string()),
+        videoUrl: v.optional(v.string()),
+      }),
+    ),
+  }),
+  handler: async (ctx) => {
+    const me = await requireUser(ctx).catch(() => null)
+    if (me === null) return { canOpen: false, reason: 'NO_RECENT_CHECKIN' as const, cards: [] }
+    const state = await openState(ctx, me, OPEN_BELOW_SCORE)
+    const rows = await ctx.db
+      .query('videoMessages')
+      .withIndex('by_to', (q) => q.eq('toId', me))
+      .order('desc')
+      .take(50)
+    const cards = await Promise.all(
+      rows.map(async (m) => {
+        const opened = m.openedAt !== undefined
+        return {
+          _id: m._id,
+          fromName: await usernameOf(ctx, m.fromId),
+          sentAt: m._creationTime,
+          opened,
+          prompt: m.prompt,
+          videoUrl: opened ? ((await ctx.storage.getUrl(m.videoId)) ?? undefined) : undefined,
+        }
+      }),
+    )
+    return { canOpen: state.canOpen, reason: state.canOpen ? undefined : state.reason, cards }
+  },
+})
+
+export const unopenedCount = query({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const me = await requireUser(ctx).catch(() => null)
+    if (me === null) return 0
+    const rows = await ctx.db
+      .query('videoMessages')
+      .withIndex('by_to', (q) => q.eq('toId', me))
+      .order('desc')
+      .take(50)
+    return rows.filter((m) => m.openedAt === undefined).length
+  },
+})
+
+export const open = mutation({
+  args: { messageId: v.id('videoMessages') },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const me = await requireUser(ctx)
+    const message = await ctx.db.get('videoMessages', args.messageId)
+    if (!message || message.toId !== me) throw new Error('Video not found')
+    if (message.openedAt !== undefined) return null
+    const state = await openState(ctx, me, OPEN_BELOW_SCORE)
+    if (!state.canOpen) throw new Error('Video messages open at your hardest moments')
+    await ctx.db.patch('videoMessages', message._id, { openedAt: Date.now() })
+    return null
+  },
+})

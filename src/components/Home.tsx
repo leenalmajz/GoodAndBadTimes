@@ -17,7 +17,9 @@ export function Home({
   onCheckIn: () => void
 }) {
   const recent = useQuery(api.moodLogs.mine, { limit: 5 })
-  const unopened = useQuery(api.postcards.unopenedCount) ?? 0
+  const unopenedPostcards = useQuery(api.postcards.unopenedCount) ?? 0
+  const unopenedVideos = useQuery(api.videoMessages.unopenedCount) ?? 0
+  const unopened = unopenedPostcards + unopenedVideos
   const needsSupport =
     saved !== null && (saved.score < 20 || saved.emotions.some((e) => URGENT_EMOTIONS.has(e)))
 
@@ -62,7 +64,7 @@ export function Home({
           <strong>
             Get support
             {unopened > 0 && (
-              <span className="badge" aria-label={`${unopened} unopened postcards`}>
+              <span className="badge" aria-label={`${unopened} unopened messages`}>
                 {unopened}
               </span>
             )}

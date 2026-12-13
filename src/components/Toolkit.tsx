@@ -2,12 +2,13 @@ import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Path } from './Home'
 
-export type Tool = 'funny-videos' | 'share-video' | 'open-post' | 'write-postcard'
+export type Tool = 'funny-videos' | 'share-video' | 'open-post' | 'write-postcard' | 'open-videos' | 'video-message'
 
 type Tile = { tool?: Tool; emoji: string; title: string; sub: string; badge?: number; locked?: boolean }
 
 export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => void; onOpen: (tool: Tool) => void }) {
   const inbox = useQuery(api.postcards.inbox, path === 'self' ? {} : 'skip')
+  const videos = useQuery(api.videoMessages.inbox, path === 'self' ? {} : 'skip')
 
   let title: string
   let intro: string
@@ -24,6 +25,17 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
         : inbox?.reason === 'FEELING_OKAY'
           ? 'Saved for harder moments 💜'
           : 'Opens after a check-in where you feel low'
+    const unwatched = videos?.cards.filter((c) => !c.opened).length ?? 0
+    const hasVideos = (videos?.cards.length ?? 0) > 0
+    const videoSub = !hasVideos
+      ? 'No video messages yet'
+      : videos?.canOpen
+        ? unwatched > 0
+          ? 'Videos your buddies recorded for you'
+          : 'Watch them again'
+        : videos?.reason === 'FEELING_OKAY'
+          ? 'Saved for your hardest moments 💜'
+          : 'Opens after a check-in at the very bottom'
     title = 'Get support'
     intro = 'Pick whatever feels doable. Small things count.'
     tiles = [
@@ -36,6 +48,14 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
         badge: unopened,
         locked: !hasCards || !inbox?.canOpen,
       },
+      {
+        tool: 'open-videos',
+        emoji: '🎬',
+        title: 'Video messages',
+        sub: videoSub,
+        badge: unwatched,
+        locked: !hasVideos || !videos?.canOpen,
+      },
       { emoji: '🌬️', title: 'Breathing', sub: 'Coming soon' },
       { emoji: '🪨', title: 'Grounding tasks', sub: 'Coming soon' },
       { emoji: '📓', title: 'Journal', sub: 'Coming soon' },
@@ -47,7 +67,7 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
       { tool: 'share-video', emoji: '😂', title: 'Send a funny video', sub: 'Share a YouTube video that makes people laugh' },
       { tool: 'write-postcard', emoji: '💌', title: 'Virtual postcard', sub: 'Draw or write something for your buddy' },
       { emoji: '🎨', title: 'Draw something', sub: 'Coming soon' },
-      { emoji: '🎥', title: 'Video message', sub: 'Coming soon' },
+      { tool: 'video-message', emoji: '🎥', title: 'Video message', sub: 'Record something only your buddy will see' },
     ]
   }
 

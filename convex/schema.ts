@@ -67,6 +67,17 @@ export default defineSchema({
     .index('by_to', ['toId'])
     .index('by_from', ['fromId']),
 
+  // Recorded or uploaded video messages for one buddy. Revealed when opened.
+  videoMessages: defineTable({
+    fromId: v.id('users'),
+    toId: v.id('users'),
+    videoId: v.id('_storage'),
+    prompt: v.optional(v.string()),
+    openedAt: v.optional(v.number()),
+  })
+    .index('by_to', ['toId'])
+    .index('by_from', ['fromId']),
+
   pushSubscriptions: defineTable({
     userId: v.id('users'),
     endpoint: v.string(),
