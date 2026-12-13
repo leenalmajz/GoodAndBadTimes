@@ -76,11 +76,11 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
           <rect className="hug-side-arm left" x="124" y="132" width="11" height="44" rx="5.5" transform="rotate(-10 129.5 137)" />
           <path className="hug-body left" d="M76 133 Q100 117 124 133 L134 182 Q100 190 66 182 Z" />
         </g>
-        {/* His arms wrap around her: one around her back, passing behind her head. */}
+        {/* His arms wrap around her and over her hair: one around her back, passing behind her head. */}
         <g className="hug-person hug-right">
-          <path className="hug-wrap-outline right" pathLength="100" d="M114 104 Q80 110 70 136" />
-          <path className="hug-wrap right" pathLength="100" d="M114 104 Q80 110 70 136" />
-          <circle className="hug-hand right" cx="69" cy="139" r="6.5" />
+          <path className="hug-wrap-outline right" pathLength="100" d="M114 104 Q64 100 55 138" />
+          <path className="hug-wrap right" pathLength="100" d="M114 104 Q64 100 55 138" />
+          <circle className="hug-hand right" cx="54" cy="141" r="6.5" />
         </g>
         <g className="hug-person hug-left">
           <g className="hug-head left">
@@ -113,9 +113,9 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
         </g>
         {/* His other arm comes from the top of his shoulder and wraps around her, over the top of her arm. */}
         <g className="hug-person hug-right">
-          <path className="hug-wrap-outline right second" pathLength="100" d="M166 96 C171 140 122 148 78 155" />
-          <path className="hug-wrap right second" pathLength="100" d="M166 96 C171 140 122 148 78 155" />
-          <circle className="hug-hand right second" cx="76" cy="155" r="6.5" />
+          <path className="hug-wrap-outline right second" pathLength="100" d="M166 96 C171 140 122 152 62 158" />
+          <path className="hug-wrap right second" pathLength="100" d="M166 96 C171 140 122 152 62 158" />
+          <circle className="hug-hand right second" cx="59" cy="158" r="6.5" />
         </g>
       </g>
       <g className="hug-hearts" aria-hidden="true">
