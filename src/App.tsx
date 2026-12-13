@@ -8,10 +8,13 @@ import { Buddies } from './components/Buddies'
 import { CheckIn, type Saved } from './components/CheckIn'
 import { CornButton } from './components/CornButton'
 import { FunnyFeed } from './components/FunnyFeed'
+import { GiftReveal } from './components/GiftReveal'
+import { Gifts } from './components/Gifts'
 import { Home, type Path } from './components/Home'
 import { Journal } from './components/Journal'
 import { OpenPost } from './components/OpenPost'
 import { OpenVideos } from './components/OpenVideos'
+import { SendGift } from './components/SendGift'
 import { SendVideoMessage } from './components/SendVideoMessage'
 import { ShareVideo } from './components/ShareVideo'
 import { SignIn } from './components/SignIn'
@@ -31,6 +34,8 @@ type View =
   | { name: 'journal' }
   | { name: 'breathing' }
   | { name: 'grounding' }
+  | { name: 'gifts' }
+  | { name: 'send-gift' }
   | { name: 'buddies'; back: View }
 
 function App() {
@@ -55,6 +60,10 @@ function SignedIn() {
   const [checkedIn, setCheckedIn] = useState(false)
   const overview = useQuery(api.buddies.overview)
   const pendingRequests = overview?.supporting.filter((l) => l.status === 'pending').length ?? 0
+  // Wrapped gifts pop up as soon as the app opens, unless put off with "Later".
+  const gifts = useQuery(api.gifts.inbox)
+  const [giftsLater, setGiftsLater] = useState(false)
+  const giftReveal = <GiftReveal gifts={gifts ?? []} hidden={giftsLater} onLater={() => setGiftsLater(true)} />
 
   const go = (next: View) => {
     setView(next)
@@ -111,6 +120,12 @@ function SignedIn() {
     case 'grounding':
       screen = <Grounding onBack={() => go({ name: 'toolkit', path: 'self' })} onBreathe={() => go({ name: 'breathing' })} />
       break
+    case 'gifts':
+      screen = <Gifts onBack={() => go({ name: 'toolkit', path: 'self' })} onUnwrap={() => setGiftsLater(false)} />
+      break
+    case 'send-gift':
+      screen = <SendGift onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
+      break
     case 'buddies':
       screen = <Buddies onBack={() => go(view.back)} />
       break
@@ -122,6 +137,7 @@ function SignedIn() {
       <>
         <BuddyAlerts floating />
         {screen}
+        {giftReveal}
       </>
     )
   }
@@ -146,6 +162,7 @@ function SignedIn() {
       </header>
       <BuddyAlerts />
       {screen}
+      {giftReveal}
     </>
   )
 }

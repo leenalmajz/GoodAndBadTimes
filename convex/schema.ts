@@ -95,6 +95,21 @@ export default defineSchema({
     ),
   }).index('by_user', ['userId']),
 
+  // A voucher (PDF or picture) a buddy bought and wrapped. Shown as a gift box until opened.
+  gifts: defineTable({
+    fromId: v.id('users'),
+    toId: v.id('users'),
+    shopId: v.string(),
+    amount: v.number(),
+    note: v.optional(v.string()),
+    fileId: v.id('_storage'),
+    fileKind: v.union(v.literal('pdf'), v.literal('image')),
+    openedAt: v.optional(v.number()),
+    usedAt: v.optional(v.number()),
+  })
+    .index('by_to', ['toId'])
+    .index('by_from', ['fromId']),
+
   // "Did that help?" answers after a grounding task; used to suggest what helps first.
   groundingRatings: defineTable({
     userId: v.id('users'),

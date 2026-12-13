@@ -10,6 +10,8 @@
 
 import type * as auth from "../auth.js";
 import type * as buddies from "../buddies.js";
+import type * as giftShops from "../giftShops.js";
+import type * as gifts from "../gifts.js";
 import type * as grounding from "../grounding.js";
 import type * as groundingTasks from "../groundingTasks.js";
 import type * as journal from "../journal.js";
@@ -34,6 +36,8 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   buddies: typeof buddies;
+  giftShops: typeof giftShops;
+  gifts: typeof gifts;
   grounding: typeof grounding;
   groundingTasks: typeof groundingTasks;
   journal: typeof journal;

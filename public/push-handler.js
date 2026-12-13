@@ -11,8 +11,9 @@ self.addEventListener('push', (event) => {
       body: data.body || '',
       tag: data.tag,
       renotify: true,
-      requireInteraction: true,
-      vibrate: [400, 150, 400, 150, 400, 150, 800],
+      // SOS alerts stay on screen and buzz hard; gentle ones (gifts) don't.
+      requireInteraction: !data.gentle,
+      vibrate: data.gentle ? [120, 80, 120] : [400, 150, 400, 150, 400, 150, 800],
       icon: '/pwa-192x192.png',
       badge: '/pwa-64x64.png',
       data: { url: data.url || '/' },

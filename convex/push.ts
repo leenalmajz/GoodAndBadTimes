@@ -73,3 +73,32 @@ export const sendSosPush = internalAction({
     return null
   },
 })
+
+/** A gentle, non-urgent notification to one user (gifts and similar). Best effort. */
+export const sendUserPush = internalAction({
+  args: { userId: v.id('users'), title: v.string(), body: v.string(), tag: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env
+    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) return null
+    const subs = await ctx.runQuery(internal.pushStore.userSubscriptions, { userId: args.userId })
+    const payload = JSON.stringify({ title: args.title, body: args.body, tag: args.tag, url: '/', gentle: true })
+    const gone: string[] = []
+    await Promise.all(
+      subs.map(async (sub) => {
+        try {
+          await sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, {
+            TTL: 24 * 60 * 60,
+            urgency: 'normal',
+            vapidDetails: { subject: VAPID_SUBJECT, publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY },
+          })
+        } catch (err) {
+          if (err instanceof WebPushError && (err.statusCode === 404 || err.statusCode === 410)) gone.push(sub.endpoint)
+          else console.error('Push failed', err)
+        }
+      }),
+    )
+    if (gone.length > 0) await ctx.runMutation(internal.pushStore.forgetEndpoints, { endpoints: gone })
+    return null
+  },
+})

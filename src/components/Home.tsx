@@ -19,7 +19,8 @@ export function Home({
   const recent = useQuery(api.moodLogs.mine, { limit: 5 })
   const unopenedPostcards = useQuery(api.postcards.unopenedCount) ?? 0
   const unopenedVideos = useQuery(api.videoMessages.unopenedCount) ?? 0
-  const unopened = unopenedPostcards + unopenedVideos
+  const wrappedGifts = useQuery(api.gifts.unopenedCount) ?? 0
+  const unopened = unopenedPostcards + unopenedVideos + wrappedGifts
   const needsSupport =
     saved !== null && (saved.score < 20 || saved.emotions.some((e) => URGENT_EMOTIONS.has(e)))
 
