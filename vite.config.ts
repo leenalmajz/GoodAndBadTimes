@@ -13,8 +13,8 @@ export default defineConfig({
       },
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Good and Bad Times',
-        short_name: 'GoodBad',
+        name: 'Purple Corn',
+        short_name: 'Purple Corn',
         description: 'Self-care companion for hard moments, with a support buddy.',
         theme_color: '#7c4dff',
         background_color: '#f7f3ff',

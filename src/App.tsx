@@ -115,7 +115,7 @@ function SignedIn() {
     <>
       <header className="app-header">
         <button type="button" className="app-title" onClick={home}>
-          Good &amp; Bad Times
+          Purple Corn
         </button>
         <span className="header-actions">
           <button type="button" className="link-button buddies-link" onClick={openBuddies}>

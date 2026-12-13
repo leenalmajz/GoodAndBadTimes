@@ -51,7 +51,7 @@ export function PostcardBack({
           <CornIcon size={36} />
         </div>
         <div className="postmark">
-          <span>GOOD &amp; BAD TIMES</span>
+          <span>PURPLE CORN</span>
           <span>{dateLabel(date)}</span>
         </div>
         <div className="address-lines">
