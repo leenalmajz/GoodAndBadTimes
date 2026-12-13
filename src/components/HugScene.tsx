@@ -14,6 +14,17 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
       role="img"
       aria-label="Two people hugging"
     >
+      <defs>
+        {/* Everything except her body: her hair is drawn again over his arm, but never over her own top. */}
+        <mask id="hug-hair-over-arm" maskUnits="userSpaceOnUse" x="-40" y="-20" width="320" height="220">
+          <rect x="-40" y="-20" width="320" height="220" fill="#fff" />
+          <g fill="#000" stroke="#000" strokeWidth="2">
+            <rect x="65" y="132" width="11" height="44" rx="5.5" transform="rotate(10 70.5 137)" />
+            <rect x="124" y="132" width="11" height="44" rx="5.5" transform="rotate(-10 129.5 137)" />
+            <path d="M76 133 Q100 117 124 133 L134 182 Q100 190 66 182 Z" />
+          </g>
+        </mask>
+      </defs>
       <ellipse className="hug-shadow" cx="120" cy="188" rx="82" ry="8" />
       <g className="hug-sway">
         {/* Teal (taller): West African, deep brown skin, short coily hair. Drawn first: she stands in front of him. */}
@@ -76,11 +87,21 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
           <rect className="hug-side-arm left" x="124" y="132" width="11" height="44" rx="5.5" transform="rotate(-10 129.5 137)" />
           <path className="hug-body left" d="M76 133 Q100 117 124 133 L134 182 Q100 190 66 182 Z" />
         </g>
-        {/* His arms wrap around her and over her hair: one around her back, passing behind her head. */}
+        {/* His arms wrap around her: one around her back under her hair, passing behind her head. */}
         <g className="hug-person hug-right">
           <path className="hug-wrap-outline right" pathLength="100" d="M114 104 Q64 100 55 138" />
           <path className="hug-wrap right" pathLength="100" d="M114 104 Q64 100 55 138" />
           <circle className="hug-hand right" cx="54" cy="141" r="6.5" />
+        </g>
+        {/* Her hair falls over that arm. The mask keeps her top in front of her hair, as before. */}
+        <g className="hug-person hug-left">
+          <g mask="url(#hug-hair-over-arm)">
+            <g className="hug-head left">
+              <g transform="translate(100 98)">
+                <HerBackHair />
+              </g>
+            </g>
+          </g>
         </g>
         <g className="hug-person hug-left">
           <g className="hug-head left">
