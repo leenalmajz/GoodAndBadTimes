@@ -1,114 +1,165 @@
-import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { H, PAPER, W, drawStroke, paint, type Stroke } from '../lib/drawing'
 
-export const PAPER = '#fffaf0'
-const W = 900
-const H = 600
-
-type Stroke = { color: string; size: number; points: [number, number][] }
-
-export type DrawingHandle = {
-  isEmpty: () => boolean
-  undo: () => void
-  clear: () => void
-  toBlob: () => Promise<Blob | null>
-}
-
-/** A 3:2 drawing surface. Color 'eraser' paints with the paper color. */
-export function DrawingCanvas({
-  color,
-  size,
-  onChange,
-  ref,
-}: {
+type Props = {
+  /** Shared stroke list, so several canvases show the same drawing. */
+  store: RefObject<Stroke[]>
   color: string
   size: number
-  onChange: (empty: boolean) => void
-  ref: Ref<DrawingHandle>
-}) {
+  /** Bump to redraw after strokes change elsewhere (undo, clear, the other canvas). */
+  version: number
+  /** Called with the new stroke count whenever strokes are added or removed. */
+  onChange: (count: number) => void
+  /** Full-screen mode: two fingers pinch to zoom and pan, one finger draws. */
+  zoomable?: boolean
+}
+
+type View = { scale: number; x: number; y: number }
+const MAX_ZOOM = 5
+
+export function DrawingCanvas({ store, color, size, version, onChange, zoomable = false }: Props) {
+  const frameRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const strokes = useRef<Stroke[]>([])
   const current = useRef<Stroke | null>(null)
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef<{ dist: number; mid: { x: number; y: number }; view: View } | null>(null)
+  const locked = useRef(false) // after a pinch, ignore the remaining finger until all are lifted
+  const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0 })
+  const resolution = zoomable ? 2 : 1
 
   const ctx = () => canvasRef.current?.getContext('2d') ?? null
 
-  const paintBackground = () => {
+  useEffect(() => {
     const c = ctx()
-    if (!c) return
-    c.fillStyle = PAPER
-    c.fillRect(0, 0, W, H)
-  }
+    if (c) paint(c, store.current, resolution)
+  }, [store, version, resolution])
 
-  const drawStroke = (s: Stroke, from = 0) => {
-    const c = ctx()
-    if (!c || s.points.length === 0) return
-    c.strokeStyle = s.color
-    c.fillStyle = s.color
-    c.lineWidth = s.size
-    c.lineCap = 'round'
-    c.lineJoin = 'round'
-    if (s.points.length === 1) {
-      const [x, y] = s.points[0]
-      c.beginPath()
-      c.arc(x, y, s.size / 2, 0, Math.PI * 2)
-      c.fill()
-      return
+  // Stop iOS Safari from zooming the whole page during a pinch.
+  useEffect(() => {
+    const frame = frameRef.current
+    if (!zoomable || !frame) return
+    const prevent = (e: Event) => e.preventDefault()
+    frame.addEventListener('gesturestart', prevent)
+    frame.addEventListener('touchmove', prevent, { passive: false })
+    return () => {
+      frame.removeEventListener('gesturestart', prevent)
+      frame.removeEventListener('touchmove', prevent)
     }
-    c.beginPath()
-    const start = Math.max(0, from - 1)
-    c.moveTo(...s.points[start])
-    for (let i = start + 1; i < s.points.length; i++) c.lineTo(...s.points[i])
-    c.stroke()
+  }, [zoomable])
+
+  const toCanvas = (clientX: number, clientY: number): [number, number] => {
+    const rect = canvasRef.current!.getBoundingClientRect()
+    return [((clientX - rect.left) / rect.width) * W, ((clientY - rect.top) / rect.height) * H]
   }
 
-  const redraw = () => {
-    paintBackground()
-    strokes.current.forEach((s) => drawStroke(s))
+  const local = (clientX: number, clientY: number) => {
+    const rect = frameRef.current!.getBoundingClientRect()
+    return { x: clientX - rect.left, y: clientY - rect.top }
   }
 
-  useEffect(paintBackground, [])
+  const startPinch = () => {
+    const [a, b] = [...pointers.current.values()]
+    pinch.current = {
+      dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+      mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      view,
+    }
+  }
 
-  useImperativeHandle(ref, () => ({
-    isEmpty: () => strokes.current.length === 0,
-    undo: () => {
-      strokes.current.pop()
-      redraw()
-      onChange(strokes.current.length === 0)
-    },
-    clear: () => {
-      strokes.current = []
-      redraw()
-      onChange(true)
-    },
-    toBlob: () => new Promise((resolve) => canvasRef.current?.toBlob(resolve, 'image/png') ?? resolve(null)),
-  }))
-
-  const point = (e: React.PointerEvent<HTMLCanvasElement>): [number, number] => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    return [((e.clientX - rect.left) / rect.width) * W, ((e.clientY - rect.top) / rect.height) * H]
+  const clampView = (v: View): View => {
+    const frame = frameRef.current
+    if (!frame) return v
+    const w = frame.clientWidth
+    const h = frame.clientHeight
+    return {
+      scale: v.scale,
+      x: Math.min(0, Math.max(w - w * v.scale, v.x)),
+      y: Math.min(0, Math.max(h - h * v.scale, v.y)),
+    }
   }
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={W}
-      height={H}
-      className="drawing-canvas"
+    <div
+      ref={frameRef}
+      className={`drawing-frame${zoomable ? ' zoomable' : ''}`}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
-        const stroke: Stroke = { color: color === 'eraser' ? PAPER : color, size, points: [point(e)] }
+        pointers.current.set(e.pointerId, local(e.clientX, e.clientY))
+        if (zoomable && pointers.current.size === 2) {
+          // A second finger means zoom, not draw: drop the line the first finger just started.
+          if (current.current) {
+            const strokes = store.current
+            const i = strokes.indexOf(current.current)
+            if (i >= 0) strokes.splice(i, 1)
+            current.current = null
+            const c = ctx()
+            if (c) paint(c, strokes, resolution)
+            onChange(strokes.length)
+          }
+          locked.current = true
+          startPinch()
+          return
+        }
+        if (pointers.current.size > 1 || locked.current) return
+        const stroke: Stroke = { color: color === 'eraser' ? PAPER : color, size, points: [toCanvas(e.clientX, e.clientY)] }
         current.current = stroke
-        strokes.current.push(stroke)
-        drawStroke(stroke)
-        onChange(false)
+        store.current.push(stroke)
+        const c = ctx()
+        if (c) drawStroke(c, stroke)
+        onChange(store.current.length)
       }}
       onPointerMove={(e) => {
+        if (!pointers.current.has(e.pointerId)) return
+        pointers.current.set(e.pointerId, local(e.clientX, e.clientY))
+        if (pinch.current && pointers.current.size >= 2) {
+          const [a, b] = [...pointers.current.values()]
+          const p = pinch.current
+          const scale = Math.min(MAX_ZOOM, Math.max(1, (p.view.scale * Math.hypot(a.x - b.x, a.y - b.y)) / p.dist))
+          const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+          // Keep the point that was under the fingers under them while zooming and moving.
+          const k = scale / p.view.scale
+          setView(clampView({ scale, x: mid.x - (p.mid.x - p.view.x) * k, y: mid.y - (p.mid.y - p.view.y) * k }))
+          return
+        }
         const s = current.current
         if (!s) return
-        s.points.push(point(e))
-        drawStroke(s, s.points.length - 1)
+        s.points.push(toCanvas(e.clientX, e.clientY))
+        const c = ctx()
+        if (c) drawStroke(c, s, s.points.length - 1)
       }}
-      onPointerUp={() => (current.current = null)}
-      onPointerCancel={() => (current.current = null)}
-    />
+      onPointerUp={(e) => {
+        pointers.current.delete(e.pointerId)
+        if (pointers.current.size < 2) pinch.current = null
+        if (pointers.current.size === 0) {
+          locked.current = false
+          current.current = null
+        }
+      }}
+      onPointerCancel={(e) => {
+        pointers.current.delete(e.pointerId)
+        pinch.current = null
+        if (pointers.current.size === 0) {
+          locked.current = false
+          current.current = null
+        }
+      }}
+    >
+      <div
+        className="drawing-zoom"
+        style={zoomable ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` } : undefined}
+      >
+        <canvas ref={canvasRef} width={W * resolution} height={H * resolution} className="drawing-canvas" />
+      </div>
+      {zoomable && view.scale > 1.01 && (
+        <button
+          type="button"
+          className="zoom-reset"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => setView({ scale: 1, x: 0, y: 0 })}
+        >
+          {Math.round(view.scale * 10) / 10}× · Reset
+        </button>
+      )}
+    </div>
   )
 }

@@ -2,7 +2,8 @@ import { useMutation, useQuery } from 'convex/react'
 import { useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
-import { DrawingCanvas, type DrawingHandle } from './DrawingCanvas'
+import { strokesToBlob, type Stroke } from '../lib/drawing'
+import { DrawingCanvas } from './DrawingCanvas'
 import { Postcard, PostcardBack } from './Postcard'
 
 const COLORS = ['#2a1f45', '#7c4dff', '#e91e63', '#ff9800', '#4caf50', '#2196f3']
@@ -21,11 +22,20 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
   const [message, setMessage] = useState('')
   const [color, setColor] = useState(COLORS[0])
   const [size, setSize] = useState(SIZES[1])
-  const [drawingEmpty, setDrawingEmpty] = useState(true)
+  // One stroke list shared by the small canvas and the full-screen one.
+  const strokes = useRef<Stroke[]>([])
+  const [strokeCount, setStrokeCount] = useState(0)
+  const [version, setVersion] = useState(0)
+  const [fullscreen, setFullscreen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)
-  const drawing = useRef<DrawingHandle>(null)
+  // Called after strokes change, so every canvas repaints and the count stays right.
+  const redraw = () => {
+    setStrokeCount(strokes.current.length)
+    setVersion((n) => n + 1)
+  }
+  const drawingEmpty = strokeCount === 0
 
   // With a single buddy, they're the default recipient.
   const toId = chosenTo || (contacts?.length === 1 ? contacts[0].userId : '')
@@ -66,7 +76,8 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
           onClick={() => {
             setSentTo(null)
             setMessage('')
-            setDrawingEmpty(true)
+            strokes.current.length = 0
+            redraw()
             setSide('back')
           }}
         >
@@ -76,6 +87,76 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
           Done
         </button>
       </main>
+    )
+  }
+
+  const tools = (
+        <div className="draw-tools">
+          <div className="swatches">
+            {COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className="swatch"
+                style={{ background: c }}
+                aria-label={`Color ${c}`}
+                aria-pressed={color === c}
+                onClick={() => setColor(c)}
+              />
+            ))}
+            <button
+              type="button"
+              className="swatch swatch-eraser"
+              aria-label="Eraser"
+              aria-pressed={color === 'eraser'}
+              onClick={() => setColor('eraser')}
+            >
+              ⌫
+            </button>
+          </div>
+          <div className="tool-row">
+            {SIZES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className="size-button"
+                aria-label={`Brush size ${s}`}
+                aria-pressed={size === s}
+                onClick={() => setSize(s)}
+              >
+                <span style={{ width: s / 2 + 4, height: s / 2 + 4 }} />
+              </button>
+            ))}
+            <button type="button" className="small-button" onClick={() => {
+                strokes.current.pop()
+                redraw()
+              }} disabled={drawingEmpty}>
+              Undo
+            </button>
+            <button type="button" className="small-button" onClick={() => {
+                strokes.current.length = 0
+                redraw()
+              }} disabled={drawingEmpty}>
+              Clear
+            </button>
+          </div>
+        </div>
+  )
+
+  if (fullscreen) {
+    return (
+      <div className="draw-fullscreen">
+        <div className="draw-fullscreen-top">
+          <span className="muted small">One finger draws · two fingers zoom</span>
+          <button type="button" className="primary-small small-button" onClick={() => setFullscreen(false)}>
+            Done
+          </button>
+        </div>
+        <div className="draw-fullscreen-stage">
+          <DrawingCanvas store={strokes} color={color} size={size} version={version} onChange={redraw} zoomable />
+        </div>
+        <div className="draw-fullscreen-tools">{tools}</div>
+      </div>
     )
   }
 
@@ -116,7 +197,7 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
         flipped={side === 'back'}
         front={
           <>
-            <DrawingCanvas ref={drawing} color={color} size={size} onChange={setDrawingEmpty} />
+            <DrawingCanvas store={strokes} color={color} size={size} version={version} onChange={redraw} />
             {drawingEmpty && <span className="canvas-hint">Draw something here</span>}
           </>
         }
@@ -140,50 +221,12 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
       />
 
       {side === 'front' ? (
-        <div className="draw-tools">
-          <div className="swatches">
-            {COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className="swatch"
-                style={{ background: c }}
-                aria-label={`Color ${c}`}
-                aria-pressed={color === c}
-                onClick={() => setColor(c)}
-              />
-            ))}
-            <button
-              type="button"
-              className="swatch swatch-eraser"
-              aria-label="Eraser"
-              aria-pressed={color === 'eraser'}
-              onClick={() => setColor('eraser')}
-            >
-              ⌫
-            </button>
-          </div>
-          <div className="tool-row">
-            {SIZES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                className="size-button"
-                aria-label={`Brush size ${s}`}
-                aria-pressed={size === s}
-                onClick={() => setSize(s)}
-              >
-                <span style={{ width: s / 2 + 4, height: s / 2 + 4 }} />
-              </button>
-            ))}
-            <button type="button" className="small-button" onClick={() => drawing.current?.undo()} disabled={drawingEmpty}>
-              Undo
-            </button>
-            <button type="button" className="small-button" onClick={() => drawing.current?.clear()} disabled={drawingEmpty}>
-              Clear
-            </button>
-          </div>
-        </div>
+        <>
+          {tools}
+          <button type="button" className="secondary" onClick={() => setFullscreen(true)}>
+            ⤢ Draw full screen
+          </button>
+        </>
       ) : (
         <p className="muted small char-count">
           {message.length}/{MAX_MESSAGE}
@@ -201,8 +244,8 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
           setError(null)
           try {
             let drawingId: Id<'_storage'> | undefined
-            if (drawing.current && !drawing.current.isEmpty()) {
-              const blob = await drawing.current.toBlob()
+            if (strokes.current.length > 0) {
+              const blob = await strokesToBlob(strokes.current)
               if (!blob) throw new Error('drawing')
               const uploadUrl = await generateUploadUrl()
               const res = await fetch(uploadUrl, { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: blob })
