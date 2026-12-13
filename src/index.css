@@ -4059,17 +4059,24 @@ button.gift-stage .giftbox:not(.opening) {
 .hug-arm.right {
   fill: #26b5a0;
 }
-.hug-head.left circle:first-child {
+.hug-face.left {
   fill: #ffdcc8;
 }
-.hug-head.right circle:first-child {
-  fill: #e3b08c;
+.hug-face.right {
+  fill: #6e4129;
 }
 .hug-hair.left {
-  fill: #4a2c2a;
+  fill: #181214;
 }
 .hug-hair.right {
-  fill: #2b1d16;
+  fill: #120c0a;
+}
+.hug-head.right .hug-eye {
+  stroke: #120c0a;
+}
+.hug-head.right .hug-blush {
+  fill: #c2456b;
+  opacity: 0.45;
 }
 .hug-eye {
   fill: none;
