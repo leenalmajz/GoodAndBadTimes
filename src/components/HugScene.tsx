@@ -103,11 +103,13 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
             <circle className="hug-blush" cx="159" cy="81" r="4" />
           </g>
           {/* Teal's arm comes from their shoulder and wraps around purple's lower back. */}
+          <path className="hug-wrap-outline right" pathLength="100" d="M115 118 Q104 152 76 150" />
           <path className="hug-wrap right" pathLength="100" d="M115 118 Q104 152 76 150" />
           <circle className="hug-hand right" cx="74" cy="149" r="6.5" />
         </g>
         {/* Purple's arm wraps around teal's upper back, drawn last so it sits in front. */}
         <g className="hug-person hug-left">
+          <path className="hug-wrap-outline left" pathLength="100" d="M107 122 Q138 110 168 126" />
           <path className="hug-wrap left" pathLength="100" d="M107 122 Q138 110 168 126" />
           <circle className="hug-hand left" cx="170" cy="127" r="6.5" />
         </g>

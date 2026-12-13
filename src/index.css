@@ -4075,6 +4075,15 @@ button.gift-stage .giftbox:not(.opening) {
 .hug-hair.right {
   fill: #120c0a;
 }
+/* A thin dark-plum outline for definition where shapes meet (hair stays unoutlined). */
+.hug-body,
+.hug-face,
+.hug-hand,
+.hug-side-arm {
+  stroke: #1b1430;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
 .hug-eye {
   fill: none;
   stroke: #2a1f45;
@@ -4144,12 +4153,21 @@ button.gift-stage .giftbox:not(.opening) {
 .hug-side-arm {
   animation: hug-fade-out 0.3s 0.95s ease-in both;
 }
-.hug-wrap {
+.hug-wrap,
+.hug-wrap-outline {
   fill: none;
   stroke-width: 14;
   stroke-linecap: round;
   stroke-dasharray: 100;
   animation: hug-reach 0.7s 0.95s ease-in-out both;
+}
+/* A slightly wider dark path under each arm draws on with it, outlining the arm. */
+.hug-wrap-outline {
+  stroke: #1b1430;
+  stroke-width: 17.2;
+}
+.hug-wrap-outline.right {
+  animation-delay: 1s;
 }
 /* Arms a shade darker than the bodies, so they read as arms over either top. */
 .hug-wrap.left {
