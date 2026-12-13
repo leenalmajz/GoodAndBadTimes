@@ -18,7 +18,13 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
         <g className="hug-person hug-left">
           <path className="hug-body left" d="M58 108 Q90 92 122 108 L128 182 Q90 190 52 182 Z" />
           <g className="hug-head left">
+            {/* Long hair falls behind the face to the shoulders. */}
+            <path
+              className="hug-hair left"
+              d="M62 72 Q58 38 90 39 Q122 38 118 72 L121 101 Q107 108 99 97 L81 97 Q73 108 59 101 Z"
+            />
             <circle cx="90" cy="68" r="25" />
+            <path className="hug-hair left" d="M65 66 Q64 40 90 41 Q116 40 115 66 Q108 52 94 55 Q80 51 65 66 Z" />
             <path className="hug-eye" d="M80 68 q4 4 8 0" />
             <path className="hug-eye" d="M94 68 q4 4 8 0" />
             <circle className="hug-blush" cx="78" cy="77" r="4" />
@@ -29,6 +35,16 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
           <path className="hug-body right" d="M118 108 Q150 92 182 108 L188 182 Q150 190 112 182 Z" />
           <g className="hug-head right">
             <circle cx="150" cy="68" r="25" />
+            {/* Short curls. */}
+            <g className="hug-hair right">
+              <path d="M126 64 Q124 42 150 40 Q176 42 174 64 Q162 54 150 55 Q138 54 126 64 Z" />
+              <circle cx="129" cy="57" r="8" />
+              <circle cx="134" cy="46" r="9" />
+              <circle cx="145" cy="40" r="9" />
+              <circle cx="157" cy="40" r="9" />
+              <circle cx="167" cy="46" r="9" />
+              <circle cx="171" cy="57" r="8" />
+            </g>
             <path className="hug-eye" d="M138 68 q4 4 8 0" />
             <path className="hug-eye" d="M152 68 q4 4 8 0" />
             <circle className="hug-blush" cx="136" cy="77" r="4" />

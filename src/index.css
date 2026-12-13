@@ -4065,6 +4065,12 @@ button.gift-stage .giftbox:not(.opening) {
 .hug-head.right circle:first-child {
   fill: #e3b08c;
 }
+.hug-hair.left {
+  fill: #4a2c2a;
+}
+.hug-hair.right {
+  fill: #2b1d16;
+}
 .hug-eye {
   fill: none;
   stroke: #2a1f45;
