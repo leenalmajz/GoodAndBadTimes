@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { isSolved, lineDone, nextNonogram, pictureKey, type Cell, type Nonogram, type NonoSize } from '../lib/nonogram'
+import { isSolved, lineDone, makeNonogram, type Cell, type Nonogram, type NonoSize } from '../lib/nonogram'
 
 /** 0 empty, 1 filled, 2 marked with an X (a note that it's empty). */
 type Mark = 0 | 1 | 2
 type Saved = { puzzle: Nonogram; grid: Mark[]; hints: number }
 
 const KEY = 'pc-nonogram'
-const SOLVED_KEY = 'pc-nonogram-solved'
 const SIZES: { size: NonoSize; name: string; sub: string }[] = [
-  { size: 5, name: 'Small · 5×5', sub: 'A quick little picture' },
-  { size: 10, name: 'Medium · 10×10', sub: 'Settle in for a few minutes' },
-  { size: 15, name: 'Big · 15×15', sub: 'A long, absorbing one' },
+  { size: 10, name: '10×10', sub: 'A few calm minutes' },
+  { size: 15, name: '15×15', sub: 'Settle in for a while' },
+  { size: 20, name: '20×20', sub: 'Something to sink into' },
+  { size: 25, name: '25×25', sub: 'A long, absorbing one' },
+  { size: 30, name: '30×30', sub: 'The biggest. Zoom in and take your time' },
 ]
+/** Grids this big start zoomed in, with clues pinned to the edges while you scroll. */
+const ZOOM_FROM = 20
 
 const toCells = (grid: Mark[]) => grid.map((m) => (m === 1 ? 1 : 0)) as Cell[]
 
@@ -27,7 +30,11 @@ function read<T>(key: string, fallback: T): T {
 export function NonogramGame({ onBack }: { onBack: () => void }) {
   const [game, setGame] = useState<Saved | null>(() => read<Saved | null>(KEY, null))
   const [choosing, setChoosing] = useState(() => read<Saved | null>(KEY, null) === null)
-  const [mode, setMode] = useState<1 | 2>(1)
+  /** 1 colour, 2 cross out, 0 move around a zoomed grid. */
+  const [mode, setMode] = useState<0 | 1 | 2>(1)
+  const [zoom, setZoom] = useState(() => (read<Saved | null>(KEY, null)?.puzzle.size ?? 0) >= ZOOM_FROM)
+  const [making, setMaking] = useState<NonoSize | null>(null)
+  const [failed, setFailed] = useState(false)
   const [history, setHistory] = useState<Mark[][]>([])
   const [flash, setFlash] = useState<number | null>(null)
   const paint = useRef<{ value: Mark; from: Mark } | null>(null)
@@ -38,25 +45,27 @@ export function NonogramGame({ onBack }: { onBack: () => void }) {
     if (game) localStorage.setItem(KEY, JSON.stringify(game))
   }, [game])
 
-  // Celebrate once, and remember solved pictures so they aren't repeated.
+  // Celebrate once.
   const solvedNow = game !== null && isSolved(game.puzzle, toCells(game.grid))
   useEffect(() => {
-    if (!solvedNow || !game) return
+    if (!solvedNow) return
     paint.current = null
     navigator.vibrate?.([30, 60, 30])
-    if (game.puzzle.name) {
-      const solved = read<string[]>(SOLVED_KEY, [])
-      localStorage.setItem(SOLVED_KEY, JSON.stringify([...new Set([...solved, pictureKey(game.puzzle)])]))
-    }
-  }, [solvedNow]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [solvedNow])
 
   const start = (size: NonoSize) => {
-    const solved = read<string[]>(SOLVED_KEY, [])
-    const puzzle = nextNonogram(size, solved)
-    setGame({ puzzle, grid: Array(size * size).fill(0), hints: 0 })
-    setHistory([])
-    setMode(1)
-    setChoosing(false)
+    setMaking(size)
+    setFailed(false)
+    makeNonogram(size)
+      .then((puzzle) => {
+        setGame({ puzzle, grid: Array(size * size).fill(0), hints: 0 })
+        setHistory([])
+        setMode(1)
+        setZoom(size >= ZOOM_FROM)
+        setChoosing(false)
+      })
+      .catch(() => setFailed(true))
+      .finally(() => setMaking(null))
   }
 
   if (choosing || !game) {
@@ -69,17 +78,25 @@ export function NonogramGame({ onBack }: { onBack: () => void }) {
           <h1>Nonogram</h1>
           <p className="muted">
             The numbers tell you how many squares in a row to colour. <strong>3 1</strong> means three together, a gap, then one.
-            Colour them all in to reveal a picture.
+            Cross out squares you know are empty.
           </p>
         </section>
         <div className="pattern-list">
           {SIZES.map((s) => (
-            <button key={s.size} type="button" className="pattern-option" onClick={() => start(s.size)}>
+            <button
+              key={s.size}
+              type="button"
+              className="pattern-option"
+              onClick={() => start(s.size)}
+              disabled={making !== null}
+              aria-busy={making === s.size}
+            >
               <strong>{s.name}</strong>
-              <span className="pattern-when">{s.sub}</span>
+              <span className="pattern-when">{making === s.size ? 'Making your puzzle…' : s.sub}</span>
             </button>
           ))}
         </div>
+        {failed && <p className="error">Couldn’t make a puzzle. Please try again.</p>}
       </main>
     )
   }
@@ -109,13 +126,14 @@ export function NonogramGame({ onBack }: { onBack: () => void }) {
   }
 
   const onDown = (e: React.PointerEvent) => {
-    if (won) return
+    if (won || mode === 0) return
     const i = cellAt(e.clientX, e.clientY)
     if (i === null) return
     e.currentTarget.setPointerCapture(e.pointerId)
     // Dragging repeats whatever the first square did: fill, mark, or clear.
     const from = grid[i]
-    paint.current = { from, value: from === mode ? 0 : mode }
+    const paintMode = mode as 1 | 2
+    paint.current = { from, value: from === paintMode ? 0 : paintMode }
     lastCell.current = null
     setHistory((h) => [...h.slice(-99), grid])
     setCell(i)
@@ -152,7 +170,7 @@ export function NonogramGame({ onBack }: { onBack: () => void }) {
     window.setTimeout(() => setFlash(null), 900)
   }
 
-  const clueSize = n === 15 ? 'small' : n === 10 ? 'medium' : 'large'
+  const canZoom = n >= 15
 
   return (
     <main className="screen checkin game-screen">
@@ -168,67 +186,69 @@ export function NonogramGame({ onBack }: { onBack: () => void }) {
         </button>
       </div>
 
-      <div className={`nono nono-${clueSize}${won ? ' won' : ''}`} style={{ '--n': n } as React.CSSProperties}>
-        <div className="nono-corner" />
-        <div className="nono-cols">
-          {puzzle.cols.map((clue, c) => (
-            <div key={c} className={`nono-clue col${lineDone(filled, n, 'col', c, clue) ? ' done' : ''}`}>
-              {clue.map((v, k) => (
-                <span key={k}>{v}</span>
-              ))}
-            </div>
-          ))}
-        </div>
-        <div className="nono-rows">
-          {puzzle.rows.map((clue, r) => (
-            <div key={r} className={`nono-clue row${lineDone(filled, n, 'row', r, clue) ? ' done' : ''}`}>
-              {clue.map((v, k) => (
-                <span key={k}>{v}</span>
-              ))}
-            </div>
-          ))}
-        </div>
-        <div
-          ref={gridRef}
-          className="nono-grid"
-          onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-          role="grid"
-          aria-label="Nonogram grid"
-        >
-          {grid.map((m, i) => {
-            const r = Math.floor(i / n)
-            const c = i % n
-            const cls = [
-              'nono-cell',
-              m === 1 ? 'on' : m === 2 ? 'x' : '',
-              c % 5 === 4 && c !== n - 1 ? 'edge-r' : '',
-              r % 5 === 4 && r !== n - 1 ? 'edge-b' : '',
-              flash === i ? 'flash' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')
-            return (
-              <span
-                key={i}
-                data-i={i}
-                className={cls}
-                style={won ? { animationDelay: `${(r + c) * 30}ms` } : undefined}
-                aria-label={`Row ${r + 1}, column ${c + 1}${m === 1 ? ', filled' : m === 2 ? ', crossed' : ''}`}
-              />
-            )
-          })}
+      <div className={`nono-scroll${zoom ? ' zoom' : ''}`}>
+        <div className={`nono${zoom ? ' zoom' : ''}${won ? ' won' : ''}`} style={{ '--n': n } as React.CSSProperties}>
+          <div className="nono-corner" />
+          <div className="nono-cols">
+            {puzzle.cols.map((clue, c) => (
+              <div key={c} className={`nono-clue col${lineDone(filled, n, 'col', c, clue) ? ' done' : ''}`}>
+                {clue.map((v, k) => (
+                  <span key={k}>{v}</span>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="nono-rows">
+            {puzzle.rows.map((clue, r) => (
+              <div key={r} className={`nono-clue row${lineDone(filled, n, 'row', r, clue) ? ' done' : ''}`}>
+                {clue.map((v, k) => (
+                  <span key={k}>{v}</span>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div
+            ref={gridRef}
+            className={`nono-grid${mode === 0 ? ' moving' : ''}`}
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+            role="grid"
+            aria-label="Nonogram grid"
+          >
+            {grid.map((m, i) => {
+              const r = Math.floor(i / n)
+              const c = i % n
+              const cls = [
+                'nono-cell',
+                m === 1 ? 'on' : m === 2 ? 'x' : '',
+                c % 5 === 4 && c !== n - 1 ? 'edge-r' : '',
+                r % 5 === 4 && r !== n - 1 ? 'edge-b' : '',
+                flash === i ? 'flash' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')
+              return (
+                <span
+                  key={i}
+                  data-i={i}
+                  className={cls}
+                  style={won ? { animationDelay: `${(r + c) * 30}ms` } : undefined}
+                  aria-label={`Row ${r + 1}, column ${c + 1}${m === 1 ? ', filled' : m === 2 ? ', crossed' : ''}`}
+                />
+              )
+            })}
+          </div>
         </div>
       </div>
 
       {won ? (
         <section className="card center-text game-won">
           <p className="game-won-emoji" aria-hidden="true">
-            {puzzle.emoji ?? '💜'}
+            💜
           </p>
-          <h2>{puzzle.name ? `You revealed ${puzzle.name}!` : 'You solved it'}</h2>
+          <h2>You solved it</h2>
           <p className="muted">
             {game.hints === 0 ? 'Every square, all on your own.' : 'Finished. A little help is still finishing.'}
           </p>
@@ -249,6 +269,14 @@ export function NonogramGame({ onBack }: { onBack: () => void }) {
               </span>
               Cross out
             </button>
+            {zoom && (
+              <button type="button" role="radio" aria-checked={mode === 0} onClick={() => setMode(0)}>
+                <span className="mode-x" aria-hidden="true">
+                  ✋
+                </span>
+                Move
+              </button>
+            )}
           </div>
           <button type="button" onClick={undo} disabled={!history.length}>
             <span aria-hidden="true">↶</span>Undo
@@ -256,6 +284,19 @@ export function NonogramGame({ onBack }: { onBack: () => void }) {
           <button type="button" onClick={hint}>
             <span aria-hidden="true">💡</span>Hint
           </button>
+          {canZoom && (
+            <button
+              type="button"
+              onClick={() => {
+                setZoom((z) => !z)
+                if (mode === 0) setMode(1)
+              }}
+              aria-pressed={zoom}
+            >
+              <span aria-hidden="true">🔍</span>
+              {zoom ? 'See all' : 'Zoom'}
+            </button>
+          )}
         </div>
       )}
     </main>

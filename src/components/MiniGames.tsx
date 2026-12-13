@@ -39,7 +39,7 @@ export function MiniGames({ onBack }: { onBack: () => void }) {
           </span>
           <span className="game-text">
             <strong>Nonogram</strong>
-            <span className="muted">Use the number clues to colour squares and reveal a hidden picture</span>
+            <span className="muted">Use the number clues to colour in the grid, from 10×10 up to 30×30</span>
           </span>
         </button>
       </div>

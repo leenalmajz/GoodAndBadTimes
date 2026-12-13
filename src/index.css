@@ -3788,22 +3788,56 @@ button.gift-stage .giftbox:not(.opening) {
 }
 
 /* Nonogram */
+.nono-scroll {
+  margin: 0 auto;
+  width: min(100%, 520px);
+}
+.nono-scroll.zoom {
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - var(--header-h) - 190px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 10px;
+  background: var(--bg);
+}
 .nono {
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: auto auto;
-  width: min(100%, 520px);
-  margin: 0 auto;
   font-variant-numeric: tabular-nums;
+  /* Fit view: shrink clue text with the grid. */
+  font-size: clamp(6px, calc(min(100vw, 520px) / var(--n) * 0.42), 16px);
 }
-.nono-small {
-  font-size: 9.5px;
-}
-.nono-medium {
+.nono.zoom {
+  --cell: 26px;
+  grid-template-columns: auto calc(var(--n) * var(--cell));
+  width: max-content;
   font-size: 12px;
 }
-.nono-large {
-  font-size: 17px;
+/* Zoomed: clues stay pinned while you scroll the grid. */
+.nono.zoom .nono-cols {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+.nono.zoom .nono-rows {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+.nono.zoom .nono-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  background: var(--bg);
+}
+.nono-grid.moving {
+  touch-action: pan-x pan-y;
+  cursor: grab;
 }
 .nono-cols {
   display: grid;
