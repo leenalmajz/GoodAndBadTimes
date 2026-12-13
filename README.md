@@ -1,4 +1,4 @@
-# Good and Bad Times
+# Purple Corn
 
 A self-care web app (PWA) for hard moments, used together with a support buddy.
 

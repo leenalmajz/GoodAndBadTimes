@@ -49,7 +49,7 @@ export function SignIn() {
     <main className="screen center">
       <div className="card signin">
         <MoodFace score={75} size={96} />
-        <h1>Good &amp; Bad Times</h1>
+        <h1>Purple Corn</h1>
         <p className="muted">
           Pick a username. Your phone's Face ID, Touch ID or screen lock keeps it safe — no password needed.
         </p>

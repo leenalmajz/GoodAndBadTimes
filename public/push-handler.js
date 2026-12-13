@@ -4,10 +4,10 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {}
   } catch {
-    data = { title: 'Good & Bad Times', body: event.data ? event.data.text() : '' }
+    data = { title: 'Purple Corn', body: event.data ? event.data.text() : '' }
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Good & Bad Times', {
+    self.registration.showNotification(data.title || 'Purple Corn', {
       body: data.body || '',
       tag: data.tag,
       renotify: true,
