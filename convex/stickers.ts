@@ -16,3 +16,10 @@ export const STICKER_NAMES: Record<StickerId, string> = {
   cloud: 'Rain cloud',
   proud: 'Proud of me',
 }
+
+/** A sticker dropped on a surface: x/y are percentages, r is a tilt in degrees. */
+export type Placement = { id: string; x: number; y: number; r: number }
+
+const inRange = (n: number, lo: number, hi: number) => Number.isFinite(n) && n >= lo && n <= hi
+export const isValidPlacement = (s: Placement) =>
+  isStickerId(s.id) && inRange(s.x, 0, 100) && inRange(s.y, 0, 100) && inRange(s.r, -30, 30)

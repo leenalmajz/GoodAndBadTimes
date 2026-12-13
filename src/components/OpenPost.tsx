@@ -5,6 +5,7 @@ import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { CornIcon } from './CornIcon'
 import { DefaultFront, DrawingFront, Postcard, PostcardBack } from './Postcard'
+import { StickerLayer } from './StickerPlacer'
 
 type Card = FunctionReturnType<typeof api.postcards.inbox>['cards'][number]
 
@@ -154,13 +155,19 @@ function ReadPostcard({ card, me, onClose }: { card: Card; me: string; onClose: 
       <button type="button" className="postcard-button reveal" onClick={() => setFlipped((f) => !f)}>
         <Postcard
           flipped={flipped}
-          front={card.drawingUrl ? <DrawingFront url={card.drawingUrl} /> : <DefaultFront />}
+          front={
+            <>
+              {card.drawingUrl ? <DrawingFront url={card.drawingUrl} /> : <DefaultFront />}
+              <StickerLayer stickers={card.stickers.filter((s) => s.side === 'front')} size={40} />
+            </>
+          }
           back={
             <PostcardBack
               to={me}
               from={card.fromName}
               date={card.sentAt}
               message={<p className="postcard-text">{card.message ?? ''}</p>}
+              overlay={<StickerLayer stickers={card.stickers.filter((s) => s.side === 'back')} size={40} />}
             />
           }
         />

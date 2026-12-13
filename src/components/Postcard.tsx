@@ -36,33 +36,38 @@ export function PostcardBack({
   from,
   date,
   message,
+  overlay,
 }: {
   to: string
   from: string
   date: number
   message: ReactNode
+  overlay?: ReactNode
 }) {
   return (
-    <div className="back-layout">
-      <div className="back-message">{message}</div>
-      <div className="back-divider" />
-      <div className="back-address">
-        <div className="stamp">
-          <CornIcon size={36} />
-        </div>
-        <div className="postmark">
-          <span>PURPLE CORN</span>
-          <span>{dateLabel(date)}</span>
-        </div>
-        <div className="address-lines">
-          <div className="address-line">
-            <span className="address-label">To</span> {to}
+    <>
+      <div className="back-layout">
+        <div className="back-message">{message}</div>
+        <div className="back-divider" />
+        <div className="back-address">
+          <div className="stamp">
+            <CornIcon size={36} />
           </div>
-          <div className="address-line">
-            <span className="address-label">From</span> {from}
+          <div className="postmark">
+            <span>PURPLE CORN</span>
+            <span>{dateLabel(date)}</span>
+          </div>
+          <div className="address-lines">
+            <div className="address-line">
+              <span className="address-label">To</span> {to}
+            </div>
+            <div className="address-line">
+              <span className="address-label">From</span> {from}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+      {overlay}
+    </>
   )
 }

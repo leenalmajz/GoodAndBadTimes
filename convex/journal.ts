@@ -1,7 +1,7 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
 import { requireUser } from './lib'
-import { MAX_STICKERS, isStickerId } from './stickers'
+import { MAX_STICKERS, isValidPlacement } from './stickers'
 
 const MAX_TITLE = 120
 const MAX_BODY = 10_000
@@ -73,10 +73,7 @@ export const add = mutation({
     const title = args.title?.trim().slice(0, MAX_TITLE) || undefined
     const body = args.body.trim()
     const stickers = args.stickers ?? []
-    const inRange = (n: number, lo: number, hi: number) => Number.isFinite(n) && n >= lo && n <= hi
-    const validSticker = (s: (typeof stickers)[number]) =>
-      isStickerId(s.id) && inRange(s.x, 0, 100) && inRange(s.y, 0, 100) && inRange(s.r, -30, 30)
-    if (stickers.length > MAX_STICKERS || !stickers.every(validSticker)) throw new Error('Invalid stickers')
+    if (stickers.length > MAX_STICKERS || !stickers.every(isValidPlacement)) throw new Error('Invalid stickers')
     if (args.drawingId && args.photoId) throw new Error('Add either a sketch or a photo')
     if (!body && !args.drawingId && !args.photoId && stickers.length === 0) throw new Error('Write or draw something first')
     if (body.length > MAX_BODY) throw new Error('That entry is too long')

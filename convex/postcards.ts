@@ -2,9 +2,19 @@ import { v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import { mutation, query } from './_generated/server'
 import { areLinked, openState, requireUser, usernameOf } from './lib'
+import { MAX_STICKERS as MAX_CARD_STICKERS, isValidPlacement } from './stickers'
 
 /** Postcards open only when the latest check-in is below "Okay". */
 export const OPEN_BELOW_SCORE = 55
+
+const cardSticker = v.object({
+  id: v.string(),
+  x: v.number(),
+  y: v.number(),
+  r: v.number(),
+  side: v.union(v.literal('front'), v.literal('back')),
+})
+
 const MAX_MESSAGE = 500
 const MAX_DRAWING_BYTES = 2 * 1024 * 1024
 const MAX_SENDS_PER_DAY = 30
@@ -46,12 +56,15 @@ export const send = mutation({
     toId: v.id('users'),
     message: v.optional(v.string()),
     drawingId: v.optional(v.id('_storage')),
+    stickers: v.optional(v.array(cardSticker)),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
     const me = await requireUser(ctx)
     const message = args.message?.trim() || undefined
-    if (!message && !args.drawingId) throw new Error('Write or draw something first')
+    const stickers = args.stickers ?? []
+    if (stickers.length > MAX_CARD_STICKERS || !stickers.every(isValidPlacement)) throw new Error('Invalid stickers')
+    if (!message && !args.drawingId && stickers.length === 0) throw new Error('Write or draw something first')
     if (message && message.length > MAX_MESSAGE) throw new Error('Message is too long')
     if (args.toId === me || !(await areLinked(ctx, me, args.toId))) throw new Error('You can only send to your buddies')
 
@@ -67,7 +80,13 @@ export const send = mutation({
       .take(MAX_SENDS_PER_DAY)
     if (recent.length >= MAX_SENDS_PER_DAY) throw new Error("You've sent a lot today. Try again tomorrow.")
 
-    await ctx.db.insert('postcards', { fromId: me, toId: args.toId, message, drawingId: args.drawingId })
+    await ctx.db.insert('postcards', {
+      fromId: me,
+      toId: args.toId,
+      message,
+      drawingId: args.drawingId,
+      stickers: stickers.length > 0 ? stickers : undefined,
+    })
     return null
   },
 })
@@ -87,6 +106,7 @@ export const inbox = query({
         opened: v.boolean(),
         message: v.optional(v.string()),
         drawingUrl: v.optional(v.string()),
+        stickers: v.array(cardSticker),
       }),
     ),
   }),
@@ -109,6 +129,7 @@ export const inbox = query({
           opened,
           message: opened ? c.message : undefined,
           drawingUrl: opened && c.drawingId ? ((await ctx.storage.getUrl(c.drawingId)) ?? undefined) : undefined,
+          stickers: opened ? (c.stickers ?? []) : [],
         }
       }),
     )
