@@ -12,6 +12,7 @@ import { GiftReveal } from './components/GiftReveal'
 import { Gifts } from './components/Gifts'
 import { Home, type Path } from './components/Home'
 import { Journal } from './components/Journal'
+import { MiniGames } from './components/MiniGames'
 import { OpenPost } from './components/OpenPost'
 import { OpenVoices } from './components/OpenVoices'
 import { SendGift } from './components/SendGift'
@@ -34,6 +35,7 @@ type View =
   | { name: 'journal' }
   | { name: 'breathing' }
   | { name: 'grounding' }
+  | { name: 'mini-games' }
   | { name: 'gifts' }
   | { name: 'send-gift' }
   | { name: 'buddies'; back: View }
@@ -86,9 +88,7 @@ function SignedIn() {
       )
       break
     case 'home':
-      screen = (
-        <Home saved={saved} onPick={(path) => go({ name: 'toolkit', path })} onCheckIn={() => go({ name: 'checkin' })} />
-      )
+      screen = <Home saved={saved} onPick={(path) => go({ name: 'toolkit', path })} onCheckIn={() => go({ name: 'checkin' })} />
       break
     case 'toolkit':
       screen = <Toolkit path={view.path} onBack={() => go({ name: 'home' })} onOpen={(tool) => go({ name: tool })} />
@@ -119,6 +119,9 @@ function SignedIn() {
       break
     case 'grounding':
       screen = <Grounding onBack={() => go({ name: 'toolkit', path: 'self' })} onBreathe={() => go({ name: 'breathing' })} />
+      break
+    case 'mini-games':
+      screen = <MiniGames onBack={() => go({ name: 'toolkit', path: 'self' })} />
       break
     case 'gifts':
       screen = <Gifts onBack={() => go({ name: 'toolkit', path: 'self' })} onUnwrap={() => setGiftsLater(false)} />

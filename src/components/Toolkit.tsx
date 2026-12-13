@@ -2,7 +2,19 @@ import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Path } from './Home'
 
-export type Tool = 'funny-videos' | 'share-video' | 'open-post' | 'write-postcard' | 'open-voices' | 'voice-message' | 'journal' | 'breathing' | 'grounding' | 'gifts' | 'send-gift'
+export type Tool =
+  | 'funny-videos'
+  | 'share-video'
+  | 'open-post'
+  | 'write-postcard'
+  | 'open-voices'
+  | 'voice-message'
+  | 'journal'
+  | 'breathing'
+  | 'grounding'
+  | 'mini-games'
+  | 'gifts'
+  | 'send-gift'
 
 type Tile = { tool?: Tool; emoji: string; title: string; sub: string; badge?: number; locked?: boolean }
 
@@ -60,6 +72,7 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
       { tool: 'gifts', emoji: '🎁', title: 'Gifts', sub: 'Vouchers your buddies sent you', badge: wrappedGifts },
       { tool: 'breathing', emoji: '🌬️', title: 'Breathing', sub: 'Follow a calm rhythm to slow everything down' },
       { tool: 'grounding', emoji: '🪨', title: 'Grounding tasks', sub: 'For splitting, numbness, or when it’s all too much' },
+      { tool: 'mini-games', emoji: '🧩', title: 'Mini games', sub: 'Sudoku and picture puzzles to quietly get lost in' },
       { tool: 'journal', emoji: '📓', title: 'Journal', sub: 'Write or sketch what you feel. Only you can read it' },
     ]
   } else {
