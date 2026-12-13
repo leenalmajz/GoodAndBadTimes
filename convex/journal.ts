@@ -9,6 +9,10 @@ const MAX_DRAWING_BYTES = 2 * 1024 * 1024
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 const MAX_PAGES_SHOWN = 300
 
+/** A sticker dropped on the page: x/y are percentages of the page, r is a tilt in degrees. */
+const placedSticker = v.object({ id: v.string(), x: v.number(), y: v.number(), r: v.number() })
+const stickerOut = v.object({ id: v.string(), x: v.optional(v.number()), y: v.optional(v.number()), r: v.optional(v.number()) })
+
 export const generateUploadUrl = mutation({
   args: {},
   returns: v.string(),
@@ -29,7 +33,7 @@ export const pages = query({
       body: v.string(),
       drawingUrl: v.optional(v.string()),
       photoUrl: v.optional(v.string()),
-      stickers: v.array(v.string()),
+      stickers: v.array(stickerOut),
     }),
   ),
   handler: async (ctx) => {
@@ -48,7 +52,7 @@ export const pages = query({
         body: e.body,
         drawingUrl: e.drawingId ? ((await ctx.storage.getUrl(e.drawingId)) ?? undefined) : undefined,
         photoUrl: e.photoId ? ((await ctx.storage.getUrl(e.photoId)) ?? undefined) : undefined,
-        stickers: e.stickers ?? [],
+        stickers: (e.stickers ?? []).map((s) => (typeof s === 'string' ? { id: s } : s)),
       })),
     )
     return entries.reverse()
@@ -61,7 +65,7 @@ export const add = mutation({
     body: v.string(),
     drawingId: v.optional(v.id('_storage')),
     photoId: v.optional(v.id('_storage')),
-    stickers: v.optional(v.array(v.string())),
+    stickers: v.optional(v.array(placedSticker)),
   },
   returns: v.id('journalEntries'),
   handler: async (ctx, args) => {
@@ -69,7 +73,10 @@ export const add = mutation({
     const title = args.title?.trim().slice(0, MAX_TITLE) || undefined
     const body = args.body.trim()
     const stickers = args.stickers ?? []
-    if (stickers.length > MAX_STICKERS || !stickers.every(isStickerId)) throw new Error('Invalid stickers')
+    const inRange = (n: number, lo: number, hi: number) => Number.isFinite(n) && n >= lo && n <= hi
+    const validSticker = (s: (typeof stickers)[number]) =>
+      isStickerId(s.id) && inRange(s.x, 0, 100) && inRange(s.y, 0, 100) && inRange(s.r, -30, 30)
+    if (stickers.length > MAX_STICKERS || !stickers.every(validSticker)) throw new Error('Invalid stickers')
     if (args.drawingId && args.photoId) throw new Error('Add either a sketch or a photo')
     if (!body && !args.drawingId && !args.photoId && stickers.length === 0) throw new Error('Write or draw something first')
     if (body.length > MAX_BODY) throw new Error('That entry is too long')

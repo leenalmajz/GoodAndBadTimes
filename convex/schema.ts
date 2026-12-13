@@ -85,7 +85,10 @@ export default defineSchema({
     body: v.string(),
     drawingId: v.optional(v.id('_storage')),
     photoId: v.optional(v.id('_storage')),
-    stickers: v.optional(v.array(v.string())),
+    // Older pages store bare sticker ids (shown in a row); newer ones store where each sticker was placed.
+    stickers: v.optional(
+      v.array(v.union(v.string(), v.object({ id: v.string(), x: v.number(), y: v.number(), r: v.number() }))),
+    ),
   }).index('by_user', ['userId']),
 
   // "Did that help?" answers after a grounding task; used to suggest what helps first.

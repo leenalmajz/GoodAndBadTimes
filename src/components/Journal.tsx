@@ -18,6 +18,18 @@ const FLIP_MS = 650
 const SKETCH_COLORS = ['#2a1f45', '#7c4dff', '#e91e63', '#ff9800', '#4caf50', '#2196f3']
 const SKETCH_SIZES = [4, 10, 20]
 const TILTS = [-8, 6, -3, 9, -6, 4]
+const STICKER_SIZE = 46
+
+type Placed = { key: number; id: StickerId; x: number; y: number; r: number }
+type Drag = { id: StickerId; from: number | 'tray'; startX: number; startY: number; x: number; y: number }
+
+const stickerStyle = (s: { x: number; y: number; r: number }) => ({
+  left: `${s.x}%`,
+  top: `${s.y}%`,
+  transform: `translate(-50%, -50%) rotate(${s.r}deg)`,
+})
+const inside = (r: DOMRect | undefined, x: number, y: number) =>
+  !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
 
 const longDate = (ms: number) =>
   new Date(ms).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
@@ -198,8 +210,19 @@ function JournalPage({
     )
   }
   const { entry } = page
+  const legacy = entry.stickers.flatMap((s) => (!('x' in s) && isStickerId(s.id) ? [s.id] : []))
+  const placed = entry.stickers.flatMap((s) => ('x' in s && isStickerId(s.id) ? [{ id: s.id, x: s.x, y: s.y, r: s.r }] : []))
   return (
     <div className="paper ruled">
+      {placed.length > 0 && (
+        <div className="sticker-layer" aria-hidden="true">
+          {placed.map((st, i) => (
+            <span key={i} className="placed-sticker" style={stickerStyle(st)}>
+              <Sticker id={st.id} size={STICKER_SIZE} />
+            </span>
+          ))}
+        </div>
+      )}
       <div className="page-head">
         <span className="page-date">{longDate(entry._creationTime)}</span>
         <span className="page-time">{time(entry._creationTime)}</span>
@@ -213,9 +236,9 @@ function JournalPage({
             <img src={entry.photoUrl} alt="Photo" />
           </figure>
         )}
-        {entry.stickers.length > 0 && (
+        {legacy.length > 0 && (
           <div className="page-stickers">
-            {entry.stickers.filter(isStickerId).map((id, i) => (
+            {legacy.map((id, i) => (
               <span key={i} style={{ transform: `rotate(${TILTS[i % TILTS.length]}deg)` }}>
                 <Sticker id={id} size={54} />
               </span>
@@ -251,8 +274,12 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null)
   const [preparingPhoto, setPreparingPhoto] = useState(false)
   const photoInput = useRef<HTMLInputElement>(null)
-  const [stickers, setStickers] = useState<StickerId[]>([])
-  const [picking, setPicking] = useState(false)
+  const [placed, setPlaced] = useState<Placed[]>([])
+  const [trayOpen, setTrayOpen] = useState(false)
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const paperRef = useRef<HTMLDivElement>(null)
+  const trayRef = useRef<HTMLDivElement>(null)
+  const nextKey = useRef(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -297,8 +324,52 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
       setPreparingPhoto(false)
     }
   }
-  const toggleSticker = (id: StickerId) =>
-    setStickers((list) => (list.includes(id) ? list.filter((s) => s !== id) : list.length < MAX_STICKERS ? [...list, id] : list))
+  const full = placed.length >= MAX_STICKERS
+
+  const startDrag = (e: React.PointerEvent, id: StickerId, from: number | 'tray') => {
+    if (from === 'tray' && full) return
+    e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setDrag({ id, from, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY })
+  }
+  const moveDrag = (e: React.PointerEvent) => {
+    if (drag) setDrag({ ...drag, x: e.clientX, y: e.clientY })
+  }
+  const endDrag = () => {
+    if (!drag) return
+    setDrag(null)
+    const paper = paperRef.current?.getBoundingClientRect()
+    if (!paper) return
+    const tapped = Math.hypot(drag.x - drag.startX, drag.y - drag.startY) < 8
+    const toPage = (x: number, y: number) => ({
+      x: Math.min(95, Math.max(5, ((x - paper.left) / paper.width) * 100)),
+      y: Math.min(95, Math.max(5, ((y - paper.top) / paper.height) * 100)),
+    })
+    if (drag.from === 'tray') {
+      // A tap drops the sticker in the middle of the page; a drag drops it where you let go.
+      const onPage = inside(paper, drag.x, drag.y) && !inside(trayRef.current?.getBoundingClientRect(), drag.x, drag.y)
+      if (!tapped && !onPage) return
+      const at = tapped ? { x: 40 + Math.random() * 20, y: 40 + Math.random() * 20 } : toPage(drag.x, drag.y)
+      const key = nextKey.current++
+      setPlaced((list) => [...list, { key, id: drag.id, ...at, r: Math.round(Math.random() * 24 - 12) }])
+      navigator.vibrate?.(15)
+      return
+    }
+    if (tapped) return
+    const from = drag.from
+    // Dropped back on the tray or off the page: peel it off.
+    if (!inside(paper, drag.x, drag.y) || inside(trayRef.current?.getBoundingClientRect(), drag.x, drag.y)) {
+      setPlaced((list) => list.filter((s) => s.key !== from))
+      return
+    }
+    setPlaced((list) => list.map((s) => (s.key === from ? { ...s, ...toPage(drag.x, drag.y) } : s)))
+  }
+  const dragHandlers = (id: StickerId, from: number | 'tray') => ({
+    onPointerDown: (e: React.PointerEvent) => startDrag(e, id, from),
+    onPointerMove: moveDrag,
+    onPointerUp: endDrag,
+    onPointerCancel: () => setDrag(null),
+  })
 
   const upload = async (blob: Blob, type: string) => {
     const res = await fetch(await generateUploadUrl(), { method: 'POST', headers: { 'Content-Type': type }, body: blob })
@@ -318,6 +389,7 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
         drawingId = await upload(blob, 'image/png')
       }
       if (media === 'photo' && photo) photoId = await upload(photo.blob, 'image/jpeg')
+      const stickers = placed.map(({ id, x, y, r }) => ({ id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, r }))
       const id = await add({ title: title.trim() || undefined, body, drawingId, photoId, stickers })
       onSaved(id)
     } catch {
@@ -393,7 +465,7 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
     )
   }
 
-  const empty = !body.trim() && strokeCount === 0 && !photo && stickers.length === 0
+  const empty = !body.trim() && strokeCount === 0 && !photo && placed.length === 0
 
   return (
     <main className="screen checkin journal-screen">
@@ -401,10 +473,51 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
         <button type="button" className="link-button back" onClick={onCancel}>
           ← Back to journal
         </button>
+        {trayOpen && (
+          <span className="muted small">{full ? `Page is full (${MAX_STICKERS})` : 'Drag a sticker onto the page'}</span>
+        )}
       </div>
       <div className="book open editing">
         <div className="sheet-page">
-          <div className="paper ruled">
+          <div className="paper ruled" ref={paperRef}>
+            <div className="sticker-layer">
+              {placed.map((st) => (
+                <span
+                  key={st.key}
+                  className={`placed-sticker editable${drag?.from === st.key ? ' lifted' : ''}`}
+                  style={stickerStyle(st)}
+                  role="img"
+                  aria-label={`${STICKER_NAMES[st.id]} sticker. Drag to move, drag off the page to remove.`}
+                  {...dragHandlers(st.id, st.key)}
+                >
+                  <Sticker id={st.id} size={STICKER_SIZE} />
+                </span>
+              ))}
+            </div>
+            <button
+              type="button"
+              className={`sticker-tab${trayOpen ? ' open' : ''}`}
+              aria-expanded={trayOpen}
+              aria-label={trayOpen ? 'Close stickers' : 'Stickers'}
+              onClick={() => setTrayOpen((o) => !o)}
+            >
+              <Sticker id="star" size={30} />
+            </button>
+            {trayOpen && (
+              <div className="sticker-tray" ref={trayRef} aria-label="Stickers: drag one onto the page">
+                {STICKER_IDS.map((id) => (
+                  <span
+                    key={id}
+                    className={`tray-sticker${full ? ' full' : ''}`}
+                    role="img"
+                    aria-label={STICKER_NAMES[id]}
+                    {...dragHandlers(id, 'tray')}
+                  >
+                    <Sticker id={id} size={34} />
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="page-head">
               <span className="page-date">{longDate(today)}</span>
               <span className="page-time">{time(today)}</span>
@@ -435,22 +548,6 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
               <figure className="page-photo editing">
                 <img src={photo.url} alt="Your photo" />
               </figure>
-            )}
-            {stickers.length > 0 && (
-              <div className="page-stickers editing">
-                {stickers.map((id, i) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="sticker-placed"
-                    style={{ transform: `rotate(${TILTS[i % TILTS.length]}deg)` }}
-                    aria-label={`Remove ${STICKER_NAMES[id]} sticker`}
-                    onClick={() => toggleSticker(id)}
-                  >
-                    <Sticker id={id} size={40} />
-                  </button>
-                ))}
-              </div>
             )}
           </div>
         </div>
@@ -505,34 +602,14 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
             <span aria-hidden="true">🖼️</span> {preparingPhoto ? 'Opening…' : 'Photo'}
           </button>
         )}
-        <button type="button" className="attach" aria-expanded={picking} onClick={() => setPicking((p) => !p)}>
-          <span aria-hidden="true">⭐</span> Stickers{stickers.length > 0 ? ` (${stickers.length})` : ''}
-        </button>
       </div>
 
-      {picking && (
-        <section className="card sticker-sheet">
-          <p className="muted small">
-            Tap to stick on your page, tap again to peel off ({stickers.length}/{MAX_STICKERS})
-          </p>
-          <div className="sticker-grid">
-            {STICKER_IDS.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className="sticker-choice"
-                aria-pressed={stickers.includes(id)}
-                aria-label={STICKER_NAMES[id]}
-                disabled={!stickers.includes(id) && stickers.length >= MAX_STICKERS}
-                onClick={() => toggleSticker(id)}
-              >
-                <Sticker id={id} size={52} />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
 
+      {drag && (
+        <span className="sticker-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
+          <Sticker id={drag.id} size={STICKER_SIZE + 8} />
+        </span>
+      )}
       {error && <p className="error small">{error}</p>}
       <button type="button" className="primary" disabled={busy || empty} onClick={() => void save()}>
         {busy ? 'Saving…' : 'Save to journal'}
