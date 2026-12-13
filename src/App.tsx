@@ -13,9 +13,9 @@ import { Gifts } from './components/Gifts'
 import { Home, type Path } from './components/Home'
 import { Journal } from './components/Journal'
 import { OpenPost } from './components/OpenPost'
-import { OpenVideos } from './components/OpenVideos'
+import { OpenVoices } from './components/OpenVoices'
 import { SendGift } from './components/SendGift'
-import { SendVideoMessage } from './components/SendVideoMessage'
+import { SendVoiceMessage } from './components/SendVoiceMessage'
 import { ShareVideo } from './components/ShareVideo'
 import { SignIn } from './components/SignIn'
 import { Toolkit } from './components/Toolkit'
@@ -29,8 +29,8 @@ type View =
   | { name: 'share-video' }
   | { name: 'open-post' }
   | { name: 'write-postcard' }
-  | { name: 'open-videos' }
-  | { name: 'video-message' }
+  | { name: 'open-voices' }
+  | { name: 'voice-message' }
   | { name: 'journal' }
   | { name: 'breathing' }
   | { name: 'grounding' }
@@ -105,11 +105,11 @@ function SignedIn() {
     case 'write-postcard':
       screen = <WritePostcard onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
       break
-    case 'open-videos':
-      screen = <OpenVideos onBack={() => go({ name: 'toolkit', path: 'self' })} />
+    case 'open-voices':
+      screen = <OpenVoices onBack={() => go({ name: 'toolkit', path: 'self' })} />
       break
-    case 'video-message':
-      screen = <SendVideoMessage onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
+    case 'voice-message':
+      screen = <SendVoiceMessage onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
       break
     case 'journal':
       screen = <Journal onBack={() => go({ name: 'toolkit', path: 'self' })} />

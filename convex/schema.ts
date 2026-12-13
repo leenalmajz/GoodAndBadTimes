@@ -72,10 +72,12 @@ export default defineSchema({
     .index('by_from', ['fromId']),
 
   // Recorded or uploaded video messages for one buddy. Revealed when opened.
+  // Voice messages (older ones are video): saved for the receiver's hardest moments.
   videoMessages: defineTable({
     fromId: v.id('users'),
     toId: v.id('users'),
-    videoId: v.id('_storage'),
+    videoId: v.id('_storage'), // the recording (voice now; older messages are videos)
+    kind: v.optional(v.union(v.literal('video'), v.literal('audio'))),
     prompt: v.optional(v.string()),
     openedAt: v.optional(v.number()),
   })

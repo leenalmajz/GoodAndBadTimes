@@ -2,9 +2,11 @@ import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
 import { areLinked, openState, requireUser, usernameOf } from './lib'
 
-/** Video messages open only at the very lowest moods. */
+// Voice messages (older messages are videos; the table keeps its original name).
+
+/** Voice messages open only at the very lowest moods. */
 export const OPEN_BELOW_SCORE = 10
-const MAX_VIDEO_BYTES = 60 * 1024 * 1024
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024
 const MAX_PROMPT = 200
 const MAX_SENDS_PER_DAY = 10
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -21,7 +23,7 @@ export const generateUploadUrl = mutation({
 export const send = mutation({
   args: {
     toId: v.id('users'),
-    videoId: v.id('_storage'),
+    audioId: v.id('_storage'),
     prompt: v.optional(v.string()),
   },
   returns: v.null(),
@@ -29,10 +31,13 @@ export const send = mutation({
     const me = await requireUser(ctx)
     if (args.toId === me || !(await areLinked(ctx, me, args.toId))) throw new Error('You can only send to your buddies')
 
-    const file = await ctx.db.system.get('_storage', args.videoId)
-    if (!file || !file.contentType?.startsWith('video/') || file.size > MAX_VIDEO_BYTES) {
-      if (file) await ctx.storage.delete(args.videoId)
-      throw new Error('Video could not be attached')
+    const file = await ctx.db.system.get('_storage', args.audioId)
+    // Some phones label voice recordings as video/mp4 or video/webm (audio only); accept those too.
+    const type = file?.contentType ?? ''
+    const isMedia = type.startsWith('audio/') || type === 'video/mp4' || type === 'video/webm'
+    if (!file || !isMedia || file.size > MAX_AUDIO_BYTES) {
+      if (file) await ctx.storage.delete(args.audioId)
+      throw new Error('Recording could not be attached')
     }
 
     const recent = await ctx.db
@@ -42,12 +47,12 @@ export const send = mutation({
     if (recent.length >= MAX_SENDS_PER_DAY) throw new Error("You've sent a lot today. Try again tomorrow.")
 
     const prompt = args.prompt?.trim().slice(0, MAX_PROMPT) || undefined
-    await ctx.db.insert('videoMessages', { fromId: me, toId: args.toId, videoId: args.videoId, prompt })
+    await ctx.db.insert('videoMessages', { fromId: me, toId: args.toId, videoId: args.audioId, kind: 'audio', prompt })
     return null
   },
 })
 
-/** My clapperboards, newest first. The video URL is only included once opened. */
+/** My tapes, newest first. The recording URL is only included once opened. */
 export const inbox = query({
   args: {},
   returns: v.object({
@@ -60,7 +65,8 @@ export const inbox = query({
         sentAt: v.number(),
         opened: v.boolean(),
         prompt: v.optional(v.string()),
-        videoUrl: v.optional(v.string()),
+        kind: v.union(v.literal('video'), v.literal('audio')),
+        mediaUrl: v.optional(v.string()),
       }),
     ),
   }),
@@ -82,7 +88,8 @@ export const inbox = query({
           sentAt: m._creationTime,
           opened,
           prompt: m.prompt,
-          videoUrl: opened ? ((await ctx.storage.getUrl(m.videoId)) ?? undefined) : undefined,
+          kind: m.kind ?? ('video' as const),
+          mediaUrl: opened ? ((await ctx.storage.getUrl(m.videoId)) ?? undefined) : undefined,
         }
       }),
     )
@@ -111,10 +118,10 @@ export const open = mutation({
   handler: async (ctx, args) => {
     const me = await requireUser(ctx)
     const message = await ctx.db.get('videoMessages', args.messageId)
-    if (!message || message.toId !== me) throw new Error('Video not found')
+    if (!message || message.toId !== me) throw new Error('Message not found')
     if (message.openedAt !== undefined) return null
     const state = await openState(ctx, me, OPEN_BELOW_SCORE)
-    if (!state.canOpen) throw new Error('Video messages open at your hardest moments')
+    if (!state.canOpen) throw new Error('Voice messages open at your hardest moments')
     await ctx.db.patch('videoMessages', message._id, { openedAt: Date.now() })
     return null
   },

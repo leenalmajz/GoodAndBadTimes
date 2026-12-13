@@ -6,7 +6,7 @@ import type { Id } from '../../convex/_generated/dataModel'
 const PROMPTS = [
   'What do you love most about them?',
   'A memory with them that always makes you smile',
-  "Remind them of a time they got through something hard",
+  'Remind them of a time they got through something hard',
   'What would you tell them on their worst day?',
   'Three things you admire about them',
   'Something silly only the two of you get',
@@ -14,15 +14,19 @@ const PROMPTS = [
   'How do they make your life better?',
   "Tell them it's okay to not be okay",
   "Something they did that you're proud of",
+  'Sing them a little bit of “your” song',
+  'Describe your favourite thing about their voice or laugh',
 ]
-const MAX_RECORD_SECONDS = 120
-const MAX_FILE_BYTES = 60 * 1024 * 1024
+const MAX_RECORD_SECONDS = 180
+const MAX_FILE_BYTES = 25 * 1024 * 1024
+const BARS = 24
 
 type Clip = { blob: Blob; url: string; type: string }
 type Stage = 'setup' | 'recording' | 'preview' | 'sent'
 
+// mp4/AAC first: it plays everywhere, including iPhones.
 function pickMimeType(): string | undefined {
-  const types = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+  const types = ['audio/mp4', 'audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
   return types.find((t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t))
 }
 
@@ -47,7 +51,7 @@ function upload(url: string, blob: Blob, type: string, onProgress: (p: number) =
   })
 }
 
-export function SendVideoMessage({ onBack, onOpenBuddies }: { onBack: () => void; onOpenBuddies: () => void }) {
+export function SendVoiceMessage({ onBack, onOpenBuddies }: { onBack: () => void; onOpenBuddies: () => void }) {
   const contacts = useQuery(api.postcards.contacts)
   const generateUploadUrl = useMutation(api.videoMessages.generateUploadUrl)
   const send = useMutation(api.videoMessages.send)
@@ -61,9 +65,11 @@ export function SendVideoMessage({ onBack, onOpenBuddies }: { onBack: () => void
   const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const liveRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
+  const audioCtxRef = useRef<AudioContext | null>(null)
+  const analyserRef = useRef<AnalyserNode | null>(null)
+  const barsRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const toId = chosenTo || (contacts?.length === 1 ? contacts[0].userId : '')
@@ -72,61 +78,87 @@ export function SendVideoMessage({ onBack, onOpenBuddies }: { onBack: () => void
   const nextPrompt = () => {
     const next = (promptIndex + 1) % PROMPTS.length
     setPromptIndex(next)
-    // While recording, remember the prompt they're answering.
     if (stage === 'recording') setUsedPrompt(PROMPTS[next])
   }
 
-  const stopCamera = () => {
+  const stopMic = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop())
     streamRef.current = null
+    void audioCtxRef.current?.close().catch(() => {})
+    audioCtxRef.current = null
+    analyserRef.current = null
   }
 
-  // Release the camera and the preview URL when leaving.
-  useEffect(() => () => stopCamera(), [])
-  useEffect(() => () => {
-    if (clip) URL.revokeObjectURL(clip.url)
-  }, [clip])
+  useEffect(() => () => stopMic(), [])
+  useEffect(
+    () => () => {
+      if (clip) URL.revokeObjectURL(clip.url)
+    },
+    [clip],
+  )
 
-  // Show the live camera once the recording screen (and its <video>) is on screen.
-  useEffect(() => {
-    if (stage === 'recording' && liveRef.current && streamRef.current) {
-      liveRef.current.srcObject = streamRef.current
-    }
-  }, [stage])
-
-  // Recording timer.
+  // Timer.
   useEffect(() => {
     if (stage !== 'recording') return
     const id = window.setInterval(() => setSeconds((s) => s + 1), 1000)
     return () => window.clearInterval(id)
   }, [stage])
 
-  // Stop automatically at the time limit.
+  // Stop at the time limit.
   useEffect(() => {
     if (stage === 'recording' && seconds >= MAX_RECORD_SECONDS && recorderRef.current?.state === 'recording') {
       recorderRef.current.stop()
     }
   }, [stage, seconds])
 
+  // Live sound bars that follow your voice (drawn straight to the DOM, no re-renders).
+  useEffect(() => {
+    if (stage !== 'recording') return
+    let raf = 0
+    const data = new Uint8Array(256)
+    const draw = () => {
+      const analyser = analyserRef.current
+      const bars = barsRef.current
+      if (analyser && bars) {
+        analyser.getByteFrequencyData(data)
+        const step = Math.floor(data.length / 2 / BARS)
+        for (let i = 0; i < bars.children.length; i++) {
+          const v = data[i * step + 2] / 255
+          ;(bars.children[i] as HTMLElement).style.transform = `scaleY(${0.12 + v * 0.88})`
+        }
+      }
+      raf = requestAnimationFrame(draw)
+    }
+    raf = requestAnimationFrame(draw)
+    return () => cancelAnimationFrame(raf)
+  }, [stage])
+
   const startRecording = async () => {
     setError(null)
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setError("This browser can't record video. Use “Choose a video” instead.")
+      setError("This browser can't record audio. Use “Choose an audio file” instead.")
       return
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } },
-        audio: true,
-      })
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
       streamRef.current = stream
+      try {
+        const ctx = new AudioContext()
+        const analyser = ctx.createAnalyser()
+        analyser.fftSize = 512
+        ctx.createMediaStreamSource(stream).connect(analyser)
+        audioCtxRef.current = ctx
+        analyserRef.current = analyser
+      } catch {
+        // Bars are decoration; recording still works without them.
+      }
       const mimeType = pickMimeType()
-      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1_200_000 })
+      const recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 96_000 })
       const chunks: Blob[] = []
       recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data)
       recorder.onstop = () => {
-        stopCamera()
-        const type = (recorder.mimeType || mimeType || 'video/webm').split(';')[0]
+        stopMic()
+        const type = (recorder.mimeType || mimeType || 'audio/webm').split(';')[0]
         const blob = new Blob(chunks, { type })
         setClip({ blob, url: URL.createObjectURL(blob), type })
         setStage('preview')
@@ -137,8 +169,8 @@ export function SendVideoMessage({ onBack, onOpenBuddies }: { onBack: () => void
       setStage('recording')
       recorder.start(1000)
     } catch {
-      stopCamera()
-      setError('Camera or microphone access was blocked. Allow it in your phone settings, or choose a video instead.')
+      stopMic()
+      setError('Microphone access was blocked. Allow it in your phone settings, or choose an audio file instead.')
     }
   }
 
@@ -159,7 +191,7 @@ export function SendVideoMessage({ onBack, onOpenBuddies }: { onBack: () => void
         </button>
         <section className="card">
           <h1>Who's it for?</h1>
-          <p className="muted">Video messages go to your buddies. Add a buddy first, or ask someone to add you.</p>
+          <p className="muted">Voice messages go to your buddies. Add a buddy first, or ask someone to add you.</p>
           <button type="button" className="primary" onClick={onOpenBuddies}>
             Go to Buddies
           </button>
@@ -171,23 +203,39 @@ export function SendVideoMessage({ onBack, onOpenBuddies }: { onBack: () => void
   if (stage === 'recording') {
     const left = MAX_RECORD_SECONDS - seconds
     return (
-      <div className="record-screen">
-        <video ref={liveRef} className="record-live" autoPlay muted playsInline />
-        <div className="record-prompt">
-          <span>{prompt}</span>
-          <button type="button" className="record-shuffle" onClick={nextPrompt}>
+      <main className="screen checkin voice-recording">
+        <section className="card prompt-card">
+          <span className="prompt-label">You're answering:</span>
+          <p className="prompt-text">“{prompt}”</p>
+          <button type="button" className="link-button" onClick={nextPrompt}>
             Another prompt ↻
           </button>
+        </section>
+        <div className="voice-mic" aria-hidden="true">
+          <span className="voice-mic-ring" />
+          <span className="voice-mic-icon">🎙️</span>
         </div>
-        <div className="record-bottom">
-          <span className="record-timer">
-            <span className="rec-dot" /> {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left
+        <div className="voice-bars" ref={barsRef} aria-hidden="true">
+          {Array.from({ length: BARS }, (_, i) => (
+            <span key={i} />
+          ))}
+        </div>
+        <p className="voice-timer">
+          <span className="rec-dot" /> {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+          <span className="muted small">
+            {' '}
+            · {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left
           </span>
-          <button type="button" className="record-stop" onClick={() => recorderRef.current?.stop()} aria-label="Stop recording">
-            <span />
-          </button>
-        </div>
-      </div>
+        </p>
+        <button
+          type="button"
+          className="record-stop voice-stop"
+          onClick={() => recorderRef.current?.stop()}
+          aria-label="Stop recording"
+        >
+          <span />
+        </button>
+      </main>
     )
   }
 
@@ -195,9 +243,9 @@ export function SendVideoMessage({ onBack, onOpenBuddies }: { onBack: () => void
     return (
       <main className="screen checkin">
         <section className="card center-text">
-          <p className="feed-emoji">🎬</p>
+          <p className="feed-emoji">📼</p>
           <h1>Sent to {toName}</h1>
-          <p className="muted">Only {toName} can watch it. It'll wait for them for when they need it most.</p>
+          <p className="muted">Only {toName} can listen to it. It'll wait for them for when they need it most.</p>
         </section>
         <button type="button" className="primary" onClick={reset}>
           Record another
@@ -213,10 +261,11 @@ export function SendVideoMessage({ onBack, onOpenBuddies }: { onBack: () => void
     return (
       <main className="screen checkin">
         <section>
-          <h1>How does it look?</h1>
-          <p className="muted small">Only {toName} will be able to watch this.</p>
+          <h1>Have a listen</h1>
+          <p className="muted small">Only {toName} will be able to hear this.</p>
         </section>
-        <video className="clip-preview" src={clip.url} controls playsInline />
+        {usedPrompt && <p className="muted center-text">“{usedPrompt}”</p>}
+        <audio className="voice-preview" src={clip.url} controls />
         {progress !== null && (
           <div className="progress" aria-label="Upload progress">
             <span style={{ width: `${Math.round(progress * 100)}%` }} />
@@ -234,10 +283,10 @@ export function SendVideoMessage({ onBack, onOpenBuddies }: { onBack: () => void
             try {
               const uploadUrl = await generateUploadUrl()
               const storageId = await upload(uploadUrl, clip.blob, clip.type, setProgress)
-              await send({ toId, videoId: storageId as Id<'_storage'>, prompt: usedPrompt })
+              await send({ toId, audioId: storageId as Id<'_storage'>, prompt: usedPrompt })
               setStage('sent')
             } catch {
-              setError("Couldn't send the video. Check your connection and try again.")
+              setError("Couldn't send it. Check your connection and try again.")
             } finally {
               setProgress(null)
             }
@@ -246,7 +295,7 @@ export function SendVideoMessage({ onBack, onOpenBuddies }: { onBack: () => void
           {progress !== null ? `Sending… ${Math.round(progress * 100)}%` : `Send to ${toName}`}
         </button>
         <button type="button" className="secondary" onClick={reset} disabled={progress !== null}>
-          Start over
+          Record again
         </button>
       </main>
     )
@@ -258,8 +307,8 @@ export function SendVideoMessage({ onBack, onOpenBuddies }: { onBack: () => void
         ← Back
       </button>
       <section>
-        <h1>Video message</h1>
-        <p className="muted small">Only the buddy you pick can watch it. It's saved for their hardest moments.</p>
+        <h1>Voice message</h1>
+        <p className="muted small">Only the buddy you pick can listen. It's saved for their hardest moments.</p>
       </section>
 
       <label className="field">
@@ -285,29 +334,32 @@ export function SendVideoMessage({ onBack, onOpenBuddies }: { onBack: () => void
       </section>
 
       {error && <p className="error small">{error}</p>}
-      <button type="button" className="primary" disabled={toId === ''} onClick={() => void startRecording()}>
-        🎥 Record now
+      <button type="button" className="voice-record-button" disabled={toId === ''} onClick={() => void startRecording()}>
+        <span className="voice-record-dot" aria-hidden="true">
+          🎙️
+        </span>
+        Tap to record
       </button>
       <button type="button" className="secondary" disabled={toId === ''} onClick={() => fileRef.current?.click()}>
-        📁 Choose a video
+        📁 Choose an audio file
       </button>
-      <p className="muted small center-text">Up to 2 minutes when recording here · videos up to 60 MB</p>
+      <p className="muted small center-text">Up to 3 minutes when recording here · files up to 25 MB</p>
       <input
         ref={fileRef}
         type="file"
-        accept="video/*"
+        accept="audio/*"
         hidden
         onChange={(e) => {
           const file = e.target.files?.[0]
           e.target.value = ''
           if (!file) return
           if (file.size > MAX_FILE_BYTES) {
-            setError('That video is too big (over 60 MB). Try a shorter one, or record it here.')
+            setError('That file is too big (over 25 MB). Try a shorter one, or record it here.')
             return
           }
           setError(null)
           setUsedPrompt(undefined)
-          setClip({ blob: file, url: URL.createObjectURL(file), type: file.type || 'video/mp4' })
+          setClip({ blob: file, url: URL.createObjectURL(file), type: file.type || 'audio/mp4' })
           setStage('preview')
         }}
       />

@@ -246,7 +246,8 @@ function AddVoucher({
   const [preparing, setPreparing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const input = useRef<HTMLInputElement>(null)
+  const pdfInput = useRef<HTMLInputElement>(null)
+  const photoInput = useRef<HTMLInputElement>(null)
 
   useEffect(
     () => () => {
@@ -334,41 +335,55 @@ function AddVoucher({
       )}
 
       <input
-        ref={input}
+        ref={pdfInput}
         type="file"
-        accept="application/pdf,image/*"
+        accept="application/pdf"
         hidden
         onChange={(e) => {
           void pick(e.target.files?.[0])
           e.target.value = ''
         }}
       />
-      <button
-        type="button"
-        className={`voucher-drop${file ? ' has-file' : ''}`}
-        onClick={() => input.current?.click()}
-        disabled={preparing}
-      >
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          void pick(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
+      <div className="field">
+        <span>The voucher</span>
         {preparing ? (
-          'Opening…'
+          <p className="voucher-file muted">Opening…</p>
         ) : file ? (
-          <>
+          <div className="voucher-file">
             {file.url ? <img src={file.url} alt="" /> : <span className="voucher-drop-icon">📄</span>}
-            <span>
-              <strong>{file.kind === 'pdf' ? file.name : 'Voucher picture'}</strong>
-              <span className="muted small">Tap to change</span>
+            <span className="voucher-file-name">
+              <strong>{file.kind === 'pdf' ? file.name : 'Photo of the voucher'}</strong>
+              <span className="muted small">{file.kind === 'pdf' ? 'PDF' : 'Photo'} · ready to wrap</span>
             </span>
-          </>
+            <button type="button" className="link-button" onClick={() => setFile(null)}>
+              Remove
+            </button>
+          </div>
         ) : (
-          <>
-            <span className="voucher-drop-icon">📎</span>
-            <span>
-              <strong>Add the voucher</strong>
-              <span className="muted small">The PDF they emailed you, or a picture of it</span>
-            </span>
-          </>
+          <div className="voucher-add-buttons">
+            <button type="button" className="voucher-drop" onClick={() => pdfInput.current?.click()}>
+              <span className="voucher-drop-icon">📄</span>
+              <strong>Add PDF</strong>
+              <span className="muted small">The one they emailed you</span>
+            </button>
+            <button type="button" className="voucher-drop" onClick={() => photoInput.current?.click()}>
+              <span className="voucher-drop-icon">📷</span>
+              <strong>Add photo</strong>
+              <span className="muted small">A picture or screenshot</span>
+            </button>
+          </div>
         )}
-      </button>
+      </div>
 
       <label className="field">
         <span>Amount (€)</span>
