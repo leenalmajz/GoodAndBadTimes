@@ -24,9 +24,9 @@ function Cassette({ from, date, spinning = false }: { from: string; date: number
         <span className="cassette-date">{shortDate(date)}</span>
       </span>
       <span className="cassette-window">
-        <span className="reel" />
+        <span className="tape-reel" />
         <span className="tape-strip" />
-        <span className="reel" />
+        <span className="tape-reel" />
       </span>
       <span className="cassette-bottom">
         <span />
