@@ -1,3 +1,5 @@
+import { HerBackHair } from './Characters'
+
 /**
  * Two people walk toward each other and hug. She's shorter and rests her head on his chest; his arm goes
  * around her back, hers around his waist. Eyes close as they settle in, then they sway.
@@ -61,7 +63,14 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
             <circle className="hug-blush" cx="153" cy="63" r="4" />
           </g>
         </g>
-        {/* Purple (shorter): soft black curls. */}
+        {/* Purple (shorter): a full mass of soft black curls, open down her back. It tilts with her head. */}
+        <g className="hug-person hug-left">
+          <g className="hug-head left">
+            <g transform="translate(100 98)">
+              <HerBackHair />
+            </g>
+          </g>
+        </g>
         <g className="hug-person hug-left">
           <rect className="hug-side-arm left" x="65" y="132" width="11" height="44" rx="5.5" transform="rotate(10 70.5 137)" />
           <rect className="hug-side-arm left" x="124" y="132" width="11" height="44" rx="5.5" transform="rotate(-10 129.5 137)" />
@@ -75,20 +84,6 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
         </g>
         <g className="hug-person hug-left">
           <g className="hug-head left">
-            <g className="hug-hair left">
-              <ellipse cx="100" cy="96" rx="28" ry="28" />
-              <circle cx="100" cy="70" r="8" />
-              <circle cx="84" cy="78" r="9" />
-              <circle cx="94" cy="73" r="9.5" />
-              <circle cx="106" cy="73" r="9.5" />
-              <circle cx="116" cy="78" r="9" />
-              <circle cx="75" cy="88" r="8.5" />
-              <circle cx="73" cy="102" r="8.5" />
-              <circle cx="75" cy="116" r="8" />
-              <circle cx="125" cy="88" r="8.5" />
-              <circle cx="127" cy="102" r="8.5" />
-              <circle cx="125" cy="116" r="8" />
-            </g>
             <circle className="hug-face left" cx="100" cy="98" r="24" />
             <g className="hug-hair left">
               <path d="M76 93 Q75 70 100 70 Q125 70 124 93 Q113 81 100 82 Q87 81 76 93 Z" />

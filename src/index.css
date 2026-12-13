@@ -4197,6 +4197,11 @@ button.gift-stage .giftbox:not(.opening) {
 .hug-head.left {
   animation: hug-tilt-left 0.5s 1.3s ease-out both;
 }
+/* Her hair and her face tilt as one, around the bottom of her face (her hair is drawn in two layers). */
+.hug-scene .hug-head.left {
+  transform-box: view-box;
+  transform-origin: 100px 124px;
+}
 .hug-head.right {
   animation: hug-tilt-right 0.5s 1.3s ease-out both;
 }
