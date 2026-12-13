@@ -12,6 +12,8 @@ type Song = FunctionReturnType<typeof api.songs.unseen>[number]
 export function SongReveal({ songs }: { songs: Song[] }) {
   const markSeen = useMutation(api.songs.markSeen)
   const [done, setDone] = useState<Id<'songs'>[]>([])
+  // They sit still until the song plays, and bob along while it does.
+  const [playing, setPlaying] = useState(false)
 
   const waiting = songs.filter((s) => !done.includes(s._id))
   const song = waiting[0]
@@ -20,6 +22,7 @@ export function SongReveal({ songs }: { songs: Song[] }) {
 
   const finish = () => {
     setDone((d) => [...d, song._id])
+    setPlaying(false)
     void markSeen({ songId: song._id }).catch(() => {})
   }
 
@@ -28,11 +31,11 @@ export function SongReveal({ songs }: { songs: Song[] }) {
       <p className="gift-overlay-title song-overlay-title">
         <strong>{song.fromName}</strong> sent you a song 🎵
       </p>
-      <MusicScene key={song._id} size={280} />
+      <MusicScene key={song._id} size={300} dancing={playing} />
       {/* The scene plays first; the note, the song and Thank you fade in after it. */}
       <div key={`after-${song._id}`} className="song-after">
         {song.note && <p className="hug-note">“{song.note}”</p>}
-        <SongPlayer song={song} />
+        <SongPlayer song={song} onPlayingChange={setPlaying} />
         <div className="gift-overlay-actions">
           <button type="button" className="secondary" onClick={finish}>
             {more > 0 ? `Thank you 💜 (${more} more)` : 'Thank you 💜'}

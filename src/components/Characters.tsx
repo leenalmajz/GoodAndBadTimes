@@ -51,6 +51,7 @@ const HIS_COILS: [number, number, number][] = [
   [18, -8.8, 5],
 ]
 
+// One full mass of loose curls behind her head that opens out over her shoulders and back.
 const HER_BACK_CURLS: [number, number, number][] = [
   [0, -28, 8],
   [-16, -20, 9],
@@ -58,25 +59,25 @@ const HER_BACK_CURLS: [number, number, number][] = [
   [6, -25, 9.5],
   [16, -20, 9],
   [-25, -10, 8.5],
-  [-27, 4, 8.5],
-  [-26, 18, 8],
-  [-26, 31, 8],
-  [-21, 41, 7],
   [25, -10, 8.5],
-  [27, 4, 8.5],
-  [26, 18, 8],
-  [26, 31, 8],
-  [21, 41, 7],
+  [-28, 4, 9],
+  [28, 4, 9],
+  [-31, 18, 9.5],
+  [31, 18, 9.5],
+  [-35, 31, 10],
+  [35, 31, 10],
+  [-38, 44, 10],
+  [38, 44, 10],
+  [-30, 52, 9],
+  [30, 52, 9],
+  [-16, 54, 9],
+  [0, 55, 9],
+  [16, 54, 9],
 ]
 
-/** His neck and teal top. */
+/** His teal top: rounded shoulders just under his head, like the hug. */
 export function HisBody() {
-  return (
-    <>
-      <rect className="hug-face right" x="-8" y="14" width="16" height="22" rx="4" />
-      <path className="hug-body right" d="M-48 96 L-47 56 Q-44 34 -16 30 Q0 37 16 30 Q44 34 47 56 L48 96 Z" />
-    </>
-  )
+  return <path className="hug-body right" d="M-36 34 Q0 18 36 34 L44 96 L-44 96 Z" />
 }
 
 /** His face and short coily hair, tilted `tilt` degrees around the neck. */
@@ -101,7 +102,7 @@ export function HerBackHair({ tilt = 0, children }: { tilt?: number; children?: 
   return (
     <g transform={`rotate(${tilt} 0 24)`}>
       <g className="hug-hair left">
-        <ellipse cx="0" cy="-2" rx="28" ry="28" />
+        <path d="M-27 -6 Q-28 -30 0 -30 Q28 -30 27 -6 L38 46 Q0 60 -38 46 Z" />
         {HER_BACK_CURLS.map(([cx, cy, r]) => (
           <circle key={`${cx},${cy}`} cx={cx} cy={cy} r={r} />
         ))}
@@ -111,14 +112,9 @@ export function HerBackHair({ tilt = 0, children }: { tilt?: number; children?: 
   )
 }
 
-/** Her neck and purple top. */
+/** Her purple top: rounded shoulders just under her head, like the hug. */
 export function HerBody() {
-  return (
-    <>
-      <rect className="hug-face left" x="-8" y="14" width="16" height="22" rx="4" />
-      <path className="hug-body left" d="M-44 90 L-43 54 Q-40 34 -14 30 Q0 37 14 30 Q40 34 43 54 L44 90 Z" />
-    </>
-  )
+  return <path className="hug-body left" d="M-26 35 Q0 19 26 35 L38 90 L-38 90 Z" />
 }
 
 /** Her face and fringe of soft curls. */
