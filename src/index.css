@@ -4053,10 +4053,12 @@ button.gift-stage .giftbox:not(.opening) {
   margin: 0 auto;
   overflow: visible;
 }
-.hug-body.left {
+.hug-body.left,
+.hug-side-arm.left {
   fill: #8b5cf6;
 }
-.hug-body.right {
+.hug-body.right,
+.hug-side-arm.right {
   fill: #26b5a0;
 }
 .hug-face.left,
@@ -4076,7 +4078,8 @@ button.gift-stage .giftbox:not(.opening) {
 /* A thin dark-plum outline for definition where shapes meet (hair stays unoutlined). */
 .hug-body,
 .hug-face,
-.hug-hand {
+.hug-hand,
+.hug-side-arm {
   stroke: #1b1430;
   stroke-width: 1.6;
   stroke-linejoin: round;
@@ -4130,50 +4133,75 @@ button.gift-stage .giftbox:not(.opening) {
   fill: #d4587e;
   opacity: 0.45;
 }
-/* 0–0.8s they come together · 0.75–1.5s arms wrap around · 1.35s eyes close · 1.8s+ sway and hearts */
-.hug-scene {
-  overflow: hidden;
+.hug-shadow {
+  fill: rgb(42 31 69 / 18%);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hug-shadow 1.1s ease-out both;
 }
-.hug-in.left {
-  animation: hug-come-left 0.8s ease-out both;
+.hug-overlay .hug-shadow {
+  fill: rgb(0 0 0 / 25%);
 }
-.hug-in.right {
-  animation: hug-come-right 0.8s ease-out both;
+
+/* 0–1.1s walk in · 0.9–1.6s arms reach around · 1.3s heads lean in · 1.7s+ sway and hearts */
+.hug-left {
+  animation: hug-walk-left 1.1s ease-out both;
 }
-.hug-arm,
-.hug-arm-outline {
+.hug-right {
+  animation: hug-walk-right 1.1s ease-out both;
+}
+.hug-side-arm {
+  animation: hug-fade-out 0.3s 0.95s ease-in both;
+}
+.hug-wrap,
+.hug-wrap-outline {
   fill: none;
-  stroke-width: 13;
+  stroke-width: 14;
   stroke-linecap: round;
   stroke-dasharray: 100;
-  animation: hug-reach 0.6s 0.75s ease-in-out both;
+  animation: hug-reach 0.7s 0.95s ease-in-out both;
 }
 /* A slightly wider dark path under each arm draws on with it, outlining the arm. */
-.hug-arm-outline {
+.hug-wrap-outline {
   stroke: #1b1430;
-  stroke-width: 16.2;
+  stroke-width: 17.2;
 }
-/* Arms a shade darker than the tops, so they read as arms. */
-.hug-arm.left {
+.hug-wrap-outline.right {
+  animation-delay: 1s;
+}
+/* His second arm reaches a moment after the first. */
+.hug-wrap.right.second,
+.hug-wrap-outline.right.second {
+  animation-delay: 1.12s;
+}
+.hug-hand.second {
+  animation-delay: 1.7s;
+}
+/* Arms a shade darker than the bodies, so they read as arms over either top. */
+.hug-wrap.left {
   stroke: #7a48ec;
 }
-.hug-arm.right {
+.hug-wrap.right {
   stroke: #1d9d8a;
-}
-.hug-arm.right,
-.hug-arm-outline.right {
-  animation-delay: 0.9s;
+  animation-delay: 1s;
 }
 .hug-hand {
   transform-box: fill-box;
   transform-origin: center;
-  animation: hug-hand 0.3s 1.3s ease-out both;
+  animation: hug-hand 0.3s 1.55s ease-out both;
 }
-.hug-hand.right {
-  animation-delay: 1.45s;
+.hug-head {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.hug-head.left {
+  animation: hug-tilt-left 0.5s 1.3s ease-out both;
+}
+.hug-head.right {
+  animation: hug-tilt-right 0.5s 1.3s ease-out both;
 }
 .hug-sway {
-  transform-origin: 120px 198px;
+  transform-origin: 120px 186px;
   animation: hug-sway 2.6s 1.8s ease-in-out infinite;
 }
 .hug-hearts path {
@@ -4194,16 +4222,43 @@ button.gift-stage .giftbox:not(.opening) {
   animation-delay: 2.5s;
   fill: #c4a8ff;
 }
-@keyframes hug-come-left {
-  from {
-    opacity: 0;
-    transform: translateX(-26px);
+@keyframes hug-walk-left {
+  0% {
+    transform: translate(-40px, 0);
+  }
+  25% {
+    transform: translate(-30px, -5px);
+  }
+  50% {
+    transform: translate(-20px, 0);
+  }
+  75% {
+    transform: translate(-10px, -5px);
+  }
+  100% {
+    transform: translate(0, 0);
   }
 }
-@keyframes hug-come-right {
-  from {
+@keyframes hug-walk-right {
+  0% {
+    transform: translate(40px, 0);
+  }
+  25% {
+    transform: translate(30px, -5px);
+  }
+  50% {
+    transform: translate(20px, 0);
+  }
+  75% {
+    transform: translate(10px, -5px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes hug-fade-out {
+  to {
     opacity: 0;
-    transform: translateX(26px);
   }
 }
 @keyframes hug-reach {
@@ -4228,16 +4283,36 @@ button.gift-stage .giftbox:not(.opening) {
     transform: scale(1);
   }
 }
+/* She rests her head on his chest; he bows his head toward her. */
+@keyframes hug-tilt-left {
+  to {
+    transform: translateX(5px) rotate(6deg);
+  }
+}
+@keyframes hug-tilt-right {
+  to {
+    transform: rotate(-9deg);
+  }
+}
 @keyframes hug-sway {
   0%,
   100% {
-    transform: rotate(0deg);
+    transform: rotate(0deg) scale(1);
   }
   25% {
-    transform: rotate(-2deg);
+    transform: rotate(-2.5deg) scale(1.02);
+  }
+  50% {
+    transform: rotate(0deg) scale(1.03, 0.985);
   }
   75% {
-    transform: rotate(2deg);
+    transform: rotate(2.5deg) scale(1.02);
+  }
+}
+@keyframes hug-shadow {
+  from {
+    transform: scaleX(1.4);
+    opacity: 0.5;
   }
 }
 @keyframes hug-heart {
@@ -4427,6 +4502,12 @@ button.gift-stage .giftbox:not(.opening) {
   height: auto;
   margin: 0 auto;
   overflow: hidden;
+}
+/* The characters share the hug's classes; the hug's head tilt doesn't apply here. */
+.music-scene .hug-head {
+  animation: none;
+  transform-box: view-box;
+  transform-origin: 0 0;
 }
 .music-bud circle {
   fill: #fff;
