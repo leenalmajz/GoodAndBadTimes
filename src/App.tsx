@@ -67,7 +67,7 @@ function SignedIn() {
   const [saved, setSaved] = useState<Saved | null>(null)
   const [checkedIn, setCheckedIn] = useState(false)
   const overview = useQuery(api.buddies.overview)
-  const pendingRequests = overview?.supporting.filter((l) => l.status === 'pending').length ?? 0
+  const pendingRequests = overview?.buddies.filter((b) => b.state === 'incoming').length ?? 0
   // Wrapped gifts pop up as soon as the app opens, unless put off with "Later".
   const gifts = useQuery(api.gifts.inbox)
   const [giftsLater, setGiftsLater] = useState(false)
