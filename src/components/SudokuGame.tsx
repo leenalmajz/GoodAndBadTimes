@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { conflicts, generateSudoku, PEERS, type Difficulty, type Grid } from '../lib/sudoku'
+import { hint as nextPlacement, teachHint } from 'sudoku-core'
+import { conflicts, LEVELS, makeSudoku, PEERS, type Difficulty, type Grid } from '../lib/sudoku'
 
 type Saved = {
   difficulty: Difficulty
@@ -10,12 +11,20 @@ type Saved = {
   hints: number
 }
 
+/** What the hint card shows: squares that don't fit yet, or the next logical step explained. */
+type Tip =
+  | { kind: 'wrong'; cells: number[] }
+  | {
+      kind: 'teach'
+      label: string
+      explanation: string
+      focus: number | null
+      region: number[]
+      related: number[]
+      place: { index: number; value: number } | null
+    }
+
 const KEY = 'pc-sudoku'
-const LEVELS: { id: Difficulty; name: string; sub: string }[] = [
-  { id: 'easy', name: 'Gentle', sub: 'Lots of numbers to start from' },
-  { id: 'medium', name: 'Medium', sub: 'A bit more thinking' },
-  { id: 'hard', name: 'Tricky', sub: 'For when you want to get lost in it' },
-]
 
 function load(): Saved | null {
   try {
@@ -32,18 +41,28 @@ export function SudokuGame({ onBack }: { onBack: () => void }) {
   const [selected, setSelected] = useState<number | null>(null)
   const [noteMode, setNoteMode] = useState(false)
   const [history, setHistory] = useState<Pick<Saved, 'values' | 'notes'>[]>([])
+  const [making, setMaking] = useState<Difficulty | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [tip, setTip] = useState<Tip | null>(null)
 
   useEffect(() => {
     if (game) localStorage.setItem(KEY, JSON.stringify(game))
   }, [game])
 
   const start = (difficulty: Difficulty) => {
-    const { puzzle, solution } = generateSudoku(difficulty)
-    setGame({ difficulty, puzzle, solution, values: [...puzzle], notes: Array.from({ length: 81 }, () => []), hints: 0 })
-    setHistory([])
-    setSelected(null)
-    setNoteMode(false)
-    setChoosing(false)
+    setMaking(difficulty)
+    setFailed(false)
+    makeSudoku(difficulty)
+      .then(({ puzzle, solution }) => {
+        setGame({ difficulty, puzzle, solution, values: [...puzzle], notes: Array.from({ length: 81 }, () => []), hints: 0 })
+        setHistory([])
+        setSelected(null)
+        setNoteMode(false)
+        setTip(null)
+        setChoosing(false)
+      })
+      .catch(() => setFailed(true))
+      .finally(() => setMaking(null))
   }
 
   if (choosing || !game) {
@@ -54,16 +73,34 @@ export function SudokuGame({ onBack }: { onBack: () => void }) {
         </button>
         <section>
           <h1>Sudoku</h1>
-          <p className="muted">Pick how much of a puzzle you want. You can stop any time, it’ll be here when you come back.</p>
+          <p className="muted">
+            Pick how much of a puzzle you want. Levels go by the kind of thinking a puzzle needs, not just how many numbers are
+            missing. You can stop any time, it’ll be here when you come back.
+          </p>
         </section>
-        <div className="pattern-list">
-          {LEVELS.map((l) => (
-            <button key={l.id} type="button" className="pattern-option" onClick={() => start(l.id)}>
-              <strong>{l.name}</strong>
-              <span className="pattern-when">{l.sub}</span>
+        <div className="sd-levels">
+          {LEVELS.map((l, k) => (
+            <button
+              key={l.id}
+              type="button"
+              className="pattern-option"
+              onClick={() => start(l.id)}
+              disabled={making !== null}
+              aria-busy={making === l.id}
+            >
+              <span className="sd-level-name">
+                <strong>{l.name}</strong>
+                <span className="sd-level-dots" aria-label={`Level ${k + 1} of 10`}>
+                  {LEVELS.map((_, d) => (
+                    <i key={d} className={d <= k ? 'on' : ''} />
+                  ))}
+                </span>
+              </span>
+              <span className="pattern-when">{making === l.id ? 'Making your puzzle…' : l.sub}</span>
             </button>
           ))}
         </div>
+        {failed && <p className="error">Couldn’t make a puzzle. Please try again.</p>}
       </main>
     )
   }
@@ -77,6 +114,15 @@ export function SudokuGame({ onBack }: { onBack: () => void }) {
   const update = (next: Pick<Saved, 'values' | 'notes'>, extra?: Partial<Saved>) => {
     setHistory((h) => [...h.slice(-99), { values, notes }])
     setGame({ ...game, ...next, ...extra })
+    setTip(null)
+  }
+
+  const placeValue = (i: number, n: number, extra?: Partial<Saved>) => {
+    const nextValues = [...values]
+    nextValues[i] = n
+    // Placing a number clears that pencil mark from its row, column and box.
+    const nextNotes = notes.map((cell, k) => (k === i ? [] : PEERS[i].includes(k) ? cell.filter((x) => x !== n) : cell))
+    update({ values: nextValues, notes: nextNotes }, extra)
   }
 
   const press = (n: number) => {
@@ -89,13 +135,11 @@ export function SudokuGame({ onBack }: { onBack: () => void }) {
       update({ values, notes: nextNotes })
       return
     }
-    const nextValues = [...values]
-    nextValues[selected] = values[selected] === n ? 0 : n
-    // Placing a number clears that pencil mark from its row, column and box.
-    const nextNotes = notes.map((cell, i) =>
-      i === selected ? [] : PEERS[selected].includes(i) ? cell.filter((x) => x !== n) : cell,
-    )
-    update({ values: nextValues, notes: nextNotes })
+    if (values[selected] === n) {
+      const nextValues = [...values]
+      nextValues[selected] = 0
+      update({ values: nextValues, notes })
+    } else placeValue(selected, n)
     navigator.vibrate?.(8)
   }
 
@@ -109,16 +153,45 @@ export function SudokuGame({ onBack }: { onBack: () => void }) {
   }
 
   const hint = () => {
-    // Fix the selected cell if it's empty or wrong, otherwise the first empty or wrong cell.
-    const wrong = (i: number) => values[i] !== game.solution[i]
-    const i = selected !== null && wrong(selected) ? selected : values.findIndex((_, k) => wrong(k))
-    if (i === -1) return
-    const nextValues = [...values]
-    nextValues[i] = game.solution[i]
-    const nextNotes = [...notes]
-    nextNotes[i] = []
-    update({ values: nextValues, notes: nextNotes }, { hints: game.hints + 1 })
-    setSelected(i)
+    if (tip) return setTip(null)
+    // Squares that don't match the answer come first: logic hints only make sense on a correct board.
+    const wrong = values.flatMap((v, i) => (v && v !== game.solution[i] ? [i] : []))
+    if (wrong.length) return setTip({ kind: 'wrong', cells: wrong })
+    const board = values.map((v) => v || null)
+    const t = teachHint(board)
+    // The next placement by logic, so "Fill it in" always teaches a real step.
+    const placed = nextPlacement(board)
+      .steps?.flatMap((s) => s.updates)
+      .find((u) => u.filledValue)
+    const place =
+      t?.type === 'value' && t.focusCell !== null && t.digit
+        ? { index: t.focusCell, value: t.digit }
+        : placed?.filledValue
+          ? { index: placed.index, value: placed.filledValue }
+          : null
+    setTip({
+      kind: 'teach',
+      label: t?.label ?? 'One square to fill',
+      explanation: t?.explanation ?? 'Here’s a square you can be sure of.',
+      focus: t?.focusCell ?? place?.index ?? null,
+      region: t?.regionCells ?? [],
+      related: [...(t?.relatedCells ?? []), ...(t?.digitCells ?? [])],
+      place,
+    })
+    setGame({ ...game, hints: game.hints + 1 })
+  }
+
+  const fillHint = () => {
+    if (tip?.kind !== 'teach' || !tip.place) return
+    const { index, value } = tip.place
+    placeValue(index, value)
+    setSelected(index)
+  }
+
+  const clearWrong = () => {
+    if (tip?.kind !== 'wrong') return
+    const nextValues = values.map((v, i) => (tip.cells.includes(i) ? 0 : v))
+    update({ values: nextValues, notes })
   }
 
   const undo = () => {
@@ -126,6 +199,7 @@ export function SudokuGame({ onBack }: { onBack: () => void }) {
     if (!prev) return
     setHistory((h) => h.slice(0, -1))
     setGame({ ...game, ...prev })
+    setTip(null)
   }
 
   const level = LEVELS.find((l) => l.id === game.difficulty)
@@ -136,7 +210,7 @@ export function SudokuGame({ onBack }: { onBack: () => void }) {
         <button type="button" className="link-button" onClick={onBack}>
           ← Back
         </button>
-        <span className="muted">{level?.name} sudoku</span>
+        <span className="muted">{level ? `${level.name} sudoku` : 'Sudoku'}</span>
         <button type="button" className="link-button" onClick={() => setChoosing(true)}>
           New
         </button>
@@ -153,6 +227,10 @@ export function SudokuGame({ onBack }: { onBack: () => void }) {
             i === selected ? 'selected' : peer ? 'peer' : '',
             same && i !== selected ? 'same' : '',
             bad.has(i) && !puzzle[i] ? 'clash' : '',
+            tip?.kind === 'wrong' && tip.cells.includes(i) ? 'hint-wrong' : '',
+            tip?.kind === 'teach' && tip.focus === i ? 'hint-focus' : '',
+            tip?.kind === 'teach' && tip.focus !== i && tip.related.includes(i) ? 'hint-related' : '',
+            tip?.kind === 'teach' && tip.region.includes(i) ? 'hint-region' : '',
             Math.floor(i / 9) % 3 === 2 && i < 72 ? 'edge-b' : '',
             i % 3 === 2 && i % 9 !== 8 ? 'edge-r' : '',
           ]
@@ -164,7 +242,10 @@ export function SudokuGame({ onBack }: { onBack: () => void }) {
               type="button"
               className={cls}
               style={won ? { animationDelay: `${(Math.floor(i / 9) + (i % 9)) * 35}ms` } : undefined}
-              onClick={() => setSelected(i)}
+              onClick={() => {
+                setSelected(i)
+                setTip(null)
+              }}
               aria-label={`Row ${Math.floor(i / 9) + 1}, column ${(i % 9) + 1}${v ? `, ${v}` : ', empty'}`}
             >
               {v ? (
@@ -196,6 +277,38 @@ export function SudokuGame({ onBack }: { onBack: () => void }) {
         </section>
       ) : (
         <>
+          {tip?.kind === 'wrong' && (
+            <section className="card sd-tip" aria-live="polite">
+              <strong>
+                {tip.cells.length === 1 ? 'This square doesn’t fit yet' : `${tip.cells.length} squares don’t fit yet`}
+              </strong>
+              <p className="muted">They’re ringed in orange. Easy to do, and easy to fix.</p>
+              <div className="sd-tip-actions">
+                <button type="button" className="primary-small" onClick={clearWrong}>
+                  Clear {tip.cells.length === 1 ? 'it' : 'them'}
+                </button>
+                <button type="button" className="link-button" onClick={() => setTip(null)}>
+                  I’ll look
+                </button>
+              </div>
+            </section>
+          )}
+          {tip?.kind === 'teach' && (
+            <section className="card sd-tip" aria-live="polite">
+              <strong>💡 {tip.label}</strong>
+              <p className="muted">{tip.explanation}</p>
+              <div className="sd-tip-actions">
+                {tip.place && (
+                  <button type="button" className="primary-small" onClick={fillHint}>
+                    Fill in {tip.place.value}
+                  </button>
+                )}
+                <button type="button" className="link-button" onClick={() => setTip(null)}>
+                  Got it
+                </button>
+              </div>
+            </section>
+          )}
           <div className="game-tools">
             <button type="button" onClick={undo} disabled={!history.length}>
               <span aria-hidden="true">↶</span>Undo
@@ -206,7 +319,7 @@ export function SudokuGame({ onBack }: { onBack: () => void }) {
             <button type="button" onClick={() => setNoteMode((m) => !m)} aria-pressed={noteMode}>
               <span aria-hidden="true">✎</span>Notes {noteMode ? 'on' : 'off'}
             </button>
-            <button type="button" onClick={hint}>
+            <button type="button" onClick={hint} aria-pressed={tip !== null}>
               <span aria-hidden="true">💡</span>Hint
             </button>
           </div>
