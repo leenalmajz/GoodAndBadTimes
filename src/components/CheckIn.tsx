@@ -10,8 +10,7 @@ type CustomEmotions = Record<Category, string[]>
 const CUSTOM_KEY = 'gbt.customEmotions.v2'
 const LEGACY_CUSTOM_KEY = 'gbt.customEmotions' // flat list from before the split
 
-const strings = (x: unknown): string[] =>
-  Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []
+const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : [])
 
 function loadCustom(): CustomEmotions {
   try {
@@ -66,7 +65,7 @@ export function CheckIn({ onDone }: { onDone: (saved: Saved | null) => void }) {
     setError(null)
     const emotions = [...selected]
     try {
-      await logMood({ score, emotions, note: note.trim() || undefined })
+      await logMood({ score, emotions, note: note.trim() || undefined, tzOffset: new Date().getTimezoneOffset() })
       onDone({ score, emotions })
     } catch {
       setError("Couldn't save your check-in. Check your connection and try again.")
@@ -79,11 +78,7 @@ export function CheckIn({ onDone }: { onDone: (saved: Saved | null) => void }) {
     <main className="screen checkin">
       <section className="card mood-card">
         <div className="card-actions">
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => onDone(null)}
-          >
+          <button type="button" className="link-button" onClick={() => onDone(null)}>
             Skip for now
           </button>
         </div>

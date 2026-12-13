@@ -1,7 +1,7 @@
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
-import { SOS_WINDOW_MS, acceptedBuddies, isAcceptedBuddy, requireUser, usernameOf } from './lib'
+import { SOS_WINDOW_MS, emergencyContacts, emergencyRightsHeld, hasEmergencyRights, requireUser, usernameOf } from './lib'
 
 const RESEND_COOLDOWN_MS = 60 * 1000
 const LOG_LOOKBACK_MS = 48 * 60 * 60 * 1000
@@ -25,7 +25,7 @@ export const trigger = mutation({
   ),
   handler: async (ctx) => {
     const me = await requireUser(ctx)
-    const buddies = await acceptedBuddies(ctx, me)
+    const buddies = await emergencyContacts(ctx, me)
     if (buddies.length === 0) return { status: 'NO_BUDDY' as const }
 
     const now = Date.now()
@@ -93,7 +93,7 @@ export const acknowledge = mutation({
   handler: async (ctx, args) => {
     const me = await requireUser(ctx)
     const alert = await ctx.db.get('sosAlerts', args.alertId)
-    if (!alert || alert.status !== 'active' || !(await isAcceptedBuddy(ctx, alert.userId, me))) {
+    if (!alert || alert.status !== 'active' || !(await hasEmergencyRights(ctx, alert.userId, me))) {
       throw new Error('Alert not found')
     }
     await ctx.db.patch('sosAlerts', alert._id, { acknowledgedBy: me, acknowledgedAt: Date.now() })
@@ -136,7 +136,7 @@ export const mine = query({
 
 /**
  * Active alerts from the people I support, with their recent logs.
- * Logs are only returned while the alert is active and I'm an accepted buddy.
+ * Logs are only returned while the alert is active and they've given me emergency rights.
  */
 export const forMe = query({
   args: {},
@@ -163,27 +163,23 @@ export const forMe = query({
     const me = await requireUser(ctx).catch(() => null)
     if (me === null) return []
     const now = Date.now()
-    const links = await ctx.db
-      .query('buddyLinks')
-      .withIndex('by_buddy', (q) => q.eq('buddyId', me))
-      .take(50)
+    const people = await emergencyRightsHeld(ctx, me)
 
     const results = []
-    for (const link of links) {
-      if (link.status !== 'accepted') continue
+    for (const personId of people) {
       const alert = await ctx.db
         .query('sosAlerts')
-        .withIndex('by_user_and_status', (q) => q.eq('userId', link.ownerId).eq('status', 'active'))
+        .withIndex('by_user_and_status', (q) => q.eq('userId', personId).eq('status', 'active'))
         .first()
       if (!alert || alert.expiresAt <= now) continue
       const logs = await ctx.db
         .query('moodLogs')
-        .withIndex('by_user', (q) => q.eq('userId', link.ownerId).gte('_creationTime', now - LOG_LOOKBACK_MS))
+        .withIndex('by_user', (q) => q.eq('userId', personId).gte('_creationTime', now - LOG_LOOKBACK_MS))
         .order('desc')
         .take(30)
       results.push({
         alertId: alert._id,
-        username: await usernameOf(ctx, link.ownerId),
+        username: await usernameOf(ctx, personId),
         lastSentAt: alert.lastSentAt,
         expiresAt: alert.expiresAt,
         acknowledgedByMe: alert.acknowledgedBy === me,

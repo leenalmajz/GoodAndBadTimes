@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
 import { env, internalMutation, internalQuery, mutation, query } from './_generated/server'
-import { acceptedBuddies, requireUser, usernameOf } from './lib'
+import { emergencyContacts, requireUser, usernameOf } from './lib'
 
 /** The public VAPID key the browser needs to subscribe, or null if push isn't set up. */
 export const publicKey = query({
@@ -76,7 +76,7 @@ export const sosTargets = internalQuery({
   handler: async (ctx, args) => {
     const alert = await ctx.db.get('sosAlerts', args.alertId)
     if (!alert || alert.status !== 'active') return null
-    const buddyIds = await acceptedBuddies(ctx, alert.userId)
+    const buddyIds = await emergencyContacts(ctx, alert.userId)
     const buddies = await Promise.all(
       buddyIds.map(async (id) => {
         const subs = await ctx.db

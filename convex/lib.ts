@@ -1,6 +1,6 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { components } from './_generated/api'
-import type { Id } from './_generated/dataModel'
+import type { Doc, Id } from './_generated/dataModel'
 import type { QueryCtx } from './_generated/server'
 
 export async function requireUser(ctx: QueryCtx): Promise<Id<'users'>> {
@@ -14,28 +14,59 @@ export async function usernameOf(ctx: QueryCtx, userId: Id<'users'>): Promise<st
   return name ?? 'Someone'
 }
 
-/** Accepted buddies of a user (the people their alerts go to). */
-export async function acceptedBuddies(ctx: QueryCtx, ownerId: Id<'users'>): Promise<Id<'users'>[]> {
-  const links = await ctx.db
-    .query('buddyLinks')
-    .withIndex('by_owner', (q) => q.eq('ownerId', ownerId))
-    .take(MAX_BUDDIES)
-  return links.filter((l) => l.status === 'accepted').map((l) => l.buddyId)
+/** Does this link give `holder` the emergency rights of the other person in it? */
+function grantsTo(link: Doc<'buddyLinks'>, holder: Id<'users'>): boolean {
+  if (link.status !== 'accepted') return false
+  if (link.buddyId === holder) return link.ownerGrants !== false
+  if (link.ownerId === holder) return link.buddyGrants === true
+  return false
 }
 
-export async function isAcceptedBuddy(
-  ctx: QueryCtx,
-  ownerId: Id<'users'>,
-  buddyId: Id<'users'>,
-): Promise<boolean> {
-  const link = await ctx.db
+/** Everyone a user is connected to, in either direction (pending included). */
+export async function linksOf(ctx: QueryCtx, userId: Id<'users'>): Promise<Doc<'buddyLinks'>[]> {
+  const asOwner = await ctx.db
     .query('buddyLinks')
-    .withIndex('by_owner_and_buddy', (q) => q.eq('ownerId', ownerId).eq('buddyId', buddyId))
-    .unique()
-  return link?.status === 'accepted'
+    .withIndex('by_owner', (q) => q.eq('ownerId', userId))
+    .take(MAX_LINK_SCAN)
+  const asBuddy = await ctx.db
+    .query('buddyLinks')
+    .withIndex('by_buddy', (q) => q.eq('buddyId', userId))
+    .take(MAX_LINK_SCAN)
+  return [...asOwner, ...asBuddy]
 }
 
-export const MAX_BUDDIES = 5
+/** The buddies a user has given emergency rights to: they get the SOS and hard-days alerts. */
+export async function emergencyContacts(ctx: QueryCtx, userId: Id<'users'>): Promise<Id<'users'>[]> {
+  const links = await linksOf(ctx, userId)
+  return links.flatMap((l) => {
+    const other = l.ownerId === userId ? l.buddyId : l.ownerId
+    return grantsTo(l, other) ? [other] : []
+  })
+}
+
+/** Has `person` given `holder` emergency rights? */
+export async function hasEmergencyRights(ctx: QueryCtx, person: Id<'users'>, holder: Id<'users'>): Promise<boolean> {
+  for (const [ownerId, buddyId] of [
+    [person, holder],
+    [holder, person],
+  ]) {
+    const link = await ctx.db
+      .query('buddyLinks')
+      .withIndex('by_owner_and_buddy', (q) => q.eq('ownerId', ownerId).eq('buddyId', buddyId))
+      .unique()
+    if (link && grantsTo(link, holder)) return true
+  }
+  return false
+}
+
+/** The people whose emergency rights a user holds. */
+export async function emergencyRightsHeld(ctx: QueryCtx, holder: Id<'users'>): Promise<Id<'users'>[]> {
+  const links = await linksOf(ctx, holder)
+  return links.flatMap((l) => (grantsTo(l, holder) ? [l.ownerId === holder ? l.buddyId : l.ownerId] : []))
+}
+
+export const MAX_BUDDIES = 20
+const MAX_LINK_SCAN = 50
 export const SOS_WINDOW_MS = 4 * 60 * 60 * 1000
 
 /** Linked in either direction with an accepted buddy link. */

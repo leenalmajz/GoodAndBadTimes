@@ -50,9 +50,12 @@ export function CornButton({ onOpenBuddies }: { onOpenBuddies: () => void }) {
     setHolding(false)
   }
 
-  useEffect(() => () => {
-    if (timer.current !== null) window.clearTimeout(timer.current)
-  }, [])
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current)
+    },
+    [],
+  )
 
   return (
     <>
@@ -118,8 +121,8 @@ function SosSheet({
             </div>
             <h2>Hold the corn to get help</h2>
             <p className="muted">
-              Press and hold for a second and a half. It alerts your support buddy and lets them see your recent
-              check-ins for 4 hours.
+              Press and hold for a second and a half. It alerts your support buddy and lets them see your recent check-ins for 4
+              hours.
             </p>
             <button type="button" className="secondary" onClick={onClose}>
               Got it
@@ -129,13 +132,13 @@ function SosSheet({
 
         {kind === 'no-buddy' && (
           <>
-            <h2>You don't have a support buddy yet</h2>
+            <h2>No one has your emergency rights yet</h2>
             <p className="muted">
-              Add someone you trust, or ask them to accept your request, so the corn can reach them.
+              Open Buddies and tap someone you trust to give them emergency rights, so the corn can reach them.
             </p>
             <CrisisLink />
             <button type="button" className="primary" onClick={onOpenBuddies}>
-              Add a support buddy
+              Open Buddies
             </button>
           </>
         )}
@@ -201,8 +204,8 @@ function DeliveryStatus({ mine }: { mine: FunctionReturnType<typeof api.sos.mine
       )}
       {d.buddiesWithoutDevices.length > 0 && (
         <p className="muted small">
-          {d.buddiesWithoutDevices.join(', ')} {d.buddiesWithoutDevices.length === 1 ? "hasn't" : "haven't"} turned on
-          alerts yet. They'll see it when they open the app.
+          {d.buddiesWithoutDevices.join(', ')} {d.buddiesWithoutDevices.length === 1 ? "hasn't" : "haven't"} turned on alerts yet.
+          They'll see it when they open the app.
         </p>
       )}
     </>
