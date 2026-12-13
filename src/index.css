@@ -3109,3 +3109,440 @@ button.gift-stage .giftbox:not(.opening) {
   font-size: 1rem;
   color: var(--muted);
 }
+
+/* Gifts: PDF / photo pickers */
+.voucher-add-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.voucher-add-buttons .voucher-drop {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 112px;
+  text-align: center;
+  font-weight: 400;
+}
+.voucher-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 2px solid var(--purple);
+  border-radius: 16px;
+  background: #fff;
+  font-weight: 400;
+}
+.voucher-file img {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.voucher-file-name {
+  flex: 1;
+  min-width: 0;
+}
+.voucher-file-name strong,
+.voucher-file-name .muted {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Gifts: cut the voucher to use it */
+.cut-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  margin: 30px auto 14px;
+}
+.cut-track {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: 68.5px;
+}
+.cut-made {
+  position: absolute;
+  top: 0;
+  left: -2px;
+  width: 4px;
+  border-radius: 2px;
+  background: #2a1f45;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 60%);
+}
+.scissors {
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(42 31 69 / 30%);
+  font-size: 1.8rem;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  touch-action: none;
+  cursor: grab;
+}
+.scissors.hint {
+  animation: scissors-hint 1.5s ease-in-out infinite;
+}
+@keyframes scissors-hint {
+  50% {
+    transform: translate(-50%, -18%) rotate(-90deg);
+  }
+}
+.cut-track.auto .cut-made {
+  transition: height 0.65s ease-in;
+}
+.cut-track.auto .scissors {
+  transition: top 0.65s ease-in;
+}
+.voucher .voucher-card {
+  transition:
+    clip-path 0.25s ease,
+    transform 0.6s ease 0.35s;
+}
+.voucher.cut-done .voucher-card {
+  clip-path: inset(0 0 0 70px);
+  transform: translateX(-35px);
+}
+.falling-stub {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 70px;
+  border-radius: 16px 0 0 16px;
+  background: var(--accent);
+  font-size: 2.1rem;
+  transform-origin: 100% 0;
+  animation: stub-fall 1.3s cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+}
+@keyframes stub-fall {
+  20% {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: translate(-30px, 320px) rotate(-55deg);
+    opacity: 0;
+  }
+}
+
+/* Voice messages: recording */
+.voice-record-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 66px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #9b74ff, #6a3cf0);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgb(124 77 255 / 35%);
+}
+.voice-record-button:disabled {
+  opacity: 0.55;
+}
+.voice-record-dot {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.4rem;
+}
+.voice-recording {
+  align-items: center;
+}
+.voice-recording .prompt-card {
+  align-self: stretch;
+}
+.voice-mic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+  margin-top: 10px;
+}
+.voice-mic-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--purple-soft);
+  animation: mic-pulse 1.6s ease-in-out infinite;
+}
+@keyframes mic-pulse {
+  50% {
+    transform: scale(1.12);
+    opacity: 0.6;
+  }
+}
+.voice-mic-icon {
+  position: relative;
+  font-size: 4rem;
+}
+.voice-bars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 70px;
+}
+.voice-bars span {
+  width: 6px;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(#9b74ff, #6a3cf0);
+  transform: scaleY(0.12);
+  transition: transform 80ms linear;
+}
+.voice-timer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.voice-stop {
+  border-color: var(--ink);
+}
+.voice-preview {
+  width: 100%;
+}
+
+/* Voice messages: cassette tapes */
+.tape-slide {
+  padding: 24px 28px 8px;
+}
+.tape-case {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 14px 14px 12px;
+  border: 2px solid rgb(255 255 255 / 90%);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgb(255 255 255 / 75%), rgb(226 214 255 / 55%));
+  box-shadow: 0 10px 26px rgb(42 31 69 / 18%);
+  perspective: 700px;
+}
+.tape-case:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.tape-case-lid {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: linear-gradient(115deg, rgb(255 255 255 / 55%) 0 28%, rgb(255 255 255 / 8%) 29% 62%, rgb(255 255 255 / 32%) 63%);
+  transform-origin: 50% 0;
+  transition:
+    transform 0.8s cubic-bezier(0.3, 0, 0.2, 1),
+    opacity 0.8s ease;
+  pointer-events: none;
+}
+.tape-case.open .tape-case-lid {
+  transform: rotateX(-115deg);
+  opacity: 0;
+}
+.tape-case:not(.open):not(:disabled) {
+  animation: gift-wobble 3s ease-in-out infinite;
+}
+.tape-cta {
+  display: block;
+  margin-top: 12px;
+  color: var(--purple-dark);
+  font-weight: 700;
+}
+.cassette {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.6;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #54419a, #2e2257);
+  box-shadow:
+    inset 0 0 0 3px rgb(255 255 255 / 8%),
+    0 8px 20px rgb(42 31 69 / 28%);
+  container-type: inline-size;
+}
+.screw {
+  position: absolute;
+  width: 3cqw;
+  height: 3cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle, #8f82b8 30%, #c9bfe8 32%);
+}
+.screw.tl {
+  top: 2.5cqw;
+  left: 2.5cqw;
+}
+.screw.tr {
+  top: 2.5cqw;
+  right: 2.5cqw;
+}
+.screw.bl {
+  bottom: 2.5cqw;
+  left: 2.5cqw;
+}
+.screw.br {
+  bottom: 2.5cqw;
+  right: 2.5cqw;
+}
+.cassette-label {
+  position: absolute;
+  top: 7%;
+  left: 7%;
+  right: 7%;
+  height: 58%;
+  border-radius: 2.5cqw;
+  background:
+    linear-gradient(#ff8fb8, #ff8fb8) 0 72% / 100% 2.2cqw no-repeat,
+    linear-gradient(#ffd54f, #ffd54f) 0 80% / 100% 2.2cqw no-repeat,
+    #fffaf0;
+}
+.cassette-side {
+  position: absolute;
+  top: 2.4cqw;
+  left: 3.5cqw;
+  color: var(--purple);
+  font-size: 6.5cqw;
+  font-weight: 900;
+  line-height: 1;
+}
+.cassette-from {
+  position: absolute;
+  top: 2.6cqw;
+  left: 12cqw;
+  right: 16cqw;
+  overflow: hidden;
+  border-bottom: 1px solid #d6cbef;
+  color: #2b3a8f;
+  font-family: var(--hand);
+  font-size: 4.6cqw;
+  line-height: 1.3;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cassette-date {
+  position: absolute;
+  top: 3.6cqw;
+  right: 3.5cqw;
+  color: var(--muted);
+  font-size: 3.2cqw;
+  font-weight: 600;
+}
+.cassette-window {
+  position: absolute;
+  top: 31%;
+  left: 20%;
+  right: 20%;
+  height: 24%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3cqw;
+  border-radius: 7cqw;
+  background: #1d1636;
+  box-shadow: inset 0 0 0 0.6cqw rgb(255 255 255 / 12%);
+}
+.reel {
+  flex-shrink: 0;
+  width: 14cqw;
+  height: 14cqw;
+  border: 2.6cqw solid #6b4e3d;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #1d1636 0 18%, transparent 19%),
+    repeating-conic-gradient(#fffaf0 0 14deg, #b9aadf 14deg 60deg);
+}
+.cassette.spinning .reel {
+  animation: reel-spin 1.8s linear infinite;
+}
+@keyframes reel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.tape-strip {
+  flex: 1;
+  align-self: flex-end;
+  height: 1cqw;
+  margin: 0 1cqw 2.4cqw;
+  background: #6b4e3d;
+}
+.cassette-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 18%;
+  right: 18%;
+  height: 19%;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: #3e2f78;
+  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
+}
+.cassette-bottom span {
+  width: 4cqw;
+  height: 4cqw;
+  border-radius: 50%;
+  background: #1d1636;
+}
+
+/* Voice messages: the player */
+.tape-deck {
+  width: 100%;
+  max-width: 360px;
+  margin: 6px auto;
+}
+.tape-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.tape-play {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: none;
+  border-radius: 50%;
+  background: var(--purple);
+  color: #fff;
+  font-size: 1.4rem;
+  box-shadow: 0 6px 16px rgb(124 77 255 / 35%);
+}
+.tape-progress {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.tape-progress input {
+  width: 100%;
+  accent-color: var(--purple);
+}

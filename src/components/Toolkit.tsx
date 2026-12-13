@@ -2,7 +2,7 @@ import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Path } from './Home'
 
-export type Tool = 'funny-videos' | 'share-video' | 'open-post' | 'write-postcard' | 'open-videos' | 'video-message' | 'journal' | 'breathing' | 'grounding' | 'gifts' | 'send-gift'
+export type Tool = 'funny-videos' | 'share-video' | 'open-post' | 'write-postcard' | 'open-voices' | 'voice-message' | 'journal' | 'breathing' | 'grounding' | 'gifts' | 'send-gift'
 
 type Tile = { tool?: Tool; emoji: string; title: string; sub: string; badge?: number; locked?: boolean }
 
@@ -29,11 +29,11 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
     const unwatched = videos?.cards.filter((c) => !c.opened).length ?? 0
     const hasVideos = (videos?.cards.length ?? 0) > 0
     const videoSub = !hasVideos
-      ? 'No video messages yet'
+      ? 'No voice messages yet'
       : videos?.canOpen
         ? unwatched > 0
-          ? 'Videos your buddies recorded for you'
-          : 'Watch them again'
+          ? 'Tapes your buddies recorded for you'
+          : 'Listen to them again'
         : videos?.reason === 'FEELING_OKAY'
           ? 'Saved for your hardest moments 💜'
           : 'Opens after a check-in at the very bottom'
@@ -50,9 +50,9 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
         locked: !hasCards || !inbox?.canOpen,
       },
       {
-        tool: 'open-videos',
-        emoji: '🎬',
-        title: 'Video messages',
+        tool: 'open-voices',
+        emoji: '📼',
+        title: 'Voice messages',
         sub: videoSub,
         badge: unwatched,
         locked: !hasVideos || !videos?.canOpen,
@@ -70,7 +70,7 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
       { tool: 'write-postcard', emoji: '💌', title: 'Virtual postcard', sub: 'Draw or write something for your buddy' },
       { tool: 'send-gift', emoji: '🎁', title: 'Send a gift', sub: 'A coffee, cake or treat voucher, wrapped up' },
       { emoji: '🎨', title: 'Draw something', sub: 'Coming soon' },
-      { tool: 'video-message', emoji: '🎥', title: 'Video message', sub: 'Record something only your buddy will see' },
+      { tool: 'voice-message', emoji: '🎙️', title: 'Voice message', sub: 'Record something only your buddy will hear' },
     ]
   }
 
