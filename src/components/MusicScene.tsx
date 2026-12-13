@@ -57,7 +57,7 @@ export function MusicScene({ size = 240, playing = true }: { size?: number; play
 
       {/* Her (purple), on the right, her shoulder just in front of his. */}
       <g className="music-in right">
-        <g transform="translate(166 100) scale(1.3)">
+        <g transform="translate(166 116) scale(1.24)">
           <HerBackHair tilt={-6}>{playing && <Bob x={-25} y={3} angle={3} delay="2.55s" />}</HerBackHair>
           <HerBody />
           <HerHead tilt={-6}>
@@ -70,7 +70,7 @@ export function MusicScene({ size = 240, playing = true }: { size?: number; play
       {/* One cable from both earbuds, joining at the chest and running down to the phone below. */}
       <g className="music-cable" aria-hidden="true">
         <path pathLength="100" d="M114.5 102 C113 128 116 148 123 160" />
-        <path pathLength="100" d="M130.8 115.5 C132 134 129 150 123 160" />
+        <path pathLength="100" d="M132.4 130.5 C133 144 130 153 123 160" />
         <path pathLength="100" className="tail" d="M123 160 C123 174 119 188 121 204" />
         <circle className="music-splitter" cx="123" cy="160" r="2.6" />
       </g>
