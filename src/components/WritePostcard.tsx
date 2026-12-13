@@ -2,13 +2,17 @@ import { useMutation, useQuery } from 'convex/react'
 import { useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { MAX_STICKERS } from '../../convex/stickers'
 import { strokesToBlob, type Stroke } from '../lib/drawing'
+import { useStickerPlacer } from '../lib/useStickerPlacer'
 import { DrawingCanvas } from './DrawingCanvas'
 import { Postcard, PostcardBack } from './Postcard'
+import { StickerGhost, StickerLayer, StickerTab, StickerTray } from './StickerPlacer'
 
 const COLORS = ['#2a1f45', '#7c4dff', '#e91e63', '#ff9800', '#4caf50', '#2196f3']
 const SIZES = [6, 14, 28]
 const MAX_MESSAGE = 500
+const CARD_STICKER = 40
 
 export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; onOpenBuddies: () => void }) {
   const contacts = useQuery(api.postcards.contacts)
@@ -30,6 +34,8 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)
+  const stickers = useStickerPlacer<'front' | 'back'>(MAX_STICKERS, side)
+  const onSide = (s: 'front' | 'back') => stickers.placed.filter((p) => p.side === s)
   // Called after strokes change, so every canvas repaints and the count stays right.
   const redraw = () => {
     setStrokeCount(strokes.current.length)
@@ -41,7 +47,7 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
   const toId = chosenTo || (contacts?.length === 1 ? contacts[0].userId : '')
 
   const toName = contacts?.find((c) => c.userId === toId)?.username ?? '…'
-  const canSend = toId !== '' && (message.trim() !== '' || !drawingEmpty) && !busy
+  const canSend = toId !== '' && (message.trim() !== '' || !drawingEmpty || stickers.placed.length > 0) && !busy
 
   if (contacts === undefined) return <main className="screen center muted">Loading…</main>
 
@@ -91,56 +97,66 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
   }
 
   const tools = (
-        <div className="draw-tools">
-          <div className="swatches">
-            {COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className="swatch"
-                style={{ background: c }}
-                aria-label={`Color ${c}`}
-                aria-pressed={color === c}
-                onClick={() => setColor(c)}
-              />
-            ))}
-            <button
-              type="button"
-              className="swatch swatch-eraser"
-              aria-label="Eraser"
-              aria-pressed={color === 'eraser'}
-              onClick={() => setColor('eraser')}
-            >
-              ⌫
-            </button>
-          </div>
-          <div className="tool-row">
-            {SIZES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                className="size-button"
-                aria-label={`Brush size ${s}`}
-                aria-pressed={size === s}
-                onClick={() => setSize(s)}
-              >
-                <span style={{ width: s / 2 + 4, height: s / 2 + 4 }} />
-              </button>
-            ))}
-            <button type="button" className="small-button" onClick={() => {
-                strokes.current.pop()
-                redraw()
-              }} disabled={drawingEmpty}>
-              Undo
-            </button>
-            <button type="button" className="small-button" onClick={() => {
-                strokes.current.length = 0
-                redraw()
-              }} disabled={drawingEmpty}>
-              Clear
-            </button>
-          </div>
-        </div>
+    <div className="draw-tools">
+      <div className="swatches">
+        {COLORS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            className="swatch"
+            style={{ background: c }}
+            aria-label={`Color ${c}`}
+            aria-pressed={color === c}
+            onClick={() => setColor(c)}
+          />
+        ))}
+        <button
+          type="button"
+          className="swatch swatch-eraser"
+          aria-label="Eraser"
+          aria-pressed={color === 'eraser'}
+          onClick={() => setColor('eraser')}
+        >
+          ⌫
+        </button>
+      </div>
+      <div className="tool-row">
+        {SIZES.map((s) => (
+          <button
+            key={s}
+            type="button"
+            className="size-button"
+            aria-label={`Brush size ${s}`}
+            aria-pressed={size === s}
+            onClick={() => setSize(s)}
+          >
+            <span style={{ width: s / 2 + 4, height: s / 2 + 4 }} />
+          </button>
+        ))}
+        <button
+          type="button"
+          className="small-button"
+          onClick={() => {
+            strokes.current.pop()
+            redraw()
+          }}
+          disabled={drawingEmpty}
+        >
+          Undo
+        </button>
+        <button
+          type="button"
+          className="small-button"
+          onClick={() => {
+            strokes.current.length = 0
+            redraw()
+          }}
+          disabled={drawingEmpty}
+        >
+          Clear
+        </button>
+      </div>
+    </div>
   )
 
   if (fullscreen) {
@@ -193,32 +209,58 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
         </button>
       </div>
 
-      <Postcard
-        flipped={side === 'back'}
-        front={
-          <>
-            <DrawingCanvas store={strokes} color={color} size={size} version={version} onChange={redraw} />
-            {drawingEmpty && <span className="canvas-hint">Draw something here</span>}
-          </>
-        }
-        back={
-          <PostcardBack
-            to={toName}
-            from={me?.username ?? '…'}
-            date={today}
-            message={
-              <textarea
-                className="postcard-textarea"
-                value={message}
-                maxLength={MAX_MESSAGE}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="Write something kind…"
-                aria-label="Message"
+      {stickers.trayOpen && (
+        <p className="muted small center-text sticker-hint">
+          {stickers.full
+            ? `That's the most stickers (${MAX_STICKERS})`
+            : `Drag a sticker onto the ${side === 'front' ? 'picture' : 'writing'} side`}
+        </p>
+      )}
+      <div className="postcard-sticker-wrap">
+        <Postcard
+          flipped={side === 'back'}
+          front={
+            <>
+              <DrawingCanvas store={strokes} color={color} size={size} version={version} onChange={redraw} />
+              {drawingEmpty && <span className="canvas-hint">Draw something here</span>}
+              <StickerLayer
+                stickers={onSide('front')}
+                size={CARD_STICKER}
+                placer={stickers}
+                layerRef={side === 'front' ? stickers.surfaceRef : undefined}
               />
-            }
-          />
-        }
-      />
+            </>
+          }
+          back={
+            <PostcardBack
+              to={toName}
+              from={me?.username ?? '…'}
+              date={today}
+              message={
+                <textarea
+                  className="postcard-textarea"
+                  value={message}
+                  maxLength={MAX_MESSAGE}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Write something kind…"
+                  aria-label="Message"
+                />
+              }
+              overlay={
+                <StickerLayer
+                  stickers={onSide('back')}
+                  size={CARD_STICKER}
+                  placer={stickers}
+                  layerRef={side === 'back' ? stickers.surfaceRef : undefined}
+                />
+              }
+            />
+          }
+        />
+        <StickerTab placer={stickers} className="card-tab" />
+        <StickerTray placer={stickers} size={26} className="card-tray" />
+      </div>
+      <StickerGhost placer={stickers} size={CARD_STICKER + 8} />
 
       {side === 'front' ? (
         <>
@@ -248,11 +290,27 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
               const blob = await strokesToBlob(strokes.current)
               if (!blob) throw new Error('drawing')
               const uploadUrl = await generateUploadUrl()
-              const res = await fetch(uploadUrl, { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: blob })
+              const res = await fetch(uploadUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'image/png' },
+                body: blob,
+              })
               if (!res.ok) throw new Error('upload')
               drawingId = ((await res.json()) as { storageId: Id<'_storage'> }).storageId
             }
-            await send({ toId, message: message.trim() || undefined, drawingId })
+            const placed = stickers.placements().map(({ id, x, y, r, side: s }) => ({
+              id,
+              x,
+              y,
+              r,
+              side: s ?? 'back',
+            }))
+            await send({
+              toId,
+              message: message.trim() || undefined,
+              drawingId,
+              stickers: placed,
+            })
             setSentTo(toName)
           } catch {
             setError("Couldn't send your postcard. Check your connection and try again.")

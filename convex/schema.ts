@@ -62,6 +62,10 @@ export default defineSchema({
     toId: v.id('users'),
     message: v.optional(v.string()),
     drawingId: v.optional(v.id('_storage')),
+    // Stickers placed on either side: x/y in % of the card, r = tilt in degrees.
+    stickers: v.optional(
+      v.array(v.object({ id: v.string(), x: v.number(), y: v.number(), r: v.number(), side: v.union(v.literal('front'), v.literal('back')) })),
+    ),
     openedAt: v.optional(v.number()),
   })
     .index('by_to', ['toId'])
