@@ -4169,6 +4169,14 @@ button.gift-stage .giftbox:not(.opening) {
 .hug-wrap-outline.right {
   animation-delay: 1s;
 }
+/* His second arm reaches a moment after the first. */
+.hug-wrap.right.second,
+.hug-wrap-outline.right.second {
+  animation-delay: 1.12s;
+}
+.hug-hand.second {
+  animation-delay: 1.7s;
+}
 /* Arms a shade darker than the bodies, so they read as arms over either top. */
 .hug-wrap.left {
   stroke: #7a48ec;
