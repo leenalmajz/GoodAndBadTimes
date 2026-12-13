@@ -9,12 +9,14 @@ import { CheckIn, type Saved } from './components/CheckIn'
 import { CornButton } from './components/CornButton'
 import { FunnyFeed } from './components/FunnyFeed'
 import { GiftReveal } from './components/GiftReveal'
+import { HugReveal } from './components/HugReveal'
 import { Gifts } from './components/Gifts'
 import { Home, type Path } from './components/Home'
 import { Journal } from './components/Journal'
 import { OpenPost } from './components/OpenPost'
 import { OpenVoices } from './components/OpenVoices'
 import { SendGift } from './components/SendGift'
+import { SendHug } from './components/SendHug'
 import { SendVoiceMessage } from './components/SendVoiceMessage'
 import { ShareVideo } from './components/ShareVideo'
 import { SignIn } from './components/SignIn'
@@ -40,6 +42,7 @@ type View =
   | { name: 'mini-games' }
   | { name: 'gifts' }
   | { name: 'send-gift' }
+  | { name: 'send-hug' }
   | { name: 'buddies'; back: View }
 
 function App() {
@@ -67,7 +70,14 @@ function SignedIn() {
   // Wrapped gifts pop up as soon as the app opens, unless put off with "Later".
   const gifts = useQuery(api.gifts.inbox)
   const [giftsLater, setGiftsLater] = useState(false)
-  const giftReveal = <GiftReveal gifts={gifts ?? []} hidden={giftsLater} onLater={() => setGiftsLater(true)} />
+  // Unseen hugs show full screen (above gifts) the next time the app opens.
+  const hugs = useQuery(api.hugs.unseen)
+  const giftReveal = (
+    <>
+      <GiftReveal gifts={gifts ?? []} hidden={giftsLater} onLater={() => setGiftsLater(true)} />
+      <HugReveal hugs={hugs ?? []} />
+    </>
+  )
 
   const go = (next: View) => {
     setView(next)
@@ -131,6 +141,9 @@ function SignedIn() {
       break
     case 'gifts':
       screen = <Gifts onBack={() => go({ name: 'toolkit', path: 'self' })} onUnwrap={() => setGiftsLater(false)} />
+      break
+    case 'send-hug':
+      screen = <SendHug onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
       break
     case 'send-gift':
       screen = <SendGift onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />

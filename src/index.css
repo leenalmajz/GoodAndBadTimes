@@ -4038,3 +4038,343 @@ button.gift-stage .giftbox:not(.opening) {
   gap: 16px;
   margin-top: 6px;
 }
+
+/* Virtual hugs */
+.hug-overlay {
+  z-index: 85; /* above the gift reveal: hugs first, then gifts */
+}
+.hug-title {
+  margin-bottom: 4px;
+}
+.hug-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+.hug-body.left,
+.hug-side-arm.left {
+  fill: #8b5cf6;
+}
+.hug-body.right,
+.hug-side-arm.right {
+  fill: #26b5a0;
+}
+.hug-face.left,
+.hug-hand.left {
+  fill: #ffdcc8;
+}
+.hug-face.right,
+.hug-hand.right {
+  fill: #6e4129;
+}
+.hug-hair.left {
+  fill: #181214;
+}
+.hug-hair.right {
+  fill: #120c0a;
+}
+/* A thin dark-plum outline for definition where shapes meet (hair stays unoutlined). */
+.hug-body,
+.hug-face,
+.hug-hand,
+.hug-side-arm {
+  stroke: #1b1430;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.hug-eye {
+  fill: none;
+  stroke: #2a1f45;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.hug-head.right .hug-eye {
+  stroke: #120c0a;
+}
+.hug-pupil {
+  fill: #2a1f45;
+}
+.hug-head.right .hug-pupil {
+  fill: #120c0a;
+}
+.hug-glint {
+  fill: #fff;
+}
+.hug-smile {
+  stroke-width: 2.2;
+}
+/* Eyes open while they walk in, then close in a slow blink as they lean into the hug. */
+.hug-eyes-open {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hug-eyes-shut 0.28s 1.35s ease-in both;
+}
+.hug-eyes-closed {
+  animation: hug-eyes-rest 0.2s 1.55s ease-out both;
+}
+@keyframes hug-eyes-shut {
+  to {
+    transform: scaleY(0.1);
+    opacity: 0;
+  }
+}
+@keyframes hug-eyes-rest {
+  from {
+    opacity: 0;
+  }
+}
+.hug-blush {
+  fill: #ff8fb1;
+  opacity: 0.5;
+}
+.hug-head.right .hug-blush {
+  fill: #d4587e;
+  opacity: 0.45;
+}
+.hug-shadow {
+  fill: rgb(42 31 69 / 18%);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hug-shadow 1.1s ease-out both;
+}
+.hug-overlay .hug-shadow {
+  fill: rgb(0 0 0 / 25%);
+}
+
+/* 0–1.1s walk in · 0.9–1.6s arms reach around · 1.3s heads lean in · 1.7s+ sway and hearts */
+.hug-left {
+  animation: hug-walk-left 1.1s ease-out both;
+}
+.hug-right {
+  animation: hug-walk-right 1.1s ease-out both;
+}
+.hug-side-arm {
+  animation: hug-fade-out 0.3s 0.95s ease-in both;
+}
+.hug-wrap,
+.hug-wrap-outline {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  animation: hug-reach 0.7s 0.95s ease-in-out both;
+}
+/* A slightly wider dark path under each arm draws on with it, outlining the arm. */
+.hug-wrap-outline {
+  stroke: #1b1430;
+  stroke-width: 17.2;
+}
+.hug-wrap-outline.right {
+  animation-delay: 1s;
+}
+/* Arms a shade darker than the bodies, so they read as arms over either top. */
+.hug-wrap.left {
+  stroke: #7a48ec;
+}
+.hug-wrap.right {
+  stroke: #1d9d8a;
+  animation-delay: 1s;
+}
+.hug-hand {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hug-hand 0.3s 1.55s ease-out both;
+}
+.hug-head {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.hug-head.left {
+  animation: hug-tilt-left 0.5s 1.3s ease-out both;
+}
+.hug-head.right {
+  animation: hug-tilt-right 0.5s 1.3s ease-out both;
+}
+.hug-sway {
+  transform-origin: 120px 186px;
+  animation: hug-sway 2.6s 1.8s ease-in-out infinite;
+}
+.hug-hearts path {
+  fill: #ff7aa8;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hug-heart 2.6s ease-out infinite;
+}
+.hug-hearts path:nth-child(1) {
+  animation-delay: 1.7s;
+}
+.hug-hearts path:nth-child(2) {
+  animation-delay: 2.1s;
+  fill: #c4a8ff;
+}
+.hug-hearts path:nth-child(3) {
+  animation-delay: 2.5s;
+  fill: #c4a8ff;
+}
+@keyframes hug-walk-left {
+  0% {
+    transform: translate(-40px, 0);
+  }
+  25% {
+    transform: translate(-30px, -5px);
+  }
+  50% {
+    transform: translate(-20px, 0);
+  }
+  75% {
+    transform: translate(-10px, -5px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes hug-walk-right {
+  0% {
+    transform: translate(40px, 0);
+  }
+  25% {
+    transform: translate(30px, -5px);
+  }
+  50% {
+    transform: translate(20px, 0);
+  }
+  75% {
+    transform: translate(10px, -5px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes hug-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes hug-reach {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes hug-hand {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes hug-tilt-left {
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes hug-tilt-right {
+  to {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes hug-sway {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(-2.5deg) scale(1.02);
+  }
+  50% {
+    transform: rotate(0deg) scale(1.03, 0.985);
+  }
+  75% {
+    transform: rotate(2.5deg) scale(1.02);
+  }
+}
+@keyframes hug-shadow {
+  from {
+    transform: scaleX(1.4);
+    opacity: 0.5;
+  }
+}
+@keyframes hug-heart {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hug-scene *,
+  .hug-sway {
+    animation-duration: 0.01s !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+  }
+  .hug-hearts path {
+    opacity: 1;
+  }
+}
+.hug-note {
+  max-width: 320px;
+  margin: 4px 0 0;
+  font-family: var(--hand);
+  font-size: 1.35rem;
+  text-align: center;
+  color: #fff;
+  animation: game-won-in 0.6s 1.6s ease-out both;
+}
+.hug-overlay .gift-overlay-actions {
+  animation: game-won-in 0.5s 1.9s ease-out both;
+}
+.hug-sent-back {
+  margin: 0;
+  font-weight: 600;
+  color: #fff;
+}
+.hug-preview {
+  display: grid;
+  place-items: center;
+  padding: 8px 0 0;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--purple-soft), transparent);
+}
+.hug-sent {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.hug-sent h1 {
+  margin: 0;
+}
+.hug-sent .secondary {
+  width: 100%;
+}
+.hug-empty-emoji {
+  margin: 0;
+  font-size: 3rem;
+}
+.hug-history ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hug-history li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.95rem;
+}

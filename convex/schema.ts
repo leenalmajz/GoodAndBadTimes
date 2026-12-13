@@ -64,7 +64,15 @@ export default defineSchema({
     drawingId: v.optional(v.id('_storage')),
     // Stickers placed on either side: x/y in % of the card, r = tilt in degrees.
     stickers: v.optional(
-      v.array(v.object({ id: v.string(), x: v.number(), y: v.number(), r: v.number(), side: v.union(v.literal('front'), v.literal('back')) })),
+      v.array(
+        v.object({
+          id: v.string(),
+          x: v.number(),
+          y: v.number(),
+          r: v.number(),
+          side: v.union(v.literal('front'), v.literal('back')),
+        }),
+      ),
     ),
     openedAt: v.optional(v.number()),
   })
@@ -92,9 +100,7 @@ export default defineSchema({
     drawingId: v.optional(v.id('_storage')),
     photoId: v.optional(v.id('_storage')),
     // Older pages store bare sticker ids (shown in a row); newer ones store where each sticker was placed.
-    stickers: v.optional(
-      v.array(v.union(v.string(), v.object({ id: v.string(), x: v.number(), y: v.number(), r: v.number() }))),
-    ),
+    stickers: v.optional(v.array(v.union(v.string(), v.object({ id: v.string(), x: v.number(), y: v.number(), r: v.number() })))),
   }).index('by_user', ['userId']),
 
   // A voucher (PDF or picture) a buddy bought and wrapped. Shown as a gift box until opened.
@@ -110,6 +116,16 @@ export default defineSchema({
     usedAt: v.optional(v.number()),
   })
     .index('by_to', ['toId'])
+    .index('by_from', ['fromId']),
+
+  // Virtual hugs. Shown full screen to the receiver the next time they open the app, then marked seen.
+  hugs: defineTable({
+    fromId: v.id('users'),
+    toId: v.id('users'),
+    note: v.optional(v.string()),
+    seenAt: v.optional(v.number()),
+  })
+    .index('by_to_and_seen', ['toId', 'seenAt'])
     .index('by_from', ['fromId']),
 
   // "Did that help?" answers after a grounding task; used to suggest what helps first.

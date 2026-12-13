@@ -15,6 +15,7 @@ export type Tool =
   | 'mini-games'
   | 'gifts'
   | 'send-gift'
+  | 'send-hug'
 
 type Tile = { tool?: Tool; emoji: string; title: string; sub: string; badge?: number; locked?: boolean }
 
@@ -80,6 +81,7 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
     intro = 'A little care goes a long way on a hard day.'
     tiles = [
       { tool: 'share-video', emoji: '😂', title: 'Send a funny video', sub: 'Share a YouTube video that makes people laugh' },
+      { tool: 'send-hug', emoji: '🫂', title: 'Virtual hug', sub: 'A hug they’ll feel the next time they open the app' },
       { tool: 'write-postcard', emoji: '💌', title: 'Virtual postcard', sub: 'Draw or write something for your buddy' },
       { tool: 'send-gift', emoji: '🎁', title: 'Send a gift', sub: 'A coffee, cake or treat voucher, wrapped up' },
       { emoji: '🎨', title: 'Draw something', sub: 'Coming soon' },
