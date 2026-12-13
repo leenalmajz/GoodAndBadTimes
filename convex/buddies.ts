@@ -1,15 +1,20 @@
 import { v } from 'convex/values'
 import { components } from './_generated/api'
 import { mutation, query } from './_generated/server'
-import { MAX_BUDDIES, requireUser, usernameOf } from './lib'
+import { MAX_BUDDIES, linksOf, requireUser, usernameOf } from './lib'
 
-const linkView = v.object({
+const buddyView = v.object({
   linkId: v.id('buddyLinks'),
   username: v.string(),
-  status: v.union(v.literal('pending'), v.literal('accepted')),
+  /** accepted, a request I sent, or a request waiting for my answer */
+  state: v.union(v.literal('accepted'), v.literal('sent'), v.literal('incoming')),
+  /** I've given them my emergency rights */
+  iGrant: v.boolean(),
+  /** They've given me their emergency rights */
+  theyGrant: v.boolean(),
 })
 
-/** Ask another user (by username) to be your support buddy. */
+/** Ask another user (by username) to be buddies. Nobody gets emergency rights until it's given. */
 export const request = mutation({
   args: { username: v.string() },
   returns: v.union(
@@ -28,20 +33,30 @@ export const request = mutation({
     if (buddyId === null) return { ok: false as const, reason: 'NOT_FOUND' as const }
     if (buddyId === me) return { ok: false as const, reason: 'SELF' as const }
 
-    const existing = await ctx.db
-      .query('buddyLinks')
-      .withIndex('by_owner_and_buddy', (q) => q.eq('ownerId', me).eq('buddyId', buddyId))
-      .unique()
-    if (existing) return { ok: false as const, reason: 'ALREADY' as const }
+    const links = await linksOf(ctx, me)
+    if (links.some((l) => l.ownerId === buddyId || l.buddyId === buddyId)) {
+      return { ok: false as const, reason: 'ALREADY' as const }
+    }
+    if (links.length >= MAX_BUDDIES) return { ok: false as const, reason: 'LIMIT' as const }
 
-    const mine = await ctx.db
-      .query('buddyLinks')
-      .withIndex('by_owner', (q) => q.eq('ownerId', me))
-      .take(MAX_BUDDIES)
-    if (mine.length >= MAX_BUDDIES) return { ok: false as const, reason: 'LIMIT' as const }
-
-    await ctx.db.insert('buddyLinks', { ownerId: me, buddyId, status: 'pending' })
+    await ctx.db.insert('buddyLinks', { ownerId: me, buddyId, status: 'pending', ownerGrants: false, buddyGrants: false })
     return { ok: true as const }
+  },
+})
+
+/** Give or take back a buddy's emergency rights: your corn SOS, your recent check-ins, a heads-up after hard days. */
+export const setEmergency = mutation({
+  args: { linkId: v.id('buddyLinks'), grant: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const me = await requireUser(ctx)
+    const link = await ctx.db.get('buddyLinks', args.linkId)
+    if (!link || link.status !== 'accepted' || (link.ownerId !== me && link.buddyId !== me)) {
+      throw new Error('Buddy not found')
+    }
+    if (link.ownerId === me) await ctx.db.patch('buddyLinks', link._id, { ownerGrants: args.grant })
+    else await ctx.db.patch('buddyLinks', link._id, { buddyGrants: args.grant })
+    return null
   },
 })
 
@@ -72,31 +87,28 @@ export const remove = mutation({
   },
 })
 
-/** Your buddies (who your alerts go to) and the people you support. */
+/** Everyone you're buddies with, one list, and who has whose emergency rights. */
 export const overview = query({
   args: {},
-  returns: v.union(
-    v.null(),
-    v.object({ myBuddies: v.array(linkView), supporting: v.array(linkView) }),
-  ),
+  returns: v.union(v.null(), v.object({ buddies: v.array(buddyView) })),
   handler: async (ctx) => {
     const me = await requireUser(ctx).catch(() => null)
     if (me === null) return null
-    const asOwner = await ctx.db
-      .query('buddyLinks')
-      .withIndex('by_owner', (q) => q.eq('ownerId', me))
-      .take(MAX_BUDDIES)
-    const asBuddy = await ctx.db
-      .query('buddyLinks')
-      .withIndex('by_buddy', (q) => q.eq('buddyId', me))
-      .take(50)
-    return {
-      myBuddies: await Promise.all(
-        asOwner.map(async (l) => ({ linkId: l._id, username: await usernameOf(ctx, l.buddyId), status: l.status })),
-      ),
-      supporting: await Promise.all(
-        asBuddy.map(async (l) => ({ linkId: l._id, username: await usernameOf(ctx, l.ownerId), status: l.status })),
-      ),
-    }
+    const links = await linksOf(ctx, me)
+    const buddies = await Promise.all(
+      links.map(async (l) => {
+        const iOwn = l.ownerId === me
+        const accepted = l.status === 'accepted'
+        return {
+          linkId: l._id,
+          username: await usernameOf(ctx, iOwn ? l.buddyId : l.ownerId),
+          state: accepted ? ('accepted' as const) : iOwn ? ('sent' as const) : ('incoming' as const),
+          iGrant: accepted && (iOwn ? l.ownerGrants !== false : l.buddyGrants === true),
+          theyGrant: accepted && (iOwn ? l.buddyGrants === true : l.ownerGrants !== false),
+        }
+      }),
+    )
+    buddies.sort((a, b) => a.username.localeCompare(b.username))
+    return { buddies }
   },
 })

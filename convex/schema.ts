@@ -12,15 +12,25 @@ export default defineSchema({
     note: v.optional(v.string()),
   }).index('by_user', ['userId']),
 
-  // ownerId asked buddyId to support them. Alerts from ownerId go to buddyId.
+  // One buddy connection per pair: ownerId sent the request, buddyId accepted it.
+  // Each side separately decides whether the other has emergency rights (gets their SOS and
+  // hard-days alerts). ownerGrants missing = true: older links were "alerts from owner go to buddy".
   buddyLinks: defineTable({
     ownerId: v.id('users'),
     buddyId: v.id('users'),
     status: v.union(v.literal('pending'), v.literal('accepted')),
+    ownerGrants: v.optional(v.boolean()), // buddyId has ownerId's emergency rights
+    buddyGrants: v.optional(v.boolean()), // ownerId has buddyId's emergency rights
   })
     .index('by_owner', ['ownerId'])
     .index('by_buddy', ['buddyId'])
     .index('by_owner_and_buddy', ['ownerId', 'buddyId']),
+
+  // When a hard-days alert last went to someone's emergency buddies, so it isn't repeated daily.
+  badDayAlerts: defineTable({
+    userId: v.id('users'),
+    sentAt: v.number(),
+  }).index('by_user', ['userId']),
 
   // A held-down corn. While active, accepted buddies can see the owner's recent logs.
   sosAlerts: defineTable({
