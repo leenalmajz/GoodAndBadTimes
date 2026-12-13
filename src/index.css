@@ -1951,3 +1951,128 @@ textarea {
     transition-duration: 0.01s !important;
   }
 }
+
+/* Journal photos & stickers */
+.page-photo {
+  position: relative;
+  width: 82%;
+  margin: 14px auto 6px;
+  padding: 8px 8px 22px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+  transform: rotate(1.5deg);
+}
+.page-photo img {
+  display: block;
+  width: 100%;
+  max-height: 46dvh;
+  object-fit: cover;
+}
+.page-photo::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 70px;
+  height: 22px;
+  translate: -50% 0;
+  rotate: -3deg;
+  background: rgb(206 186 255 / 70%);
+}
+.page-photo.editing {
+  flex-shrink: 0;
+  width: 60%;
+}
+.page-photo.editing img {
+  max-height: 22dvh;
+}
+.page-stickers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.page-stickers.editing {
+  flex-shrink: 0;
+  gap: 6px;
+  margin-top: 6px;
+}
+.page-stickers > span {
+  display: inline-flex;
+}
+.sticker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)
+    drop-shadow(0 2px 3px rgb(0 0 0 / 22%));
+}
+.sticker svg {
+  display: block;
+}
+.sticker-placed {
+  padding: 0;
+  border: none;
+  background: none;
+}
+.attach-buttons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+.attach {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.attach[aria-expanded='true'] {
+  border-color: var(--purple);
+  background: var(--purple-soft);
+}
+.attach-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.attach-row .secondary {
+  flex: 1;
+}
+.sticker-sheet {
+  padding: 14px;
+}
+.sticker-sheet p {
+  margin: 0 0 10px;
+}
+.sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 8px;
+}
+.sticker-choice {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--bg);
+}
+.sticker-choice[aria-pressed='true'] {
+  border-color: var(--purple);
+  background: var(--purple-soft);
+}
+.sticker-choice:disabled {
+  opacity: 0.4;
+}
