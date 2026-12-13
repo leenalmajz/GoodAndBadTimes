@@ -4286,7 +4286,7 @@ button.gift-stage .giftbox:not(.opening) {
 /* She rests her head on his chest; he bows his head toward her. */
 @keyframes hug-tilt-left {
   to {
-    transform: rotate(6deg);
+    transform: translateX(5px) rotate(6deg);
   }
 }
 @keyframes hug-tilt-right {
