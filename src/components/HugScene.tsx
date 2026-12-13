@@ -63,9 +63,9 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
         </g>
         {/* Purple (shorter): soft black curls. */}
         <g className="hug-person hug-left">
-          <rect className="hug-side-arm left" x="56" y="120" width="13" height="44" rx="6.5" transform="rotate(8 63 126)" />
-          <rect className="hug-side-arm left" x="131" y="120" width="13" height="44" rx="6.5" transform="rotate(-8 137 126)" />
-          <path className="hug-body left" d="M70 122 Q100 106 130 122 L135 182 Q100 190 65 182 Z" />
+          <rect className="hug-side-arm left" x="65" y="123" width="11" height="50" rx="5.5" transform="rotate(10 70.5 128)" />
+          <rect className="hug-side-arm left" x="124" y="123" width="11" height="50" rx="5.5" transform="rotate(-10 129.5 128)" />
+          <path className="hug-body left" d="M76 124 Q100 108 124 124 L134 182 Q100 190 66 182 Z" />
         </g>
         {/* His arm wraps around her back, passing behind her head. */}
         <g className="hug-person hug-right">
@@ -76,40 +76,40 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
         <g className="hug-person hug-left">
           <g className="hug-head left">
             <g className="hug-hair left">
-              <ellipse cx="104" cy="98" rx="28" ry="28" />
-              <circle cx="104" cy="72" r="8" />
-              <circle cx="88" cy="80" r="9" />
-              <circle cx="98" cy="75" r="9.5" />
-              <circle cx="110" cy="75" r="9.5" />
-              <circle cx="120" cy="80" r="9" />
-              <circle cx="79" cy="90" r="8.5" />
-              <circle cx="77" cy="104" r="8.5" />
-              <circle cx="79" cy="118" r="8" />
-              <circle cx="129" cy="90" r="8.5" />
-              <circle cx="131" cy="104" r="8.5" />
-              <circle cx="129" cy="118" r="8" />
+              <ellipse cx="104" cy="96" rx="28" ry="28" />
+              <circle cx="104" cy="70" r="8" />
+              <circle cx="88" cy="78" r="9" />
+              <circle cx="98" cy="73" r="9.5" />
+              <circle cx="110" cy="73" r="9.5" />
+              <circle cx="120" cy="78" r="9" />
+              <circle cx="79" cy="88" r="8.5" />
+              <circle cx="77" cy="102" r="8.5" />
+              <circle cx="79" cy="116" r="8" />
+              <circle cx="129" cy="88" r="8.5" />
+              <circle cx="131" cy="102" r="8.5" />
+              <circle cx="129" cy="116" r="8" />
             </g>
-            <circle className="hug-face left" cx="104" cy="100" r="24" />
+            <circle className="hug-face left" cx="104" cy="98" r="24" />
             <g className="hug-hair left">
-              <path d="M80 95 Q79 72 104 72 Q129 72 128 95 Q117 83 104 84 Q91 83 80 95 Z" />
-              <circle cx="92" cy="83" r="7" />
-              <circle cx="104" cy="80" r="7.5" />
-              <circle cx="116" cy="83" r="7" />
+              <path d="M80 93 Q79 70 104 70 Q129 70 128 93 Q117 81 104 82 Q91 81 80 93 Z" />
+              <circle cx="92" cy="81" r="7" />
+              <circle cx="104" cy="78" r="7.5" />
+              <circle cx="116" cy="81" r="7" />
             </g>
             {/* Eyes open while walking in, then close into the hug. */}
             <g className="hug-eyes-open">
-              <ellipse className="hug-pupil" cx="97" cy="101" rx="3" ry="3.6" />
-              <ellipse className="hug-pupil" cx="111" cy="101" rx="3" ry="3.6" />
-              <circle className="hug-glint" cx="98" cy="99.6" r="1.1" />
-              <circle className="hug-glint" cx="112" cy="99.6" r="1.1" />
+              <ellipse className="hug-pupil" cx="97" cy="99" rx="3" ry="3.6" />
+              <ellipse className="hug-pupil" cx="111" cy="99" rx="3" ry="3.6" />
+              <circle className="hug-glint" cx="98" cy="97.6" r="1.1" />
+              <circle className="hug-glint" cx="112" cy="97.6" r="1.1" />
             </g>
             <g className="hug-eyes-closed">
-              <path className="hug-eye" d="M93 100 q4 4 8 0" />
-              <path className="hug-eye" d="M107 100 q4 4 8 0" />
+              <path className="hug-eye" d="M93 98 q4 4 8 0" />
+              <path className="hug-eye" d="M107 98 q4 4 8 0" />
             </g>
-            <path className="hug-eye hug-smile" d="M99.5 109 q4.5 4.5 9 0" />
-            <circle className="hug-blush" cx="91" cy="109" r="4" />
-            <circle className="hug-blush" cx="117" cy="109" r="4" />
+            <path className="hug-eye hug-smile" d="M99.5 107 q4.5 4.5 9 0" />
+            <circle className="hug-blush" cx="91" cy="107" r="4" />
+            <circle className="hug-blush" cx="117" cy="107" r="4" />
           </g>
           {/* Her arm wraps around his waist. */}
           <path className="hug-wrap-outline left" pathLength="100" d="M122 152 Q150 162 175 147" />
