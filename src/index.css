@@ -4169,6 +4169,14 @@ button.gift-stage .giftbox:not(.opening) {
 .hug-wrap-outline.right {
   animation-delay: 1s;
 }
+/* His second arm reaches a moment after the first. */
+.hug-wrap.right.second,
+.hug-wrap-outline.right.second {
+  animation-delay: 1.12s;
+}
+.hug-hand.second {
+  animation-delay: 1.7s;
+}
 /* Arms a shade darker than the bodies, so they read as arms over either top. */
 .hug-wrap.left {
   stroke: #7a48ec;
@@ -4254,11 +4262,17 @@ button.gift-stage .giftbox:not(.opening) {
   }
 }
 @keyframes hug-reach {
+  /* Hidden until it starts reaching: a round cap on a zero-length dash would still draw a dot. */
   from {
     stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
   }
   to {
     stroke-dashoffset: 0;
+    opacity: 1;
   }
 }
 @keyframes hug-hand {
@@ -4269,14 +4283,15 @@ button.gift-stage .giftbox:not(.opening) {
     transform: scale(1);
   }
 }
+/* She rests her head on his chest; he bows his head toward her. */
 @keyframes hug-tilt-left {
   to {
-    transform: rotate(5deg);
+    transform: translateX(5px) rotate(6deg);
   }
 }
 @keyframes hug-tilt-right {
   to {
-    transform: rotate(-5deg);
+    transform: rotate(-9deg);
   }
 }
 @keyframes hug-sway {
