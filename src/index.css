@@ -1826,3 +1826,128 @@ textarea {
   background: linear-gradient(90deg, #1d1236, #2c1b55 50%, #1d1236);
   box-shadow: 0 0 4px rgb(0 0 0 / 40%);
 }
+
+/* Breathing */
+.pattern-list {
+  display: grid;
+  gap: 10px;
+}
+.pattern-option {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 1.02rem;
+}
+.pattern-option[aria-checked='true'] {
+  border-color: var(--purple);
+  background: var(--purple-soft);
+  box-shadow: 0 0 0 3px rgb(124 77 255 / 15%);
+}
+.pattern-when {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.pattern-steps {
+  color: var(--purple-dark);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 0.95rem;
+}
+.toggle-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--purple);
+}
+.breath-screen {
+  position: fixed;
+  top: var(--header-h);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px 24px calc(24px + env(safe-area-inset-bottom));
+  color: #fff;
+  background: radial-gradient(circle at 50% 40%, #4a3585 0%, #2a1f45 70%);
+  transition: background 1.5s ease;
+}
+.breath-screen.kind-hold {
+  background: radial-gradient(circle at 50% 40%, #3f3a7a 0%, #241d40 70%);
+}
+.breath-stage {
+  position: relative;
+  width: min(78vw, 46dvh, 340px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+}
+.breath-circle {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #c9b3ff 0%, #9b74ff 55%, #7c4dff 100%);
+  box-shadow:
+    0 0 60px rgb(155 116 255 / 60%),
+    0 0 120px rgb(124 77 255 / 35%);
+  transition-property: transform;
+  transition-timing-function: ease-in-out;
+  will-change: transform;
+}
+.breath-center {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 92%);
+}
+.breath-label {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+  text-align: center;
+}
+.breath-count {
+  margin: 0;
+  font-size: 2.6rem;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+.breath-meta {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+.breath-stop {
+  margin-top: 22px;
+  padding: 12px 28px;
+  border: 1.5px solid rgb(255 255 255 / 50%);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .breath-circle {
+    transition-duration: 0.01s !important;
+  }
+}

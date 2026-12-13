@@ -1,6 +1,7 @@
 import { Authenticated, AuthLoading, Unauthenticated, useQuery } from 'convex/react'
 import { useState } from 'react'
 import { api } from '../convex/_generated/api'
+import { Breathing } from './components/Breathing'
 import { BuddyAlerts } from './components/BuddyAlerts'
 import { Buddies } from './components/Buddies'
 import { CheckIn, type Saved } from './components/CheckIn'
@@ -27,6 +28,7 @@ type View =
   | { name: 'open-videos' }
   | { name: 'video-message' }
   | { name: 'journal' }
+  | { name: 'breathing' }
   | { name: 'buddies'; back: View }
 
 function App() {
@@ -100,6 +102,9 @@ function SignedIn() {
       break
     case 'journal':
       screen = <Journal onBack={() => go({ name: 'toolkit', path: 'self' })} />
+      break
+    case 'breathing':
+      screen = <Breathing onBack={() => go({ name: 'toolkit', path: 'self' })} />
       break
     case 'buddies':
       screen = <Buddies onBack={() => go(view.back)} />
