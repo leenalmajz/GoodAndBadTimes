@@ -88,6 +88,14 @@ export default defineSchema({
     stickers: v.optional(v.array(v.string())),
   }).index('by_user', ['userId']),
 
+  // "Did that help?" answers after a grounding task; used to suggest what helps first.
+  groundingRatings: defineTable({
+    userId: v.id('users'),
+    situation: v.union(v.literal('split'), v.literal('numb'), v.literal('overwhelmed')),
+    taskId: v.string(),
+    rating: v.union(v.literal('yes'), v.literal('bit'), v.literal('no')),
+  }).index('by_user_and_situation', ['userId', 'situation']),
+
   pushSubscriptions: defineTable({
     userId: v.id('users'),
     endpoint: v.string(),

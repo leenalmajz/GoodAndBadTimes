@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '../convex/_generated/api'
 import { Breathing } from './components/Breathing'
 import { BuddyAlerts } from './components/BuddyAlerts'
+import { Grounding } from './components/Grounding'
 import { Buddies } from './components/Buddies'
 import { CheckIn, type Saved } from './components/CheckIn'
 import { CornButton } from './components/CornButton'
@@ -29,6 +30,7 @@ type View =
   | { name: 'video-message' }
   | { name: 'journal' }
   | { name: 'breathing' }
+  | { name: 'grounding' }
   | { name: 'buddies'; back: View }
 
 function App() {
@@ -105,6 +107,9 @@ function SignedIn() {
       break
     case 'breathing':
       screen = <Breathing onBack={() => go({ name: 'toolkit', path: 'self' })} />
+      break
+    case 'grounding':
+      screen = <Grounding onBack={() => go({ name: 'toolkit', path: 'self' })} onBreathe={() => go({ name: 'breathing' })} />
       break
     case 'buddies':
       screen = <Buddies onBack={() => go(view.back)} />
