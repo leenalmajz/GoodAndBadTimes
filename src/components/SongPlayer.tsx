@@ -5,30 +5,29 @@ export type SongInfo = { spotifyType: SpotifyType; spotifyId: string; title?: st
 
 const spotifyUrl = (s: SongInfo) => `https://open.spotify.com/${s.spotifyType}/${s.spotifyId}`
 
-/** A record that spins with the cover art as its label, and Spotify's own player under it. */
-export function SongPlayer({ song, showEmbed = true }: { song: SongInfo; showEmbed?: boolean }) {
+/** Spotify's own player for the song, or just its cover and title when `compact`. */
+export function SongPlayer({ song, compact = false }: { song: SongInfo; compact?: boolean }) {
   const [loaded, setLoaded] = useState(false)
+  if (compact) {
+    return (
+      <div className="song-compact">
+        {song.imageUrl ? <img src={song.imageUrl} alt="" /> : <span aria-hidden="true">🎵</span>}
+        <strong>{song.title ?? 'Spotify song'}</strong>
+      </div>
+    )
+  }
   const tall = song.spotifyType === 'album' || song.spotifyType === 'playlist'
   return (
     <div className="song-player">
-      <div className="vinyl-deck" aria-hidden="true">
-        <div className="vinyl">
-          <div className="vinyl-label">{song.imageUrl ? <img src={song.imageUrl} alt="" /> : <span>🎵</span>}</div>
-        </div>
-        <div className="tonearm" />
-      </div>
-      {song.title && <p className="song-title">{song.title}</p>}
-      {showEmbed && (
-        <iframe
-          className={`spotify-embed${loaded ? ' loaded' : ''}`}
-          title={song.title ? `Play ${song.title} on Spotify` : 'Spotify player'}
-          src={`https://open.spotify.com/embed/${song.spotifyType}/${song.spotifyId}?utm_source=generator&theme=0`}
-          height={tall ? 352 : 152}
-          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-          loading="lazy"
-          onLoad={() => setLoaded(true)}
-        />
-      )}
+      <iframe
+        className={`spotify-embed${loaded ? ' loaded' : ''}`}
+        title={song.title ? `Play ${song.title} on Spotify` : 'Spotify player'}
+        src={`https://open.spotify.com/embed/${song.spotifyType}/${song.spotifyId}?utm_source=generator&theme=0`}
+        height={tall ? 352 : 152}
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+        loading="lazy"
+        onLoad={() => setLoaded(true)}
+      />
       <a className="small spotify-open" href={spotifyUrl(song)} target="_blank" rel="noreferrer">
         Open in Spotify ↗
       </a>

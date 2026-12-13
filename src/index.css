@@ -4501,103 +4501,131 @@ button.gift-stage .giftbox:not(.opening) {
   width: 100%;
   height: auto;
   margin: 0 auto;
-  overflow: visible;
+  overflow: hidden;
 }
-/* Reuse the hug characters, standing still: no walking in or reaching. */
-.music-scene .hug-side-arm,
-.music-scene .hug-wrap,
-.music-scene .hug-wrap-outline,
-.music-scene .hug-hand,
-.music-scene .hug-shadow {
+/* The characters share the hug's classes; the hug's head tilt doesn't apply here. */
+.music-scene .hug-head {
   animation: none;
-  stroke-dasharray: none;
+  transform-box: view-box;
+  transform-origin: 0 0;
 }
-.music-scene .hug-wrap,
-.music-scene .hug-wrap-outline {
-  stroke-width: 12;
-}
-.music-scene .hug-wrap-outline {
-  stroke-width: 15.2;
-}
-.music-bud {
+.music-bud circle {
   fill: #fff;
   stroke: #1b1430;
-  stroke-width: 1.4;
+  stroke-width: 1.2;
+}
+.music-bud .music-bud-inner {
+  fill: #e5e1ee;
+  stroke-width: 0.9;
 }
 .music-cable path {
   fill: none;
   stroke: #fff;
-  stroke-width: 2;
+  stroke-width: 2.2;
   stroke-linecap: round;
 }
-.music-cable-heart {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-.music-scene.playing .music-cable-heart {
-  fill: #ff8fb1;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: music-heart 0.9s ease-in-out infinite;
-}
-.music-phone {
-  fill: #2a1f45;
+.music-splitter {
+  fill: #fff;
   stroke: #1b1430;
-  stroke-width: 1.4;
-}
-.music-head {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-}
-/* Heads bob to the beat, a half-beat apart. */
-.music-scene.playing .music-head.left {
-  animation: music-bob-left 0.9s ease-in-out infinite;
-}
-.music-scene.playing .music-head.right {
-  animation: music-bob-right 0.9s 0.45s ease-in-out infinite;
+  stroke-width: 0.8;
 }
 .music-notes text {
   font-size: 18px;
   fill: #c4b5fd;
   opacity: 0;
 }
-.music-scene.playing .music-notes text {
-  animation: music-note 3.6s ease-out infinite;
-}
-.music-notes text:nth-child(2) {
-  animation-delay: 0.7s;
+.music-notes text:nth-child(2),
+.music-notes text:nth-child(5) {
   fill: #5eead4;
-}
-.music-notes text:nth-child(3) {
-  animation-delay: 1.5s;
 }
 .music-notes text:nth-child(4) {
-  animation-delay: 2.1s;
   fill: #ff8fb1;
 }
-.music-notes text:nth-child(5) {
+
+/* 0–0.7s they lean in · 0.7s earbuds pop in · 0.95–2.1s the cable draws · 1.9s eyes close · 2.1s+ bob and notes */
+.music-scene.playing .music-in {
+  animation: music-lean-in 0.7s ease-out both;
+}
+.music-scene.playing .music-in.right {
+  animation-delay: 0.12s;
+}
+.music-scene.playing .music-bud {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: music-pop 0.35s 0.7s cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+.music-scene.playing .hug-head.left .music-bud {
+  animation-delay: 0.85s;
+}
+.music-scene.playing .music-cable path {
+  stroke-dasharray: 100;
+  animation: music-cable 0.6s 0.95s ease-in-out both;
+}
+.music-scene.playing .music-cable path:nth-child(2) {
+  animation-delay: 1.05s;
+}
+.music-scene.playing .music-cable .tail {
+  animation-delay: 1.5s;
+}
+.music-scene.playing .music-splitter {
+  animation: music-fade-in 0.2s 1.5s both;
+}
+.music-scene.playing .hug-eyes-open {
+  animation-delay: 1.9s;
+}
+.music-scene.playing .hug-eyes-closed {
+  animation-delay: 2.1s;
+}
+.music-scene:not(.playing) .hug-eyes-open {
+  animation: none;
+}
+.music-scene:not(.playing) .hug-eyes-closed {
+  animation: none;
+  opacity: 0;
+}
+.music-scene.playing .music-notes text {
+  animation: music-note 3.6s 2.1s ease-out infinite;
+}
+.music-scene.playing .music-notes text:nth-child(2) {
   animation-delay: 2.8s;
-  fill: #5eead4;
 }
-@keyframes music-bob-left {
-  50% {
-    transform: rotate(3deg) translateY(1.5px);
+.music-scene.playing .music-notes text:nth-child(3) {
+  animation-delay: 3.5s;
+}
+.music-scene.playing .music-notes text:nth-child(4) {
+  animation-delay: 4.1s;
+}
+.music-scene.playing .music-notes text:nth-child(5) {
+  animation-delay: 4.7s;
+}
+@keyframes music-lean-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
   }
 }
-@keyframes music-bob-right {
-  50% {
-    transform: rotate(-3deg) translateY(1.5px);
+@keyframes music-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
   }
 }
-@keyframes music-heart {
-  0%,
+/* Starts invisible: a round cap on a zero-length dash would still draw a dot. */
+@keyframes music-cable {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
   100% {
-    transform: scale(1);
+    stroke-dashoffset: 0;
   }
-  50% {
-    transform: scale(1.18);
+}
+@keyframes music-fade-in {
+  from {
+    opacity: 0;
   }
 }
 @keyframes music-note {
@@ -4614,8 +4642,10 @@ button.gift-stage .giftbox:not(.opening) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .music-scene.playing .music-head,
-  .music-scene.playing .music-cable-heart {
+  .music-scene.playing .music-in,
+  .music-scene.playing .music-bud,
+  .music-scene.playing .music-cable path,
+  .music-scene.playing .music-splitter {
     animation: none;
   }
   .music-scene.playing .music-notes text {
@@ -4624,13 +4654,21 @@ button.gift-stage .giftbox:not(.opening) {
   }
 }
 
-/* The record player: cover art spins as the label */
+/* The reveal: the scene plays first, then the song and Thank you come in. */
 .song-overlay {
   z-index: 84; /* hugs first, then songs, then gifts */
-  justify-content: flex-start;
 }
 .song-overlay-title {
   margin-bottom: 0;
+}
+.song-after {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 380px;
+  animation: game-won-in 0.6s 2.4s ease-out both;
 }
 .song-player {
   display: flex;
@@ -4638,94 +4676,6 @@ button.gift-stage .giftbox:not(.opening) {
   align-items: center;
   gap: 10px;
   width: 100%;
-  max-width: 380px;
-}
-.vinyl-deck {
-  position: relative;
-  width: 150px;
-  height: 150px;
-}
-.vinyl {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 35% 30%, rgb(255 255 255 / 18%), transparent 40%),
-    repeating-radial-gradient(circle, #1c1528 0 2px, #2b2140 2px 3px);
-  box-shadow:
-    0 6px 18px rgb(0 0 0 / 35%),
-    inset 0 0 0 2px #120c1c;
-  animation: vinyl-spin 3.2s linear infinite;
-}
-.vinyl-label {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--purple);
-  box-shadow: 0 0 0 3px #120c1c;
-  font-size: 1.6rem;
-}
-.vinyl-label img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-/* The spindle hole */
-.vinyl::after {
-  content: '';
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #f7f3ff;
-}
-.tonearm {
-  position: absolute;
-  top: -6px;
-  right: -14px;
-  width: 6px;
-  height: 92px;
-  border-radius: 3px;
-  background: linear-gradient(#e5e1ee, #a9a3b8);
-  transform-origin: 50% 6px;
-  transform: rotate(26deg);
-  box-shadow: 0 2px 4px rgb(0 0 0 / 30%);
-}
-.tonearm::before {
-  content: '';
-  position: absolute;
-  top: -4px;
-  left: -5px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #cfc9db;
-}
-.tonearm::after {
-  content: '';
-  position: absolute;
-  bottom: -6px;
-  left: -3px;
-  width: 12px;
-  height: 14px;
-  border-radius: 3px;
-  background: #e5e1ee;
-}
-@keyframes vinyl-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.song-title {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 700;
-  text-align: center;
 }
 .spotify-embed {
   width: 100%;
@@ -4746,7 +4696,30 @@ button.gift-stage .giftbox:not(.opening) {
   color: #cbbfe8;
 }
 .song-overlay .hug-note {
+  margin: 0;
   animation: none;
+}
+.song-overlay .gift-overlay-actions {
+  margin-top: 0;
+}
+.song-compact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+.song-compact img,
+.song-compact span:first-child {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--purple-soft);
+  font-size: 1.6rem;
 }
 .song-card {
   display: flex;
@@ -4808,6 +4781,11 @@ button.gift-stage .giftbox:not(.opening) {
   font-size: 1.4rem;
 }
 .song-row > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 /* Buddies: one list, tap a buddy for emergency rights */
 .buddy-list li {
   flex-direction: column;
@@ -4834,10 +4812,6 @@ button.gift-stage .giftbox:not(.opening) {
   flex-direction: column;
   gap: 2px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .vinyl {
-    animation-duration: 12s;
-  }
 .buddy-chevron {
   font-size: 1.4rem;
   color: var(--purple);
