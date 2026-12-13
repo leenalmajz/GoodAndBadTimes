@@ -40,8 +40,18 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
               <circle cx="94" cy="52" r="7.5" />
               <circle cx="106" cy="55" r="7" />
             </g>
-            <path className="hug-eye" d="M83 72 q4 4 8 0" />
-            <path className="hug-eye" d="M97 72 q4 4 8 0" />
+            {/* Eyes open while walking in, then close into the hug. */}
+            <g className="hug-eyes-open">
+              <ellipse className="hug-pupil" cx="87" cy="73" rx="3" ry="3.6" />
+              <ellipse className="hug-pupil" cx="101" cy="73" rx="3" ry="3.6" />
+              <circle className="hug-glint" cx="88" cy="71.6" r="1.1" />
+              <circle className="hug-glint" cx="102" cy="71.6" r="1.1" />
+            </g>
+            <g className="hug-eyes-closed">
+              <path className="hug-eye" d="M83 72 q4 4 8 0" />
+              <path className="hug-eye" d="M97 72 q4 4 8 0" />
+            </g>
+            <path className="hug-eye hug-smile" d="M89.5 81 q4.5 4.5 9 0" />
             <circle className="hug-blush" cx="81" cy="81" r="4" />
             <circle className="hug-blush" cx="107" cy="81" r="4" />
           </g>
@@ -77,8 +87,18 @@ export function HugScene({ size = 240, className = '' }: { size?: number; classN
               <circle cx="160.4" cy="58.1" r="5" />
               <circle cx="164" cy="63.2" r="5" />
             </g>
-            <path className="hug-eye" d="M135 72 q4 4 8 0" />
-            <path className="hug-eye" d="M149 72 q4 4 8 0" />
+            {/* Eyes open while walking in, then close into the hug. */}
+            <g className="hug-eyes-open">
+              <ellipse className="hug-pupil" cx="139" cy="73" rx="3" ry="3.6" />
+              <ellipse className="hug-pupil" cx="153" cy="73" rx="3" ry="3.6" />
+              <circle className="hug-glint" cx="140" cy="71.6" r="1.1" />
+              <circle className="hug-glint" cx="154" cy="71.6" r="1.1" />
+            </g>
+            <g className="hug-eyes-closed">
+              <path className="hug-eye" d="M135 72 q4 4 8 0" />
+              <path className="hug-eye" d="M149 72 q4 4 8 0" />
+            </g>
+            <path className="hug-eye hug-smile" d="M141.5 81 q4.5 4.5 9 0" />
             <circle className="hug-blush" cx="133" cy="81" r="4" />
             <circle className="hug-blush" cx="159" cy="81" r="4" />
           </g>

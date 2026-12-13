@@ -4084,6 +4084,38 @@ button.gift-stage .giftbox:not(.opening) {
 .hug-head.right .hug-eye {
   stroke: #120c0a;
 }
+.hug-pupil {
+  fill: #2a1f45;
+}
+.hug-head.right .hug-pupil {
+  fill: #120c0a;
+}
+.hug-glint {
+  fill: #fff;
+}
+.hug-smile {
+  stroke-width: 2.2;
+}
+/* Eyes open while they walk in, then close in a slow blink as they lean into the hug. */
+.hug-eyes-open {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hug-eyes-shut 0.28s 1.35s ease-in both;
+}
+.hug-eyes-closed {
+  animation: hug-eyes-rest 0.2s 1.55s ease-out both;
+}
+@keyframes hug-eyes-shut {
+  to {
+    transform: scaleY(0.1);
+    opacity: 0;
+  }
+}
+@keyframes hug-eyes-rest {
+  from {
+    opacity: 0;
+  }
+}
 .hug-blush {
   fill: #ff8fb1;
   opacity: 0.5;
