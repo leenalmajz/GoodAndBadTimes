@@ -84,6 +84,8 @@ export default defineSchema({
     title: v.optional(v.string()),
     body: v.string(),
     drawingId: v.optional(v.id('_storage')),
+    photoId: v.optional(v.id('_storage')),
+    stickers: v.optional(v.array(v.string())),
   }).index('by_user', ['userId']),
 
   pushSubscriptions: defineTable({

@@ -1,10 +1,12 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
 import { requireUser } from './lib'
+import { MAX_STICKERS, isStickerId } from './stickers'
 
 const MAX_TITLE = 120
 const MAX_BODY = 10_000
 const MAX_DRAWING_BYTES = 2 * 1024 * 1024
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 const MAX_PAGES_SHOWN = 300
 
 export const generateUploadUrl = mutation({
@@ -26,6 +28,8 @@ export const pages = query({
       title: v.optional(v.string()),
       body: v.string(),
       drawingUrl: v.optional(v.string()),
+      photoUrl: v.optional(v.string()),
+      stickers: v.array(v.string()),
     }),
   ),
   handler: async (ctx) => {
@@ -43,6 +47,8 @@ export const pages = query({
         title: e.title,
         body: e.body,
         drawingUrl: e.drawingId ? ((await ctx.storage.getUrl(e.drawingId)) ?? undefined) : undefined,
+        photoUrl: e.photoId ? ((await ctx.storage.getUrl(e.photoId)) ?? undefined) : undefined,
+        stickers: e.stickers ?? [],
       })),
     )
     return entries.reverse()
@@ -54,20 +60,36 @@ export const add = mutation({
     title: v.optional(v.string()),
     body: v.string(),
     drawingId: v.optional(v.id('_storage')),
+    photoId: v.optional(v.id('_storage')),
+    stickers: v.optional(v.array(v.string())),
   },
   returns: v.id('journalEntries'),
   handler: async (ctx, args) => {
     const me = await requireUser(ctx)
     const title = args.title?.trim().slice(0, MAX_TITLE) || undefined
     const body = args.body.trim()
-    if (!body && !args.drawingId) throw new Error('Write or draw something first')
+    const stickers = args.stickers ?? []
+    if (stickers.length > MAX_STICKERS || !stickers.every(isStickerId)) throw new Error('Invalid stickers')
+    if (args.drawingId && args.photoId) throw new Error('Add either a sketch or a photo')
+    if (!body && !args.drawingId && !args.photoId && stickers.length === 0) throw new Error('Write or draw something first')
     if (body.length > MAX_BODY) throw new Error('That entry is too long')
     if (args.drawingId) {
       const file = await ctx.db.system.get('_storage', args.drawingId)
       const okType = file?.contentType === 'image/png' || file?.contentType === 'image/jpeg'
       if (!file || !okType || file.size > MAX_DRAWING_BYTES) throw new Error('Sketch could not be attached')
     }
-    return await ctx.db.insert('journalEntries', { userId: me, title, body, drawingId: args.drawingId })
+    if (args.photoId) {
+      const file = await ctx.db.system.get('_storage', args.photoId)
+      if (!file || file.contentType !== 'image/jpeg' || file.size > MAX_PHOTO_BYTES) throw new Error('Photo could not be attached')
+    }
+    return await ctx.db.insert('journalEntries', {
+      userId: me,
+      title,
+      body,
+      drawingId: args.drawingId,
+      photoId: args.photoId,
+      stickers: stickers.length > 0 ? stickers : undefined,
+    })
   },
 })
 
@@ -79,6 +101,7 @@ export const remove = mutation({
     const entry = await ctx.db.get('journalEntries', args.entryId)
     if (!entry || entry.userId !== me) throw new Error('Entry not found')
     if (entry.drawingId) await ctx.storage.delete(entry.drawingId)
+    if (entry.photoId) await ctx.storage.delete(entry.photoId)
     await ctx.db.delete('journalEntries', entry._id)
     return null
   },

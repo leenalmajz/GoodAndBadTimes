@@ -1,11 +1,14 @@
 import { useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { MAX_STICKERS, STICKER_IDS, STICKER_NAMES, isStickerId, type StickerId } from '../../convex/stickers'
 import { strokesToBlob, type Stroke } from '../lib/drawing'
+import { compressPhoto } from '../lib/image'
 import { CornIcon } from './CornIcon'
 import { DrawingCanvas } from './DrawingCanvas'
+import { Sticker } from './Sticker'
 
 type Entry = FunctionReturnType<typeof api.journal.pages>[number]
 type Page = { kind: 'intro' } | { kind: 'entry'; entry: Entry } | { kind: 'blank' }
@@ -13,6 +16,8 @@ type Page = { kind: 'intro' } | { kind: 'entry'; entry: Entry } | { kind: 'blank
 const COVER_MS = 900
 const FLIP_MS = 650
 const SKETCH_COLORS = ['#2a1f45', '#7c4dff', '#e91e63', '#ff9800', '#4caf50', '#2196f3']
+const SKETCH_SIZES = [4, 10, 20]
+const TILTS = [-8, 6, -3, 9, -6, 4]
 
 const longDate = (ms: number) =>
   new Date(ms).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
@@ -203,6 +208,20 @@ function JournalPage({
       <div className="page-body" onPointerDown={(e) => e.stopPropagation()}>
         {entry.body && <p className="page-text">{entry.body}</p>}
         {entry.drawingUrl && <img className="page-sketch" src={entry.drawingUrl} alt="Sketch" />}
+        {entry.photoUrl && (
+          <figure className="page-photo">
+            <img src={entry.photoUrl} alt="Photo" />
+          </figure>
+        )}
+        {entry.stickers.length > 0 && (
+          <div className="page-stickers">
+            {entry.stickers.filter(isStickerId).map((id, i) => (
+              <span key={i} style={{ transform: `rotate(${TILTS[i % TILTS.length]}deg)` }}>
+                <Sticker id={id} size={54} />
+              </span>
+            ))}
+          </div>
+        )}
       </div>
       <div className="page-foot">
         <button type="button" className="tear-out" onClick={() => onDelete(entry._id)}>
@@ -214,23 +233,77 @@ function JournalPage({
   )
 }
 
+type Media = 'none' | 'sketch' | 'photo'
+
 function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (id: Id<'journalEntries'>) => void }) {
   const add = useMutation(api.journal.add)
   const generateUploadUrl = useMutation(api.journal.generateUploadUrl)
   const [today] = useState(() => Date.now())
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
-  const [sketching, setSketching] = useState(false)
+  const [media, setMedia] = useState<Media>('none')
+  const [fullscreen, setFullscreen] = useState(false)
   const strokes = useRef<Stroke[]>([])
   const [strokeCount, setStrokeCount] = useState(0)
   const [version, setVersion] = useState(0)
   const [color, setColor] = useState(SKETCH_COLORS[0])
+  const [size, setSize] = useState(SKETCH_SIZES[1])
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null)
+  const [preparingPhoto, setPreparingPhoto] = useState(false)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const [stickers, setStickers] = useState<StickerId[]>([])
+  const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Free the preview URL when the photo changes or the editor closes.
+  useEffect(() => () => {
+    if (photo) URL.revokeObjectURL(photo.url)
+  }, [photo])
 
   const redraw = () => {
     setStrokeCount(strokes.current.length)
     setVersion((n) => n + 1)
+  }
+
+  const startSketch = () => {
+    if (media === 'photo' && !confirm('Swap your photo for a sketch?')) return
+    setPhoto(null)
+    setMedia('sketch')
+  }
+  const removeSketch = () => {
+    if (strokeCount > 0 && !confirm('Remove your sketch?')) return
+    strokes.current = []
+    redraw()
+    setMedia('none')
+  }
+  const pickPhoto = () => {
+    if (media === 'sketch' && strokeCount > 0 && !confirm('Swap your sketch for a photo?')) return
+    photoInput.current?.click()
+  }
+  const onPhotoPicked = async (file: File | undefined) => {
+    if (!file) return
+    setError(null)
+    setPreparingPhoto(true)
+    try {
+      const blob = await compressPhoto(file)
+      strokes.current = []
+      redraw()
+      setPhoto({ blob, url: URL.createObjectURL(blob) })
+      setMedia('photo')
+    } catch {
+      setError("Couldn't open that picture. Try a different one.")
+    } finally {
+      setPreparingPhoto(false)
+    }
+  }
+  const toggleSticker = (id: StickerId) =>
+    setStickers((list) => (list.includes(id) ? list.filter((s) => s !== id) : list.length < MAX_STICKERS ? [...list, id] : list))
+
+  const upload = async (blob: Blob, type: string) => {
+    const res = await fetch(await generateUploadUrl(), { method: 'POST', headers: { 'Content-Type': type }, body: blob })
+    if (!res.ok) throw new Error('upload')
+    return ((await res.json()) as { storageId: Id<'_storage'> }).storageId
   }
 
   const save = async () => {
@@ -238,24 +311,89 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
     setError(null)
     try {
       let drawingId: Id<'_storage'> | undefined
-      if (strokes.current.length > 0) {
+      let photoId: Id<'_storage'> | undefined
+      if (media === 'sketch' && strokes.current.length > 0) {
         const blob = await strokesToBlob(strokes.current)
         if (!blob) throw new Error('sketch')
-        const res = await fetch(await generateUploadUrl(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'image/png' },
-          body: blob,
-        })
-        if (!res.ok) throw new Error('upload')
-        drawingId = ((await res.json()) as { storageId: Id<'_storage'> }).storageId
+        drawingId = await upload(blob, 'image/png')
       }
-      const id = await add({ title: title.trim() || undefined, body, drawingId })
+      if (media === 'photo' && photo) photoId = await upload(photo.blob, 'image/jpeg')
+      const id = await add({ title: title.trim() || undefined, body, drawingId, photoId, stickers })
       onSaved(id)
     } catch {
       setError("Couldn't save this page. Check your connection and try again.")
       setBusy(false)
     }
   }
+
+  const sketchTools = (
+    <>
+      <div className="tool-row">
+        {SKETCH_COLORS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            className="swatch"
+            style={{ background: c }}
+            aria-label={`Color ${c}`}
+            aria-pressed={color === c}
+            onClick={() => setColor(c)}
+          />
+        ))}
+        <button type="button" className="swatch swatch-eraser" aria-label="Eraser" aria-pressed={color === 'eraser'} onClick={() => setColor('eraser')}>
+          ⌫
+        </button>
+      </div>
+      <div className="tool-row">
+        {SKETCH_SIZES.map((s) => (
+          <button key={s} type="button" className="size-button" aria-label={`Brush size ${s}`} aria-pressed={size === s} onClick={() => setSize(s)}>
+            <span style={{ width: s / 2 + 4, height: s / 2 + 4 }} />
+          </button>
+        ))}
+        <button
+          type="button"
+          className="small-button"
+          disabled={strokeCount === 0}
+          onClick={() => {
+            strokes.current.pop()
+            redraw()
+          }}
+        >
+          Undo
+        </button>
+        <button
+          type="button"
+          className="small-button"
+          disabled={strokeCount === 0}
+          onClick={() => {
+            strokes.current.length = 0
+            redraw()
+          }}
+        >
+          Clear
+        </button>
+      </div>
+    </>
+  )
+
+  if (fullscreen) {
+    return (
+      <div className="draw-fullscreen">
+        <div className="draw-fullscreen-top">
+          <span className="muted small">One finger draws · two fingers zoom</span>
+          <button type="button" className="primary-small small-button" onClick={() => setFullscreen(false)}>
+            Done
+          </button>
+        </div>
+        <div className="draw-fullscreen-stage">
+          <DrawingCanvas store={strokes} color={color} size={size} version={version} onChange={redraw} zoomable />
+        </div>
+        <div className="draw-fullscreen-tools">{sketchTools}</div>
+      </div>
+    )
+  }
+
+  const empty = !body.trim() && strokeCount === 0 && !photo && stickers.length === 0
 
   return (
     <main className="screen checkin journal-screen">
@@ -288,51 +426,115 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
               aria-label="Entry"
               autoFocus
             />
-            {sketching && (
+            {media === 'sketch' && (
               <div className="sketch-box">
-                <DrawingCanvas store={strokes} color={color} size={10} version={version} onChange={redraw} />
+                <DrawingCanvas store={strokes} color={color} size={size} version={version} onChange={redraw} />
+              </div>
+            )}
+            {media === 'photo' && photo && (
+              <figure className="page-photo editing">
+                <img src={photo.url} alt="Your photo" />
+              </figure>
+            )}
+            {stickers.length > 0 && (
+              <div className="page-stickers editing">
+                {stickers.map((id, i) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="sticker-placed"
+                    style={{ transform: `rotate(${TILTS[i % TILTS.length]}deg)` }}
+                    aria-label={`Remove ${STICKER_NAMES[id]} sticker`}
+                    onClick={() => toggleSticker(id)}
+                  >
+                    <Sticker id={id} size={40} />
+                  </button>
+                ))}
               </div>
             )}
           </div>
         </div>
       </div>
-      {sketching ? (
-        <div className="tool-row">
-          {SKETCH_COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className="swatch"
-              style={{ background: c }}
-              aria-label={`Color ${c}`}
-              aria-pressed={color === c}
-              onClick={() => setColor(c)}
-            />
-          ))}
-          <button
-            type="button"
-            className="small-button"
-            disabled={strokeCount === 0}
-            onClick={() => {
-              strokes.current.pop()
-              redraw()
-            }}
-          >
-            Undo
+
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          void onPhotoPicked(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
+
+      {media === 'sketch' && (
+        <>
+          {sketchTools}
+          <div className="attach-row">
+            <button type="button" className="secondary" onClick={() => setFullscreen(true)}>
+              ⤢ Sketch full screen
+            </button>
+            <button type="button" className="link-button" onClick={removeSketch}>
+              Remove sketch
+            </button>
+          </div>
+        </>
+      )}
+      {media === 'photo' && (
+        <div className="attach-row">
+          <button type="button" className="secondary" onClick={pickPhoto}>
+            Change photo
+          </button>
+          <button type="button" className="link-button" onClick={() => {
+            setPhoto(null)
+            setMedia('none')
+          }}>
+            Remove photo
           </button>
         </div>
-      ) : (
-        <button type="button" className="secondary" onClick={() => setSketching(true)}>
-          ✏️ Add a sketch
-        </button>
       )}
+
+      <div className="attach-buttons">
+        {media !== 'sketch' && (
+          <button type="button" className="attach" onClick={startSketch}>
+            <span aria-hidden="true">✏️</span> Sketch
+          </button>
+        )}
+        {media !== 'photo' && (
+          <button type="button" className="attach" onClick={pickPhoto} disabled={preparingPhoto}>
+            <span aria-hidden="true">🖼️</span> {preparingPhoto ? 'Opening…' : 'Photo'}
+          </button>
+        )}
+        <button type="button" className="attach" aria-expanded={picking} onClick={() => setPicking((p) => !p)}>
+          <span aria-hidden="true">⭐</span> Stickers{stickers.length > 0 ? ` (${stickers.length})` : ''}
+        </button>
+      </div>
+
+      {picking && (
+        <section className="card sticker-sheet">
+          <p className="muted small">
+            Tap to stick on your page, tap again to peel off ({stickers.length}/{MAX_STICKERS})
+          </p>
+          <div className="sticker-grid">
+            {STICKER_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="sticker-choice"
+                aria-pressed={stickers.includes(id)}
+                aria-label={STICKER_NAMES[id]}
+                disabled={!stickers.includes(id) && stickers.length >= MAX_STICKERS}
+                onClick={() => toggleSticker(id)}
+              >
+                <Sticker id={id} size={52} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {error && <p className="error small">{error}</p>}
-      <button
-        type="button"
-        className="primary"
-        disabled={busy || (!body.trim() && strokeCount === 0)}
-        onClick={() => void save()}
-      >
+      <button type="button" className="primary" disabled={busy || empty} onClick={() => void save()}>
         {busy ? 'Saving…' : 'Save to journal'}
       </button>
     </main>
