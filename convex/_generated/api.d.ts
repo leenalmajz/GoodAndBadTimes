@@ -10,6 +10,7 @@
 
 import type * as auth from "../auth.js";
 import type * as buddies from "../buddies.js";
+import type * as journal from "../journal.js";
 import type * as lib from "../lib.js";
 import type * as moodLogs from "../moodLogs.js";
 import type * as postcards from "../postcards.js";
@@ -30,6 +31,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   buddies: typeof buddies;
+  journal: typeof journal;
   lib: typeof lib;
   moodLogs: typeof moodLogs;
   postcards: typeof postcards;

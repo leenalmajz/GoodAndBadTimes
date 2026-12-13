@@ -2,7 +2,7 @@ import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Path } from './Home'
 
-export type Tool = 'funny-videos' | 'share-video' | 'open-post' | 'write-postcard' | 'open-videos' | 'video-message'
+export type Tool = 'funny-videos' | 'share-video' | 'open-post' | 'write-postcard' | 'open-videos' | 'video-message' | 'journal'
 
 type Tile = { tool?: Tool; emoji: string; title: string; sub: string; badge?: number; locked?: boolean }
 
@@ -58,7 +58,7 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
       },
       { emoji: '🌬️', title: 'Breathing', sub: 'Coming soon' },
       { emoji: '🪨', title: 'Grounding tasks', sub: 'Coming soon' },
-      { emoji: '📓', title: 'Journal', sub: 'Coming soon' },
+      { tool: 'journal', emoji: '📓', title: 'Journal', sub: 'Write or sketch what you feel. Only you can read it' },
     ]
   } else {
     title = 'Support someone'
