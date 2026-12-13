@@ -28,14 +28,16 @@ export function SongReveal({ songs }: { songs: Song[] }) {
       <p className="gift-overlay-title song-overlay-title">
         <strong>{song.fromName}</strong> sent you a song 🎵
       </p>
-      <MusicScene key={song._id} size={200} />
-      {song.note && <p className="hug-note">“{song.note}”</p>}
-      <SongPlayer key={`p-${song._id}`} song={song} />
-      <div className="gift-overlay-actions">
-        <button type="button" className="secondary" onClick={finish}>
-          {more > 0 ? `Thank you 💜 (${more} more)` : 'Thank you 💜'}
-        </button>
-        <p className="muted small center-text">You can listen again any time in Get support → Songs.</p>
+      <MusicScene key={song._id} size={280} />
+      {/* The scene plays first; the note, the song and Thank you fade in after it. */}
+      <div key={`after-${song._id}`} className="song-after">
+        {song.note && <p className="hug-note">“{song.note}”</p>}
+        <SongPlayer song={song} />
+        <div className="gift-overlay-actions">
+          <button type="button" className="secondary" onClick={finish}>
+            {more > 0 ? `Thank you 💜 (${more} more)` : 'Thank you 💜'}
+          </button>
+        </div>
       </div>
     </div>
   )

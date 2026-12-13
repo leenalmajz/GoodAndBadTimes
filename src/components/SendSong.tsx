@@ -188,7 +188,7 @@ export function SendSong({
 
       {song && (
         <section className="card center-text song-card">
-          <SongPlayer song={song} showEmbed={false} />
+          <SongPlayer song={song} compact />
           <button type="button" className="link-button" onClick={() => setLink('')}>
             Pick a different song
           </button>
