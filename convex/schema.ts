@@ -71,6 +71,32 @@ export default defineSchema({
     .index('by_youtube_id', ['youtubeId'])
     .index('by_added_by', ['addedBy']),
 
+  // Watched for 20 seconds (or nearly to the end): shown after the unwatched ones.
+  watchedVideos: defineTable({
+    userId: v.id('users'),
+    videoId: v.id('funnyVideos'),
+  }).index('by_user_and_video', ['userId', 'videoId']),
+
+  // Ideas to make the app better. Anonymous to the admin: authorId is never sent to her.
+  ideas: defineTable({
+    authorId: v.id('users'),
+    text: v.string(),
+    status: v.union(
+      v.literal('sent'),
+      v.literal('read'),
+      v.literal('in_progress'),
+      v.literal('declined'),
+      v.literal('not_clear'),
+    ),
+  }).index('by_author', ['authorId']),
+
+  // The back-and-forth when the admin marks an idea "not clear".
+  ideaMessages: defineTable({
+    ideaId: v.id('ideas'),
+    fromAdmin: v.boolean(),
+    text: v.string(),
+  }).index('by_idea', ['ideaId']),
+
   // "Not funny anymore": hidden for this user only.
   hiddenVideos: defineTable({
     userId: v.id('users'),

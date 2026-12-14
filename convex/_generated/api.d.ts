@@ -15,6 +15,7 @@ import type * as gifts from "../gifts.js";
 import type * as grounding from "../grounding.js";
 import type * as groundingTasks from "../groundingTasks.js";
 import type * as hugs from "../hugs.js";
+import type * as ideas from "../ideas.js";
 import type * as journal from "../journal.js";
 import type * as lib from "../lib.js";
 import type * as moodLogs from "../moodLogs.js";
@@ -43,6 +44,7 @@ declare const fullApi: ApiFromModules<{
   grounding: typeof grounding;
   groundingTasks: typeof groundingTasks;
   hugs: typeof hugs;
+  ideas: typeof ideas;
   journal: typeof journal;
   lib: typeof lib;
   moodLogs: typeof moodLogs;

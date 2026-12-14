@@ -5095,3 +5095,109 @@ button.gift-stage .giftbox:not(.opening) {
   align-self: stretch;
   color: var(--danger);
 }
+
+/* Ideas */
+.ideas-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.ideas-bar h2,
+.ideas-bar p {
+  margin: 0;
+}
+.with-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.idea-anon {
+  margin: 8px 0 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--purple-soft);
+  color: var(--purple-dark);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.idea-sent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.idea-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.idea-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.idea-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.idea-status {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.idea-waiting {
+  background: #f1eef8;
+  color: #5b5470;
+}
+.idea-good {
+  background: #e3f5e8;
+  color: #1f6b3a;
+}
+.idea-no {
+  background: #fbe9ea;
+  color: #8a2a31;
+}
+.idea-ask {
+  background: #fff3d6;
+  color: #7a5300;
+}
+.idea-actions {
+  flex-wrap: wrap;
+}
+.idea-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.idea-msg {
+  align-self: flex-start;
+  max-width: 85%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #f1eef8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.idea-msg-me {
+  align-self: flex-end;
+  background: var(--purple-soft);
+}
+.idea-msg-who {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.idea-reply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}

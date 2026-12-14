@@ -94,17 +94,35 @@ function Scrubber({
   )
 }
 
+/** Four corners pointing out (full screen) or in (exit). */
+function FullScreenIcon({ exit }: { exit: boolean }) {
+  const d = exit
+    ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'
+    : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  )
+}
+
 /** A full-screen, swipeable feed of funny videos, one per screen. */
 export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpenBuddies: () => void }) {
   const results = useQuery(api.videos.all)
-  // A new order every time the feed opens or the page is refreshed. Sorting by a hash
-  // (not reshuffling) keeps the order steady while the feed is open, even as videos come and go.
+  // A new order every time the feed opens or the page is refreshed, with videos already
+  // watched for 20 seconds at the back. Sorting by a hash (not reshuffling), and keeping each
+  // video's "watched" as it was when the feed opened, keeps the order steady while watching.
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31))
-  const shuffled = useMemo(
-    () => (results ?? []).slice().sort((a, b) => hash(a._id, seed) - hash(b._id, seed)),
-    [results, seed],
-  )
+  const [watchedAtOpen] = useState(() => new Map<Id<'funnyVideos'>, boolean>())
+  const shuffled = useMemo(() => {
+    const list = results ?? []
+    for (const v of list) if (!watchedAtOpen.has(v._id)) watchedAtOpen.set(v._id, v.watched)
+    const later = (id: Id<'funnyVideos'>) => (watchedAtOpen.get(id) ? 1 : 0)
+    return list.slice().sort((a, b) => later(a._id) - later(b._id) || hash(a._id, seed) - hash(b._id, seed))
+  }, [results, seed, watchedAtOpen])
   const hide = useMutation(api.videos.hide)
+  const markWatched = useMutation(api.videos.markWatched)
+  const markedWatched = useRef(new Set<Id<'funnyVideos'>>())
   const [hidden, setHidden] = useState<Set<Id<'funnyVideos'>>>(new Set())
   const [active, setActive] = useState(0)
   const [soundOn, setSoundOn] = useState(false)
@@ -114,6 +132,17 @@ export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpe
   const feedRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const videos = shuffled.filter((v) => !hidden.has(v._id))
+  const activeVideo = videos[active]
+
+  // 20 seconds in (or nearly the end of a shorter clip) counts as watched.
+  useEffect(() => {
+    if (!activeVideo || activeVideo.watched || markedWatched.current.has(activeVideo._id)) return
+    const enough = progress.duration > 0 ? Math.min(20, progress.duration - 1) : 20
+    if (progress.current >= enough) {
+      markedWatched.current.add(activeVideo._id)
+      void markWatched({ videoId: activeVideo._id })
+    }
+  }, [activeVideo, progress, markWatched])
 
   // Track which reel is on screen.
   useEffect(() => {
@@ -144,6 +173,12 @@ export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpe
       try {
         data = JSON.parse(e.data)
       } catch {
+        return
+      }
+      // No captions: switch them off as soon as the player is ready.
+      if (data.event === 'onReady') {
+        ytCommand(frameRef.current, 'unloadModule', ['captions'])
+        ytCommand(frameRef.current, 'unloadModule', ['cc'])
         return
       }
       const info = data.info
@@ -201,7 +236,7 @@ export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpe
               {i === active ? (
                 <iframe
                   ref={frameRef}
-                  src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1&mute=1&playsinline=1&controls=0&rel=0&loop=1&playlist=${v.youtubeId}&enablejsapi=1`}
+                  src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1&mute=1&playsinline=1&controls=0&rel=0&loop=1&playlist=${v.youtubeId}&enablejsapi=1&cc_load_policy=0&iv_load_policy=3`}
                   title={v.title}
                   allow="autoplay; encrypted-media; picture-in-picture"
                   onLoad={(e) => {
@@ -232,10 +267,10 @@ export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpe
                     type="button"
                     className="reel-rotate"
                     onClick={() => setRotated((r) => !r)}
-                    aria-label={rotated ? 'Turn the video back upright' : 'Turn the video sideways'}
+                    aria-label={rotated ? 'Exit full screen' : 'Full screen (turn your phone sideways)'}
                     aria-pressed={rotated}
                   >
-                    {rotated ? '↺' : '↻'}
+                    <FullScreenIcon exit={rotated} />
                   </button>
                 </div>
               )}

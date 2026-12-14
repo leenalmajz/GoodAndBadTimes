@@ -1,6 +1,7 @@
 import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Path } from './Home'
+import { IdeasBar, type IdeasScreen } from './Ideas'
 
 export type Tool =
   | 'funny-videos'
@@ -21,7 +22,17 @@ export type Tool =
 
 type Tile = { tool?: Tool; emoji: string; title: string; sub: string; badge?: number; locked?: boolean }
 
-export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => void; onOpen: (tool: Tool) => void }) {
+export function Toolkit({
+  path,
+  onBack,
+  onOpen,
+  onIdeas,
+}: {
+  path: Path
+  onBack: () => void
+  onOpen: (tool: Tool) => void
+  onIdeas: (screen: IdeasScreen) => void
+}) {
   const inbox = useQuery(api.postcards.inbox, path === 'self' ? {} : 'skip')
   const videos = useQuery(api.videoMessages.inbox, path === 'self' ? {} : 'skip')
   const wrappedGifts = useQuery(api.gifts.unopenedCount, path === 'self' ? {} : 'skip') ?? 0
@@ -123,6 +134,7 @@ export function Toolkit({ path, onBack, onOpen }: { path: Path; onBack: () => vo
           </button>
         ))}
       </div>
+      <IdeasBar onOpen={onIdeas} />
     </main>
   )
 }

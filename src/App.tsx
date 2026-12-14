@@ -13,6 +13,7 @@ import { GiftReveal } from './components/GiftReveal'
 import { HugReveal } from './components/HugReveal'
 import { Gifts } from './components/Gifts'
 import { Home, type Path } from './components/Home'
+import { IdeasAdmin, MyIdeas, WriteIdea, type IdeasScreen } from './components/Ideas'
 import { Journal } from './components/Journal'
 import { OpenPost } from './components/OpenPost'
 import { OpenVoices } from './components/OpenVoices'
@@ -49,6 +50,7 @@ type View =
   | { name: 'send-hug' }
   | { name: 'send-song' }
   | { name: 'songs' }
+  | { name: IdeasScreen; path: Path }
   | { name: 'buddies'; back: View }
 
 function App() {
@@ -125,7 +127,14 @@ function SignedIn() {
       screen = <Home saved={saved} onPick={(path) => go({ name: 'toolkit', path })} onCheckIn={() => go({ name: 'checkin' })} />
       break
     case 'toolkit':
-      screen = <Toolkit path={view.path} onBack={() => go({ name: 'home' })} onOpen={(tool) => go({ name: tool })} />
+      screen = (
+        <Toolkit
+          path={view.path}
+          onBack={() => go({ name: 'home' })}
+          onOpen={(tool) => go({ name: tool })}
+          onIdeas={(name) => go({ name, path: view.path })}
+        />
+      )
       break
     case 'funny-videos':
       screen = <FunnyFeed onBack={() => go({ name: 'toolkit', path: 'self' })} onOpenBuddies={openBuddies} />
@@ -182,6 +191,21 @@ function SignedIn() {
     case 'send-gift':
       screen = <SendGift onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
       break
+    case 'write-idea': {
+      const { path } = view
+      screen = <WriteIdea onBack={() => go({ name: 'toolkit', path })} onOpen={(name) => go({ name, path })} />
+      break
+    }
+    case 'my-ideas': {
+      const { path } = view
+      screen = <MyIdeas onBack={() => go({ name: 'toolkit', path })} onOpen={(name) => go({ name, path })} />
+      break
+    }
+    case 'ideas-admin': {
+      const { path } = view
+      screen = <IdeasAdmin onBack={() => go({ name: 'toolkit', path })} />
+      break
+    }
     case 'buddies':
       screen = <Buddies onBack={() => go(view.back)} />
       break

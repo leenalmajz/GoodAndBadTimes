@@ -14,6 +14,26 @@ export async function usernameOf(ctx: QueryCtx, userId: Id<'users'>): Promise<st
   return name ?? 'Someone'
 }
 
+/** The one person who reads and answers ideas. */
+export const ADMIN_USERNAME = 'Leen'
+
+export async function isAdmin(ctx: QueryCtx, userId: Id<'users'>): Promise<boolean> {
+  const name = await ctx.runQuery(components.authUsername.public.getUsername, { userId })
+  return name === ADMIN_USERNAME
+}
+
+/** The admin's user id, or null if nobody has that username yet. */
+export async function adminId(ctx: QueryCtx): Promise<Id<'users'> | null> {
+  const found = await ctx.runQuery(components.authUsername.public.getUserIdByUsername, { username: ADMIN_USERNAME })
+  return found ? ctx.db.normalizeId('users', found) : null
+}
+
+export async function requireAdmin(ctx: QueryCtx): Promise<Id<'users'>> {
+  const me = await requireUser(ctx)
+  if (!(await isAdmin(ctx, me))) throw new Error('Only the admin can do that')
+  return me
+}
+
 /** Which character draws this person (1 when none was given). */
 export async function characterOf(ctx: QueryCtx, userId: Id<'users'>): Promise<number> {
   const user = await ctx.db.get('users', userId)
