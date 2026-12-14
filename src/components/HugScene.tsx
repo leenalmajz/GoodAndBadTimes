@@ -174,9 +174,9 @@ function EvenHug({ size, className, left, right }: { size: number; className: st
             </g>
           </g>
           {/* The left one's arm goes around the right one's waist. */}
-          <path className="hug-wrap-outline left" pathLength="100" d="M110 154 Q140 166 170 150" />
-          <path className="hug-wrap left" pathLength="100" d="M110 154 Q140 166 170 150" />
-          <circle className={`hug-hand left skin-${left.skin}`} cx="172" cy="149" r="6.5" />
+          <path className="hug-wrap-outline left" pathLength="100" d="M110 154 Q140 168 170 158" />
+          <path className="hug-wrap left" pathLength="100" d="M110 154 Q140 168 170 158" />
+          <circle className={`hug-hand left skin-${left.skin}`} cx="172" cy="158" r="6.5" />
         </g>
         {/* The right one's arm comes from their far shoulder, over the left one's arm, to the middle of their waist. */}
         <g className="hug-person hug-right">
