@@ -116,7 +116,7 @@ export function HugScene({
 
 /**
  * Two people the same height hug cheek to cheek. The sender, on the right (teal), puts an arm around the
- * other, from their shoulder over the other's arm to the waist; the one on the left (purple) holds their waist.
+ * other, from their far shoulder over the other's arm to the middle of their waist; the one on the left (purple) holds their waist.
  */
 function EvenHug({ size, className, left, right }: { size: number; className: string; left: Look; right: Look }) {
   return (
@@ -178,11 +178,11 @@ function EvenHug({ size, className, left, right }: { size: number; className: st
           <path className="hug-wrap left" pathLength="100" d="M110 154 Q140 166 170 150" />
           <circle className={`hug-hand left skin-${left.skin}`} cx="172" cy="149" r="6.5" />
         </g>
-        {/* The right one's arm starts at their shoulder, wraps over the left one, over their arm, to their waist. */}
+        {/* The right one's arm comes from their far shoulder, over the left one's arm, to the middle of their waist. */}
         <g className="hug-person hug-right">
-          <path className="hug-wrap-outline right" pathLength="100" d="M128 132 C136 162 100 164 64 160" />
-          <path className="hug-wrap right" pathLength="100" d="M128 132 C136 162 100 164 64 160" />
-          <circle className={`hug-hand right skin-${right.skin}`} cx="61" cy="160" r="6.5" />
+          <path className="hug-wrap-outline right" pathLength="100" d="M168 132 C174 164 130 168 94 162" />
+          <path className="hug-wrap right" pathLength="100" d="M168 132 C174 164 130 168 94 162" />
+          <circle className={`hug-hand right skin-${right.skin}`} cx="91" cy="162" r="6.5" />
         </g>
       </g>
       <g className="hug-hearts" aria-hidden="true">
