@@ -4074,10 +4074,23 @@ button.gift-stage .giftbox:not(.opening) {
   fill: #181214;
 }
 .hug-hair.hair-blonde {
-  fill: #b08446;
+  fill: #8c6633;
+}
+.hug-hair.hair-dark-blonde {
+  fill: #6b4a22;
 }
 .hug-hair.hair-brown {
   fill: #5a3823;
+}
+/* Hair is drawn twice: first fat and dark for an outline round its edge, then its colour on top. */
+.hug-hair-outline {
+  fill: #1b1430;
+  stroke: #1b1430;
+  stroke-width: 3.2;
+  stroke-linejoin: round;
+}
+.hug-hair-outline .hug-strand {
+  display: none;
 }
 /* A few darker strands give straight hair some direction. */
 .hug-strand {
@@ -4217,6 +4230,15 @@ button.gift-stage .giftbox:not(.opening) {
   transform-box: view-box;
   transform-origin: 140px 78px;
 }
+/* Same height: heads side by side, leaning in cheek to cheek. */
+.hug-scene.even .hug-head.left {
+  transform-origin: 92px 120px;
+  animation-name: hug-tilt-even-left;
+}
+.hug-scene.even .hug-head.right {
+  transform-origin: 148px 120px;
+  animation-name: hug-tilt-even-right;
+}
 .hug-head.right {
   animation: hug-tilt-right 0.5s 1.3s ease-out both;
 }
@@ -4312,6 +4334,16 @@ button.gift-stage .giftbox:not(.opening) {
 @keyframes hug-tilt-right {
   to {
     transform: rotate(-9deg);
+  }
+}
+@keyframes hug-tilt-even-left {
+  to {
+    transform: rotate(7deg);
+  }
+}
+@keyframes hug-tilt-even-right {
+  to {
+    transform: rotate(-7deg);
   }
 }
 @keyframes hug-sway {
