@@ -1,11 +1,11 @@
-import type { KeyboardEvent } from 'react'
+import { type KeyboardEvent, useEffect, useState } from 'react'
 import { type Look, lookOf } from '../lib/characters'
 import { BackHairArt, HeadArt } from './Characters'
 
 /*
- * All six characters standing, in pairs (1–2 and 3–4 on top, 5–6 below), so their heights show.
- * They take turns: wave, blow a kiss, jump, cheer, twirl, dance (12 s loop, timing in index.css under
- * "Character lineup"). Tap one to pick it.
+ * All six characters standing, in pairs (5–6 and 3–4 on top, 1–2 below), so their heights show.
+ * Every few seconds one of them, picked at random, waves, blows a kiss or raises both hands
+ * (animations in index.css under "Character lineup"). Tap one to pick it.
  */
 
 /** Body measurements, feet at y = 0. Head radius 24 as everywhere else. */
@@ -14,16 +14,21 @@ const BUILD = {
   short: { head: -124, shoulder: -97, waist: -48, arm: 40, legTop: -52, half: 21 },
 }
 
-const ACTIONS = ['wave', 'kiss', 'jump', 'cheer', 'twirl', 'dance'] as const
+const ACTIONS = ['wave', 'kiss', 'cheer'] as const
+type Action = (typeof ACTIONS)[number]
+
+/** How long one movement lasts (matches index.css), and the quiet gap between movements. */
+const MOVE_MS = 1800
+const GAP_MS = [700, 2700] as const
 
 /** Where each character stands: [x, ground y]. */
 const SPOTS: Record<number, [number, number]> = {
-  1: [44, 196],
-  2: [118, 196],
+  5: [44, 196],
+  6: [118, 196],
   3: [242, 196],
   4: [316, 196],
-  5: [143, 392],
-  6: [217, 392],
+  1: [143, 392],
+  2: [217, 392],
 }
 
 function StandingFace() {
@@ -42,7 +47,8 @@ function StandingFace() {
   )
 }
 
-function StandingCharacter({ look, action }: { look: Look; action: (typeof ACTIONS)[number] }) {
+/** `action` is the movement they're doing right now, if any. They wave with the arm away from their pair. */
+function StandingCharacter({ look, action, waveArm }: { look: Look; action: Action | null; waveArm: 'l' | 'r' }) {
   const b = look.tall ? BUILD.tall : BUILD.short
   const top = look.tall ? 'right' : 'left'
   const arm = (side: 'l' | 'r') => {
@@ -57,7 +63,7 @@ function StandingCharacter({ look, action }: { look: Look; action: (typeof ACTIO
     )
   }
   return (
-    <g className={`stand stand-${action}`}>
+    <g className={action ? `stand stand-${action} wave-${waveArm}` : 'stand'}>
       <ellipse className="stand-shadow" cx="0" cy="0" rx="30" ry="5" />
       <g className="stand-body">
         <g transform={`translate(0 ${b.head})`}>
@@ -83,8 +89,38 @@ function StandingCharacter({ look, action }: { look: Look; action: (typeof ACTIO
   )
 }
 
+/** Every few seconds, one random character does one random movement. Never the same one twice in a row. */
+function useRandomMoves(characters: number[]) {
+  const [move, setMove] = useState<{ character: number; action: Action; n: number } | null>(null)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let last = 0
+    let n = 0
+    let timer: number
+    const next = (delay: number) => {
+      timer = window.setTimeout(() => {
+        const options = characters.filter((c) => c !== last)
+        const character = options[Math.floor(Math.random() * options.length)]
+        const action = ACTIONS[Math.floor(Math.random() * ACTIONS.length)]
+        last = character
+        setMove({ character, action, n: ++n })
+        timer = window.setTimeout(() => {
+          setMove(null)
+          next(GAP_MS[0] + Math.random() * (GAP_MS[1] - GAP_MS[0]))
+        }, MOVE_MS)
+      }, delay)
+    }
+    next(1200)
+    return () => window.clearTimeout(timer)
+  }, [characters])
+  return move
+}
+
+const CHARACTERS = Object.keys(SPOTS).map(Number)
+
 export function CharacterLineup({ picked, onPick }: { picked: number | null; onPick: (character: number) => void }) {
-  const characters = Object.keys(SPOTS).map(Number)
+  const characters = CHARACTERS
+  const move = useRandomMoves(characters)
   const keys = (c: number) => (e: KeyboardEvent<SVGGElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
@@ -95,7 +131,7 @@ export function CharacterLineup({ picked, onPick }: { picked: number | null; onP
     <svg className="character-lineup" viewBox="0 0 360 410" role="radiogroup" aria-label="Pick your character">
       <line className="stand-ground" x1="8" x2="352" y1="196" y2="196" />
       <line className="stand-ground" x1="96" x2="264" y1="392" y2="392" />
-      {characters.map((c, i) => {
+      {characters.map((c) => {
         const [x, y] = SPOTS[c]
         const look = lookOf(c)
         return (
@@ -109,12 +145,16 @@ export function CharacterLineup({ picked, onPick }: { picked: number | null; onP
             tabIndex={0}
             onClick={() => onPick(c)}
             onKeyDown={keys(c)}
-            style={{ ['--slot' as string]: i }}
           >
             {/* A bigger, invisible target so a tap anywhere near them counts. */}
             <rect className="stand-hit" x="-32" y={look.tall ? -182 : -156} width="64" height={look.tall ? 190 : 164} />
             <ellipse className="stand-picked-ring" cx="0" cy="0" rx="32" ry="7" />
-            <StandingCharacter look={look} action={ACTIONS[i]} />
+            <StandingCharacter
+              key={move?.character === c ? move.n : 'still'}
+              look={look}
+              action={move?.character === c ? move.action : null}
+              waveArm={c % 2 === 1 ? 'l' : 'r'}
+            />
           </g>
         )
       })}
