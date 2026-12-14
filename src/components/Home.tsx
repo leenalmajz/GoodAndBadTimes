@@ -1,6 +1,6 @@
 import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
-import { URGENT_EMOTIONS, moodLabel } from '../emotions'
+import { URGENT_EMOTIONS } from '../emotions'
 import type { Saved } from './CheckIn'
 import { MoodChart } from './MoodChart'
 import { MoodFace } from './MoodFace'
@@ -17,7 +17,6 @@ export function Home({
   onPick: (path: Path) => void
   onCheckIn: () => void
 }) {
-  const recent = useQuery(api.moodLogs.mine, { limit: 5 })
   const unopenedPostcards = useQuery(api.postcards.unopenedCount) ?? 0
   const unopenedVideos = useQuery(api.videoMessages.unopenedCount) ?? 0
   const wrappedGifts = useQuery(api.gifts.unopenedCount) ?? 0
@@ -84,40 +83,9 @@ export function Home({
 
       <MoodChart />
 
-      <section className="card">
-        <h2>Recent check-ins</h2>
-        {recent === undefined ? (
-          <p className="muted small">Loading…</p>
-        ) : recent.length === 0 ? (
-          <p className="muted small">No check-ins yet.</p>
-        ) : (
-          <ul className="recent">
-            {recent.map((log) => (
-              <li key={log._id}>
-                <MoodFace score={log.score} size={36} />
-                <div>
-                  <div className="recent-top">
-                    <strong>{moodLabel(log.score)}</strong>
-                    <span className="muted small">{formatTime(log._creationTime)}</span>
-                  </div>
-                  {log.emotions.length > 0 && <div className="muted small">{log.emotions.join(' · ')}</div>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
       <button type="button" className="secondary" onClick={onCheckIn}>
         {saved ? 'New check-in' : 'Check in now'}
       </button>
     </main>
   )
-}
-
-function formatTime(ms: number): string {
-  const d = new Date(ms)
-  const sameDay = d.toDateString() === new Date().toDateString()
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  return sameDay ? time : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`
 }

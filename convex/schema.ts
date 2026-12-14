@@ -8,7 +8,12 @@ export default defineSchema({
   users: defineTable({
     character: v.optional(v.number()),
     role: v.optional(v.literal('admin')),
-  }).index('by_role', ['role']),
+    // Check-in reminders 3 times a day, in the user's own time zone (IANA name, e.g. "Europe/Vienna").
+    checkInReminders: v.optional(v.boolean()),
+    timeZone: v.optional(v.string()),
+  })
+    .index('by_role', ['role'])
+    .index('by_check_in_reminders', ['checkInReminders']),
 
   moodLogs: defineTable({
     userId: v.id('users'),

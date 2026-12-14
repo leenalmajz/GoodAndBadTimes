@@ -134,6 +134,8 @@ export function Buddies({ onBack }: { onBack: () => void }) {
 
       <AlertsOnThisDevice />
 
+      <CheckInReminders />
+
       <section className="card">
         <h2>Account</h2>
         <p className="muted small">
@@ -225,6 +227,42 @@ function BuddyCard({ buddy: b, onClose }: { buddy: Buddy; onClose: () => void })
 }
 
 /** Lets a buddy turn on push alerts for this phone. */
+/** Optional nudges to check in, morning, afternoon and evening. */
+function CheckInReminders() {
+  const me = useQuery(api.users.me)
+  const setReminders = useMutation(api.users.setCheckInReminders)
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const on = me?.checkInReminders === true
+
+  // Travelled? Keep the reminders on this phone's local time.
+  useEffect(() => {
+    if (on && me?.timeZone !== timeZone) void setReminders({ on: true, timeZone })
+  }, [on, me?.timeZone, timeZone, setReminders])
+
+  return (
+    <section className="card">
+      <h2>Check-in reminders</h2>
+      <div className="buddy-card-settings">
+        <label className="toggle-row">
+          <input
+            type="checkbox"
+            checked={on}
+            disabled={me === undefined}
+            onChange={(e) => void setReminders({ on: e.target.checked, timeZone })}
+          />
+          <span>
+            <strong>Remind me to check in</strong>
+            <span className="muted small">
+              A gentle notification at 9:00, 14:00 and 20:00, skipped if you checked in shortly before. Needs alerts on
+              this phone.
+            </span>
+          </span>
+        </label>
+      </div>
+    </section>
+  )
+}
+
 function AlertsOnThisDevice() {
   const publicKey = useQuery(api.pushStore.publicKey)
   const subscribe = useMutation(api.pushStore.subscribe)

@@ -79,6 +79,12 @@ function toPoints(range: Range, logs: { at: number; score: number }[]): Point[] 
     }))
 }
 
+/** "14:30", with "Yesterday" in front when the 24-hour list reaches back into yesterday. */
+function checkInTime(at: number, markYesterday: boolean) {
+  const time = new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return markYesterday && startOfDay(at) < startOfDay(Date.now()) ? `Yesterday, ${time}` : time
+}
+
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(320)
@@ -102,6 +108,14 @@ export function MoodChart() {
   const points = useMemo(() => toPoints(range, logs ?? []), [range, logs])
   const [boxRef, width] = useWidth()
   const [hover, setHover] = useState<number | null>(null)
+  // 7 days / month: the day whose check-ins are listed (the latest day with any, until one is tapped).
+  const [pickedDay, setPickedDay] = useState<number | null>(null)
+  const latestDay = points.length > 0 ? startOfDay(points.at(-1)!.at) : null
+  const shownDay = range === 'day' ? null : (pickedDay ?? latestDay)
+  const listed = (logs ?? [])
+    .filter((l) => shownDay === null || startOfDay(l.at) === shownDay)
+    .slice()
+    .reverse()
 
   const plotW = Math.max(100, width - PAD.left - PAD.right)
   const plotH = HEIGHT - PAD.top - PAD.bottom
@@ -148,6 +162,7 @@ export function MoodChart() {
                 setRange(r.id)
                 setNow(Date.now())
                 setHover(null)
+                setPickedDay(null)
               }}
             >
               {r.label}
@@ -180,7 +195,11 @@ export function MoodChart() {
               : `Mood chart: mostly ${moodLabel(average).toLowerCase()}, ${points.length} points`
           }
           onPointerMove={(e) => setHover(nearest(e.clientX, e.currentTarget))}
-          onPointerDown={(e) => setHover(nearest(e.clientX, e.currentTarget))}
+          onPointerDown={(e) => {
+            const i = nearest(e.clientX, e.currentTarget)
+            setHover(i)
+            if (i !== null && range !== 'day') setPickedDay(startOfDay(points[i].at))
+          }}
           onPointerLeave={(e) => {
             if (e.pointerType === 'mouse') setHover(null)
           }}
@@ -199,10 +218,10 @@ export function MoodChart() {
           {points.map((p, i) => (
             <circle
               key={p.at}
-              className="mood-dot"
+              className={shownDay !== null && startOfDay(p.at) === shownDay ? 'mood-dot mood-dot-picked' : 'mood-dot'}
               cx={x(p.at)}
               cy={y(p.score)}
-              r={hover === i ? 6 : points.length > 20 ? 3 : 4}
+              r={hover === i || (shownDay !== null && startOfDay(p.at) === shownDay) ? 6 : points.length > 20 ? 3 : 4}
             />
           ))}
         </svg>
@@ -224,6 +243,35 @@ export function MoodChart() {
               </span>
             </span>
           </div>
+        )}
+      </div>
+
+      <div className="mood-list">
+        <h3>
+          {range === 'day'
+            ? 'Check-ins in the last 24 hours'
+            : shownDay === null
+              ? 'Check-ins'
+              : new Date(shownDay).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}
+        </h3>
+        {range !== 'day' && points.length > 1 && <p className="muted small">Tap a day on the chart to see its check-ins.</p>}
+        {logs === undefined ? null : listed.length === 0 ? (
+          <p className="muted small">No check-ins yet.</p>
+        ) : (
+          <ul className="recent">
+            {listed.map((log) => (
+              <li key={log._id}>
+                <MoodFace score={log.score} size={36} />
+                <div>
+                  <div className="recent-top">
+                    <strong>{moodLabel(log.score)}</strong>
+                    <span className="muted small">{checkInTime(log.at, range === 'day')}</span>
+                  </div>
+                  {log.emotions.length > 0 && <div className="muted small">{log.emotions.join(' · ')}</div>}
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 

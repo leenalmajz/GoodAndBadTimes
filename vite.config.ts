@@ -27,6 +27,13 @@ export default defineConfig({
           method: 'GET',
           params: { title: 'title', text: 'text', url: 'url' },
         },
+        // Long-press the app icon (Android, desktop): log your mood in one tap.
+        shortcuts: [
+          { name: '😄 Really good', short_name: 'Really good', url: '/quick-check-in?score=92', icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }] },
+          { name: '🙂 Okay', short_name: 'Okay', url: '/quick-check-in?score=65', icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }] },
+          { name: '😟 Having a hard time', short_name: 'Hard time', url: '/quick-check-in?score=25', icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }] },
+          { name: '😢 Really struggling', short_name: 'Struggling', url: '/quick-check-in?score=8', icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }] },
+        ],
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
