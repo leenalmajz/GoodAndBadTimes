@@ -2,7 +2,7 @@ import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server'
-import { adminId, isAdmin, requireAdmin, requireUser } from './lib'
+import { adminIds, isAdmin, requireAdmin, requireUser } from './lib'
 
 const MAX_LENGTH = 2000
 const MAX_PER_DAY = 10
@@ -34,11 +34,11 @@ function cleanText(text: string) {
 
 const snippet = (text: string) => (text.length > 120 ? `${text.slice(0, 117)}…` : text)
 
-/** Tell the admin. Never says who wrote the idea. */
+/** Tell the admins. Never says who wrote the idea. */
 async function notifyAdmin(ctx: MutationCtx, title: string, text: string) {
-  const admin = await adminId(ctx)
-  if (!admin) return
-  await ctx.scheduler.runAfter(0, internal.push.sendUserPush, { userId: admin, title, body: snippet(text), tag: 'idea-admin' })
+  for (const admin of await adminIds(ctx)) {
+    await ctx.scheduler.runAfter(0, internal.push.sendUserPush, { userId: admin, title, body: snippet(text), tag: 'idea-admin' })
+  }
 }
 
 const STATUS_NEWS = {

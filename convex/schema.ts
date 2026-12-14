@@ -4,7 +4,11 @@ import { v } from 'convex/values'
 export default defineSchema({
   // Usernames and passkeys live in the Convex Auth components, not here.
   // character: which Purple Corn character draws this person in hugs and songs (src/lib/characters.ts).
-  users: defineTable({ character: v.optional(v.number()) }),
+  // role: 'admin' reads and answers ideas (set with `npx convex run users:setRole`). Missing = regular user.
+  users: defineTable({
+    character: v.optional(v.number()),
+    role: v.optional(v.literal('admin')),
+  }).index('by_role', ['role']),
 
   moodLogs: defineTable({
     userId: v.id('users'),
