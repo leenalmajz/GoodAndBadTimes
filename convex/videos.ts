@@ -117,13 +117,21 @@ function toFeedItem(video: Doc<'funnyVideos'>) {
 
 const FEED_LIMIT = 300
 
+const allItem = v.object({
+  _id: v.id('funnyVideos'),
+  youtubeId: v.string(),
+  title: v.string(),
+  isShort: v.boolean(),
+  watched: v.boolean(),
+})
+
 /**
  * Every video in the feed, without the ones the user marked "not funny anymore".
- * The app shuffles them, so each visit shows them in a new order.
+ * The app shuffles them (ones already watched go last), so each visit shows a new order.
  */
 export const all = query({
   args: {},
-  returns: v.array(feedItem),
+  returns: v.array(allItem),
   handler: async (ctx) => {
     const me = await requireUser(ctx)
     const hiddenRows = await ctx.db
@@ -131,10 +139,30 @@ export const all = query({
       .withIndex('by_user_and_video', (q) => q.eq('userId', me))
       .take(FEED_LIMIT)
     const hidden = new Set(hiddenRows.map((h) => h.videoId))
+    const watchedRows = await ctx.db
+      .query('watchedVideos')
+      .withIndex('by_user_and_video', (q) => q.eq('userId', me))
+      .take(FEED_LIMIT)
+    const watched = new Set(watchedRows.map((w) => w.videoId))
     const videos = await ctx.db.query('funnyVideos').order('desc').take(FEED_LIMIT)
     return videos
       .filter((video) => !hidden.has(video._id))
-      .map(toFeedItem)
+      .map((video) => ({ ...toFeedItem(video), watched: watched.has(video._id) }))
+  },
+})
+
+/** Watched for 20 seconds: show it after the ones I haven't seen. */
+export const markWatched = mutation({
+  args: { videoId: v.id('funnyVideos') },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const me = await requireUser(ctx)
+    const existing = await ctx.db
+      .query('watchedVideos')
+      .withIndex('by_user_and_video', (q) => q.eq('userId', me).eq('videoId', args.videoId))
+      .first()
+    if (!existing) await ctx.db.insert('watchedVideos', { userId: me, videoId: args.videoId })
+    return null
   },
 })
 
