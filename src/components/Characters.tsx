@@ -153,7 +153,12 @@ function frontHair(style: HairStyle): ReactNode {
 export function BackHairArt({ look }: { look: Look }) {
   const shapes = backHairShapes(look.style)
   if (!shapes) return null
-  return <g className={`hug-hair hair-${look.hair}`}>{shapes}</g>
+  return (
+    <>
+      <g className="hug-hair-outline">{shapes}</g>
+      <g className={`hug-hair hair-${look.hair}`}>{shapes}</g>
+    </>
+  )
 }
 
 /** The face and the hair in front of it. */
@@ -161,6 +166,7 @@ export function HeadArt({ look }: { look: Look }) {
   return (
     <g className={`skin-${look.skin}`}>
       <circle className="hug-face" cx="0" cy="0" r="24" />
+      <g className="hug-hair-outline">{frontHair(look.style)}</g>
       <g className={`hug-hair hair-${look.hair}`}>{frontHair(look.style)}</g>
       <Face />
     </g>
@@ -203,7 +209,7 @@ export function TallBody() {
   return <path className="hug-body right" d="M-36 34 Q0 18 36 34 L44 96 L-44 96 Z" />
 }
 
-/** The shorter one's purple top. */
-export function ShortBody() {
-  return <path className="hug-body left" d="M-26 35 Q0 19 26 35 L38 90 L-38 90 Z" />
+/** The shorter one's top: purple, or teal (`side="right"`) when both are short. */
+export function ShortBody({ side = 'left' }: { side?: 'left' | 'right' }) {
+  return <path className={`hug-body ${side}`} d="M-26 35 Q0 19 26 35 L38 90 L-38 90 Z" />
 }
