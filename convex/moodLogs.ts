@@ -123,3 +123,18 @@ export const mine = query({
       .take(limit)
   },
 })
+
+/** My check-ins since a time (for the mood chart), oldest first. Only the time and score. */
+export const since = query({
+  args: { since: v.number() },
+  returns: v.array(v.object({ at: v.number(), score: v.number() })),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return []
+    const logs = await ctx.db
+      .query('moodLogs')
+      .withIndex('by_user', (q) => q.eq('userId', userId).gte('_creationTime', args.since))
+      .take(1000)
+    return logs.map((l) => ({ at: l._creationTime, score: l.score }))
+  },
+})

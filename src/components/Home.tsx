@@ -2,6 +2,7 @@ import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import { URGENT_EMOTIONS, moodLabel } from '../emotions'
 import type { Saved } from './CheckIn'
+import { MoodChart } from './MoodChart'
 import { MoodFace } from './MoodFace'
 
 export type Path = 'self' | 'give'
@@ -80,6 +81,8 @@ export function Home({
           <span className="path-sub">Send some care to your buddy, or to anyone who needs it</span>
         </span>
       </button>
+
+      <MoodChart />
 
       <section className="card">
         <h2>Recent check-ins</h2>
