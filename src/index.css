@@ -5201,3 +5201,105 @@ button.gift-stage .giftbox:not(.opening) {
   align-items: flex-end;
   gap: 6px;
 }
+
+/* Mood chart (home) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.mood-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mood-chart-head h2 {
+  margin: 0;
+}
+.mood-chart-sub {
+  margin: 6px 0 8px;
+}
+.mood-tabs {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--purple-soft);
+}
+.mood-tab {
+  min-height: 34px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--purple-dark);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.mood-tab[aria-selected='true'] {
+  background: var(--purple);
+  color: #fff;
+}
+.mood-plot {
+  position: relative;
+}
+.mood-plot svg {
+  display: block;
+  touch-action: pan-y;
+}
+.mood-axis-face {
+  position: absolute;
+  left: 2px;
+  line-height: 0;
+  pointer-events: none;
+}
+.mood-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.mood-tick {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.mood-area {
+  fill: var(--purple);
+  opacity: 0.1;
+}
+.mood-line {
+  fill: none;
+  stroke: var(--purple);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.mood-dot {
+  fill: var(--purple);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+.mood-crosshair {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.mood-tooltip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 2px 12px rgb(42 31 69 / 18%);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mood-tooltip > span {
+  display: flex;
+  flex-direction: column;
+}
