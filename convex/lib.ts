@@ -20,12 +20,21 @@ export async function characterOf(ctx: QueryCtx, userId: Id<'users'>): Promise<n
   return user?.character ?? 1
 }
 
-/** Does this link give `holder` the emergency rights of the other person in it? */
-function grantsTo(link: Doc<'buddyLinks'>, holder: Id<'users'>): boolean {
-  if (link.status !== 'accepted') return false
-  if (link.buddyId === holder) return link.ownerGrants !== false
-  if (link.ownerId === holder) return link.buddyGrants === true
-  return false
+/** What one person in a buddy link (the giver) lets the other one have. */
+export type Sharing = { emergency: boolean; checkIns: boolean; lowAlerts: boolean }
+
+/** What `giver` shares with the other person in this link. Nothing until the link is accepted. */
+export function sharingOf(link: Doc<'buddyLinks'>, giver: Id<'users'>): Sharing {
+  if (link.status !== 'accepted') return { emergency: false, checkIns: false, lowAlerts: false }
+  const asOwner = link.ownerId === giver
+  const emergency = asOwner ? link.ownerGrants !== false : link.buddyGrants === true
+  const checkIns = (asOwner ? link.ownerShowsCheckIns : link.buddyShowsCheckIns) ?? true
+  const lowAlerts = (asOwner ? link.ownerLowAlerts : link.buddyLowAlerts) ?? emergency
+  return { emergency, checkIns: emergency && checkIns, lowAlerts }
+}
+
+function otherIn(link: Doc<'buddyLinks'>, userId: Id<'users'>): Id<'users'> {
+  return link.ownerId === userId ? link.buddyId : link.ownerId
 }
 
 /** Everyone a user is connected to, in either direction (pending included). */
@@ -41,17 +50,20 @@ export async function linksOf(ctx: QueryCtx, userId: Id<'users'>): Promise<Doc<'
   return [...asOwner, ...asBuddy]
 }
 
-/** The buddies a user has given emergency rights to: they get the SOS and hard-days alerts. */
+/** The buddies a user has given emergency rights to: they get the corn alert. */
 export async function emergencyContacts(ctx: QueryCtx, userId: Id<'users'>): Promise<Id<'users'>[]> {
   const links = await linksOf(ctx, userId)
-  return links.flatMap((l) => {
-    const other = l.ownerId === userId ? l.buddyId : l.ownerId
-    return grantsTo(l, other) ? [other] : []
-  })
+  return links.flatMap((l) => (sharingOf(l, userId).emergency ? [otherIn(l, userId)] : []))
 }
 
-/** Has `person` given `holder` emergency rights? */
-export async function hasEmergencyRights(ctx: QueryCtx, person: Id<'users'>, holder: Id<'users'>): Promise<boolean> {
+/** The buddies a user lets know when they've had a few hard days in a row. */
+export async function lowAlertContacts(ctx: QueryCtx, userId: Id<'users'>): Promise<Id<'users'>[]> {
+  const links = await linksOf(ctx, userId)
+  return links.flatMap((l) => (sharingOf(l, userId).lowAlerts ? [otherIn(l, userId)] : []))
+}
+
+/** What `person` shares with `holder`, or nothing when they aren't buddies. */
+export async function sharingWith(ctx: QueryCtx, person: Id<'users'>, holder: Id<'users'>): Promise<Sharing> {
   for (const [ownerId, buddyId] of [
     [person, holder],
     [holder, person],
@@ -60,15 +72,23 @@ export async function hasEmergencyRights(ctx: QueryCtx, person: Id<'users'>, hol
       .query('buddyLinks')
       .withIndex('by_owner_and_buddy', (q) => q.eq('ownerId', ownerId).eq('buddyId', buddyId))
       .unique()
-    if (link && grantsTo(link, holder)) return true
+    if (link) return sharingOf(link, person)
   }
-  return false
+  return { emergency: false, checkIns: false, lowAlerts: false }
+}
+
+/** Has `person` given `holder` emergency rights? */
+export async function hasEmergencyRights(ctx: QueryCtx, person: Id<'users'>, holder: Id<'users'>): Promise<boolean> {
+  return (await sharingWith(ctx, person, holder)).emergency
 }
 
 /** The people whose emergency rights a user holds. */
 export async function emergencyRightsHeld(ctx: QueryCtx, holder: Id<'users'>): Promise<Id<'users'>[]> {
   const links = await linksOf(ctx, holder)
-  return links.flatMap((l) => (grantsTo(l, holder) ? [l.ownerId === holder ? l.buddyId : l.ownerId] : []))
+  return links.flatMap((l) => {
+    const other = otherIn(l, holder)
+    return sharingOf(l, other).emergency ? [other] : []
+  })
 }
 
 export const MAX_BUDDIES = 20

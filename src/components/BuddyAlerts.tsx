@@ -18,9 +18,7 @@ export function BuddyAlerts({ floating = false }: { floating?: boolean }) {
       {alerts.map((a) => (
         <section key={a.alertId} className="card alert-card" role="alert">
           <h2>💜 {a.username} needs you now</h2>
-          <p className="small">
-            They held their corn at {time(a.lastSentAt)}. Call or text them, or go to them if you can.
-          </p>
+          <p className="small">They held their corn at {time(a.lastSentAt)}. Call or text them, or go to them if you can.</p>
           {a.acknowledgedByMe ? (
             <p className="small">
               <strong>✓ You told {a.username} you're on it.</strong>
@@ -33,14 +31,12 @@ export function BuddyAlerts({ floating = false }: { floating?: boolean }) {
               </button>
             </>
           )}
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => setOpen(open === a.alertId ? null : a.alertId)}
-          >
-            {open === a.alertId ? 'Hide' : 'See'} their recent check-ins ({a.logs.length})
-          </button>
-          {open === a.alertId && (
+          {a.showsCheckIns && (
+            <button type="button" className="link-button" onClick={() => setOpen(open === a.alertId ? null : a.alertId)}>
+              {open === a.alertId ? 'Hide' : 'See'} their recent check-ins ({a.logs.length})
+            </button>
+          )}
+          {a.showsCheckIns && open === a.alertId && (
             <>
               {a.logs.length === 0 ? (
                 <p className="muted small">No check-ins in the last 2 days.</p>

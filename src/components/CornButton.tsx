@@ -132,9 +132,9 @@ function SosSheet({
 
         {kind === 'no-buddy' && (
           <>
-            <h2>No one has your emergency rights yet</h2>
+            <h2>No one is in your emergency corn yet</h2>
             <p className="muted">
-              Open Buddies and tap someone you trust to give them emergency rights, so the corn can reach them.
+              Open Buddies, tap someone you trust and turn on Emergency Purple Corn, so the corn can reach them.
             </p>
             <CrisisLink />
             <button type="button" className="primary" onClick={onOpenBuddies}>

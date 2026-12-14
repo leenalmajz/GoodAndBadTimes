@@ -1,15 +1,20 @@
 import { v } from 'convex/values'
 import { components } from './_generated/api'
 import { mutation, query } from './_generated/server'
-import { MAX_BUDDIES, linksOf, requireUser, usernameOf } from './lib'
+import { MAX_BUDDIES, characterOf, linksOf, requireUser, sharingOf, usernameOf } from './lib'
 
 const buddyView = v.object({
   linkId: v.id('buddyLinks'),
   username: v.string(),
+  character: v.number(),
   /** accepted, a request I sent, or a request waiting for my answer */
   state: v.union(v.literal('accepted'), v.literal('sent'), v.literal('incoming')),
   /** I've given them my emergency rights */
   iGrant: v.boolean(),
+  /** With my emergency rights, they also see my recent check-ins while I hold the corn */
+  iShowCheckIns: v.boolean(),
+  /** They get a heads-up when I've had a few hard days in a row */
+  iSendLowAlerts: v.boolean(),
   /** They've given me their emergency rights */
   theyGrant: v.boolean(),
 })
@@ -45,8 +50,13 @@ export const request = mutation({
 })
 
 /** Give or take back a buddy's emergency rights: your corn SOS, your recent check-ins, a heads-up after hard days. */
-export const setEmergency = mutation({
-  args: { linkId: v.id('buddyLinks'), grant: v.boolean() },
+/** Change one thing I share with a buddy: emergency rights, my check-ins with them, or the hard-days heads-up. */
+export const setSharing = mutation({
+  args: {
+    linkId: v.id('buddyLinks'),
+    what: v.union(v.literal('emergency'), v.literal('checkIns'), v.literal('lowAlerts')),
+    on: v.boolean(),
+  },
   returns: v.null(),
   handler: async (ctx, args) => {
     const me = await requireUser(ctx)
@@ -54,8 +64,15 @@ export const setEmergency = mutation({
     if (!link || link.status !== 'accepted' || (link.ownerId !== me && link.buddyId !== me)) {
       throw new Error('Buddy not found')
     }
-    if (link.ownerId === me) await ctx.db.patch('buddyLinks', link._id, { ownerGrants: args.grant })
-    else await ctx.db.patch('buddyLinks', link._id, { buddyGrants: args.grant })
+    const owner = link.ownerId === me
+    // Pin the hard-days setting before emergency rights change, since a missing one follows them.
+    const pinned = sharingOf(link, me)
+    const field = {
+      emergency: owner ? 'ownerGrants' : 'buddyGrants',
+      checkIns: owner ? 'ownerShowsCheckIns' : 'buddyShowsCheckIns',
+      lowAlerts: owner ? 'ownerLowAlerts' : 'buddyLowAlerts',
+    } as const
+    await ctx.db.patch('buddyLinks', link._id, { [field.lowAlerts]: pinned.lowAlerts, [field[args.what]]: args.on })
     return null
   },
 })
@@ -99,12 +116,17 @@ export const overview = query({
       links.map(async (l) => {
         const iOwn = l.ownerId === me
         const accepted = l.status === 'accepted'
+        const other = iOwn ? l.buddyId : l.ownerId
+        const mine = sharingOf(l, me)
         return {
           linkId: l._id,
-          username: await usernameOf(ctx, iOwn ? l.buddyId : l.ownerId),
+          username: await usernameOf(ctx, other),
+          character: await characterOf(ctx, other),
           state: accepted ? ('accepted' as const) : iOwn ? ('sent' as const) : ('incoming' as const),
-          iGrant: accepted && (iOwn ? l.ownerGrants !== false : l.buddyGrants === true),
-          theyGrant: accepted && (iOwn ? l.buddyGrants === true : l.ownerGrants !== false),
+          iGrant: mine.emergency,
+          iShowCheckIns: mine.checkIns,
+          iSendLowAlerts: mine.lowAlerts,
+          theyGrant: sharingOf(l, other).emergency,
         }
       }),
     )

@@ -3,7 +3,7 @@ import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import { type MutationCtx, mutation, query } from './_generated/server'
 import { getAuthUserId } from '@convex-dev/auth/server'
-import { emergencyContacts, usernameOf } from './lib'
+import { lowAlertContacts, usernameOf } from './lib'
 
 const MAX_EMOTIONS = 30
 const MAX_EMOTION_LENGTH = 40
@@ -92,7 +92,7 @@ async function maybeAlertHardDays(ctx: MutationCtx, userId: Id<'users'>, tzOffse
     .unique()
   if (last && now - last.sentAt < HARD_DAYS_ALERT_GAP_MS) return
 
-  const contacts = await emergencyContacts(ctx, userId)
+  const contacts = await lowAlertContacts(ctx, userId)
   if (contacts.length === 0) return
   if (last) await ctx.db.patch('badDayAlerts', last._id, { sentAt: now })
   else await ctx.db.insert('badDayAlerts', { userId, sentAt: now })

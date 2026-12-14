@@ -1,8 +1,12 @@
 import { useAuthActions } from '@convex-dev/auth/react'
 import { useMutation, useQuery } from 'convex/react'
+import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { currentSubscription, pushSupport, subscribeDevice } from '../lib/push'
+import { CharacterPortrait } from './Characters'
+
+type Buddy = NonNullable<FunctionReturnType<typeof api.buddies.overview>>['buddies'][number]
 
 const REQUEST_ERRORS = {
   NOT_FOUND: "There's no one with that username. Check the spelling with them.",
@@ -16,8 +20,6 @@ export function Buddies({ onBack }: { onBack: () => void }) {
   const me = useQuery(api.users.me)
   const request = useMutation(api.buddies.request)
   const respond = useMutation(api.buddies.respond)
-  const remove = useMutation(api.buddies.remove)
-  const setEmergency = useMutation(api.buddies.setEmergency)
   const { signOut } = useAuthActions()
   const [username, setUsername] = useState('')
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
@@ -27,6 +29,7 @@ export function Buddies({ onBack }: { onBack: () => void }) {
   const all = overview?.buddies ?? []
   const incoming = all.filter((b) => b.state === 'incoming')
   const buddies = all.filter((b) => b.state !== 'incoming')
+  const open = buddies.find((b) => b.linkId === openId)
 
   return (
     <main className="screen checkin">
@@ -68,74 +71,25 @@ export function Buddies({ onBack }: { onBack: () => void }) {
 
       <section className="card">
         <h2>Your buddies</h2>
-        <p className="muted small">
-          Tap a buddy to give them <strong>emergency rights</strong>. Only buddies with your emergency rights get the corn alert.
-        </p>
+        <p className="muted small">Tap a buddy to choose what they get from you.</p>
         {buddies.length > 0 && (
           <ul className="people buddy-list">
-            {buddies.map((b) => {
-              const open = openId === b.linkId
-              return (
-                <li key={b.linkId} className={open ? 'open' : undefined}>
-                  <button
-                    type="button"
-                    className="buddy-row"
-                    aria-expanded={open}
-                    onClick={() => setOpenId(open ? null : b.linkId)}
-                  >
-                    <span>
-                      <strong>{b.username}</strong>
-                      <span className="muted small buddy-status">
-                        {b.state === 'sent'
-                          ? 'Waiting for them to accept'
-                          : [b.iGrant && '🌽 Has your emergency rights', b.theyGrant && 'You have theirs']
-                              .filter(Boolean)
-                              .join(' · ') || 'Buddy ✓'}
-                      </span>
+            {buddies.map((b) => (
+              <li key={b.linkId}>
+                <button type="button" className="buddy-row" onClick={() => setOpenId(b.linkId)}>
+                  <CharacterPortrait character={b.character} size={44} />
+                  <span>
+                    <strong>{b.username}</strong>
+                    <span className="muted small buddy-status">
+                      {b.state === 'sent' ? 'Waiting for them to accept' : b.iGrant ? '🌽 In your emergency corn' : 'Buddy ✓'}
                     </span>
-                    <span className="buddy-chevron" aria-hidden="true">
-                      ›
-                    </span>
-                  </button>
-                  {open && (
-                    <div className="buddy-panel">
-                      {b.state === 'accepted' ? (
-                        <>
-                          <label className="toggle-row">
-                            <input
-                              type="checkbox"
-                              checked={b.iGrant}
-                              onChange={(e) => void setEmergency({ linkId: b.linkId, grant: e.target.checked })}
-                            />
-                            Give {b.username} emergency rights
-                          </label>
-                          <p className="muted small">
-                            They'll get an alert when you hold the corn and can see your check-ins from the last 2 days, for 4
-                            hours. If you've had a few hard days in a row, they'll get a gentle heads-up to check in on you.
-                          </p>
-                          {b.theyGrant && (
-                            <p className="small">
-                              💜 {b.username} gave you their emergency rights, so you'll hear when they need you.
-                            </p>
-                          )}
-                        </>
-                      ) : (
-                        <p className="muted small">Once {b.username} accepts, you can give them emergency rights here.</p>
-                      )}
-                      <button
-                        type="button"
-                        className="small-button"
-                        onClick={() => {
-                          if (confirm(`Remove ${b.username} as your buddy?`)) void remove({ linkId: b.linkId })
-                        }}
-                      >
-                        {b.state === 'sent' ? 'Cancel request' : 'Remove buddy'}
-                      </button>
-                    </div>
-                  )}
-                </li>
-              )
-            })}
+                  </span>
+                  <span className="buddy-chevron" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+              </li>
+            ))}
           </ul>
         )}
         <form
@@ -176,6 +130,8 @@ export function Buddies({ onBack }: { onBack: () => void }) {
         {message && <p className={message.kind === 'error' ? 'error small' : 'small'}>{message.text}</p>}
       </section>
 
+      {open && <BuddyCard buddy={open} onClose={() => setOpenId(null)} />}
+
       <AlertsOnThisDevice />
 
       <section className="card">
@@ -188,6 +144,83 @@ export function Buddies({ onBack }: { onBack: () => void }) {
         </button>
       </section>
     </main>
+  )
+}
+
+/** One buddy in the middle of the screen: who they are, what they get from you, and removing them. Closes with ✕. */
+function BuddyCard({ buddy: b, onClose }: { buddy: Buddy; onClose: () => void }) {
+  const setSharing = useMutation(api.buddies.setSharing)
+  const remove = useMutation(api.buddies.remove)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const set = (what: 'emergency' | 'checkIns' | 'lowAlerts', on: boolean) => void setSharing({ linkId: b.linkId, what, on })
+
+  return (
+    <div className="buddy-card-backdrop" onClick={onClose}>
+      <div className="buddy-card" role="dialog" aria-modal="true" aria-label={b.username} onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="buddy-card-close" aria-label="Close" onClick={onClose}>
+          ✕
+        </button>
+        <CharacterPortrait character={b.character} size={120} />
+        <h2>{b.username}</h2>
+        {b.state === 'sent' ? (
+          <p className="muted small">Waiting for {b.username} to accept your request.</p>
+        ) : (
+          <>
+            {b.theyGrant && <p className="buddy-card-they">🌽 {b.username} added you to their emergency Purple Corn</p>}
+            <div className="buddy-card-settings">
+              <label className="toggle-row">
+                <input type="checkbox" checked={b.iGrant} onChange={(e) => set('emergency', e.target.checked)} />
+                <span>
+                  <strong>Emergency Purple Corn</strong>
+                  <span className="muted small">They get an alert when you hold the corn.</span>
+                </span>
+              </label>
+              <label className={`toggle-row${b.iGrant ? '' : ' disabled'}`}>
+                <input
+                  type="checkbox"
+                  disabled={!b.iGrant}
+                  checked={b.iShowCheckIns}
+                  onChange={(e) => set('checkIns', e.target.checked)}
+                />
+                <span>
+                  <strong>See how you've been</strong>
+                  <span className="muted small">
+                    {b.iGrant
+                      ? 'With the alert, they can see your check-ins from the last 2 days, for 4 hours. Never your notes.'
+                      : 'Turn on Emergency Purple Corn first.'}
+                  </span>
+                </span>
+              </label>
+              <label className="toggle-row">
+                <input type="checkbox" checked={b.iSendLowAlerts} onChange={(e) => set('lowAlerts', e.target.checked)} />
+                <span>
+                  <strong>Feeling low heads-up</strong>
+                  <span className="muted small">After a few hard days in a row, they get a gentle nudge to check in on you.</span>
+                </span>
+              </label>
+            </div>
+          </>
+        )}
+        <button
+          type="button"
+          className="secondary buddy-card-remove"
+          onClick={() => {
+            if (confirm(`Remove ${b.username} as your buddy?`)) {
+              void remove({ linkId: b.linkId })
+              onClose()
+            }
+          }}
+        >
+          {b.state === 'sent' ? 'Cancel request' : `Remove ${b.username}`}
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -216,7 +249,7 @@ function AlertsOnThisDevice() {
     <section className="card">
       <h2>Alerts on this phone</h2>
       <p className="muted small">
-        Turn this on so you get notifications from your buddies, like when someone who gave you emergency rights holds their corn,
+        Turn this on so you get notifications from your buddies, like when someone who added you to their emergency corn holds it,
         even when the app is closed.
       </p>
       {support === 'needs-install' && (

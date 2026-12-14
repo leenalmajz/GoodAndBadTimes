@@ -1,7 +1,15 @@
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
-import { SOS_WINDOW_MS, emergencyContacts, emergencyRightsHeld, hasEmergencyRights, requireUser, usernameOf } from './lib'
+import {
+  SOS_WINDOW_MS,
+  emergencyContacts,
+  emergencyRightsHeld,
+  hasEmergencyRights,
+  requireUser,
+  sharingWith,
+  usernameOf,
+} from './lib'
 
 const RESEND_COOLDOWN_MS = 60 * 1000
 const LOG_LOOKBACK_MS = 48 * 60 * 60 * 1000
@@ -148,6 +156,7 @@ export const forMe = query({
       expiresAt: v.number(),
       acknowledgedByMe: v.boolean(),
       acknowledgedByName: v.optional(v.string()),
+      showsCheckIns: v.boolean(),
       logs: v.array(
         v.object({
           _id: v.id('moodLogs'),
@@ -172,11 +181,15 @@ export const forMe = query({
         .withIndex('by_user_and_status', (q) => q.eq('userId', personId).eq('status', 'active'))
         .first()
       if (!alert || alert.expiresAt <= now) continue
-      const logs = await ctx.db
-        .query('moodLogs')
-        .withIndex('by_user', (q) => q.eq('userId', personId).gte('_creationTime', now - LOG_LOOKBACK_MS))
-        .order('desc')
-        .take(30)
+      // Their check-ins only if they chose to show them to me.
+      const showsCheckIns = (await sharingWith(ctx, personId, me)).checkIns
+      const logs = showsCheckIns
+        ? await ctx.db
+            .query('moodLogs')
+            .withIndex('by_user', (q) => q.eq('userId', personId).gte('_creationTime', now - LOG_LOOKBACK_MS))
+            .order('desc')
+            .take(30)
+        : []
       results.push({
         alertId: alert._id,
         username: await usernameOf(ctx, personId),
@@ -184,6 +197,7 @@ export const forMe = query({
         expiresAt: alert.expiresAt,
         acknowledgedByMe: alert.acknowledgedBy === me,
         acknowledgedByName: alert.acknowledgedBy ? await usernameOf(ctx, alert.acknowledgedBy) : undefined,
+        showsCheckIns,
         logs: logs.map(({ _id, _creationTime, score, emotions }) => ({ _id, _creationTime, score, emotions })),
       })
     }

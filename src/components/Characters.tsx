@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { HairStyle, Look } from '../lib/characters'
+import { type HairStyle, type Look, lookOf } from '../lib/characters'
 
 /**
  * The Purple Corn characters, head and shoulders, shared by the hug and the song scenes.
@@ -187,4 +187,16 @@ export function TallBody() {
 /** The shorter one's top: purple, or teal (`side="right"`) when both are short. */
 export function ShortBody({ side = 'left' }: { side?: 'left' | 'right' }) {
   return <path className={`hug-body ${side}`} d="M-26 35 Q0 19 26 35 L38 90 L-38 90 Z" />
+}
+
+/** One person's character on their own, head and shoulders, eyes open: for lists and profiles. */
+export function CharacterPortrait({ character, size = 48 }: { character?: number; size?: number }) {
+  const look = lookOf(character)
+  return (
+    <svg className="character-portrait" width={size} height={size} viewBox="-52 -42 104 104" aria-hidden="true">
+      <BackHair look={look} />
+      {look.tall ? <TallBody /> : <ShortBody />}
+      <HeadArt look={look} />
+    </svg>
+  )
 }

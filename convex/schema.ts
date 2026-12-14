@@ -22,6 +22,14 @@ export default defineSchema({
     status: v.union(v.literal('pending'), v.literal('accepted')),
     ownerGrants: v.optional(v.boolean()), // buddyId has ownerId's emergency rights
     buddyGrants: v.optional(v.boolean()), // ownerId has buddyId's emergency rights
+    // With emergency rights: whether they also see the other's recent check-ins while the corn is held.
+    // Missing = yes, as before.
+    ownerShowsCheckIns: v.optional(v.boolean()),
+    buddyShowsCheckIns: v.optional(v.boolean()),
+    // Whether they get the heads-up after the other has had a few hard days in a row.
+    // Missing = the same as the emergency rights, as before.
+    ownerLowAlerts: v.optional(v.boolean()),
+    buddyLowAlerts: v.optional(v.boolean()),
   })
     .index('by_owner', ['ownerId'])
     .index('by_buddy', ['buddyId'])
