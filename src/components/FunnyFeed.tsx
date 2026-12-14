@@ -1,10 +1,15 @@
-import { useMutation, usePaginatedQuery } from 'convex/react'
-import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery } from 'convex/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { CornButton } from './CornButton'
 
-const PAGE = 6
+/** A number from a string and a seed (FNV-1a), for shuffling in an order that stays put. */
+function hash(text: string, seed: number) {
+  let h = 2166136261 ^ seed
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  return h >>> 0
+}
 
 /** Send a command to a YouTube embed (needs enablejsapi=1). */
 function ytCommand(frame: HTMLIFrameElement | null, func: string, args: unknown[] = []) {
@@ -13,7 +18,14 @@ function ytCommand(frame: HTMLIFrameElement | null, func: string, args: unknown[
 
 /** A full-screen, swipeable feed of funny videos, one per screen. */
 export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpenBuddies: () => void }) {
-  const { results, status, loadMore } = usePaginatedQuery(api.videos.feed, {}, { initialNumItems: PAGE })
+  const results = useQuery(api.videos.all)
+  // A new order every time the feed opens or the page is refreshed. Sorting by a hash
+  // (not reshuffling) keeps the order steady while the feed is open, even as videos come and go.
+  const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31))
+  const shuffled = useMemo(
+    () => (results ?? []).slice().sort((a, b) => hash(a._id, seed) - hash(b._id, seed)),
+    [results, seed],
+  )
   const hide = useMutation(api.videos.hide)
   const [hidden, setHidden] = useState<Set<Id<'funnyVideos'>>>(new Set())
   const [active, setActive] = useState(0)
@@ -21,7 +33,7 @@ export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpe
   const [paused, setPaused] = useState(false)
   const feedRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
-  const videos = results.filter((v) => !hidden.has(v._id))
+  const videos = shuffled.filter((v) => !hidden.has(v._id))
 
   // Track which reel is on screen.
   useEffect(() => {
@@ -42,11 +54,6 @@ export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpe
     return () => observer.disconnect()
   }, [videos.length])
 
-  // Load more before reaching the end.
-  useEffect(() => {
-    if (status === 'CanLoadMore' && active >= videos.length - 2) loadMore(PAGE)
-  }, [active, videos.length, status, loadMore])
-
   // Videos start muted (browsers only autoplay muted); a tap turns sound on.
   const onTap = () => {
     const frame = frameRef.current
@@ -66,7 +73,7 @@ export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpe
   }
 
   let content
-  if (status === 'LoadingFirstPage') {
+  if (results === undefined) {
     content = <div className="feed-message">Loading funny videos…</div>
   } else if (videos.length === 0) {
     content = (
@@ -118,12 +125,10 @@ export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpe
             </button>
           </section>
         ))}
-        {status === 'Exhausted' && (
-          <section className="reel reel-end-card">
-            <p className="feed-emoji">💜</p>
-            <p>That's all for now</p>
-          </section>
-        )}
+        <section className="reel reel-end-card">
+          <p className="feed-emoji">💜</p>
+          <p>That's all for now</p>
+        </section>
       </div>
     )
   }
