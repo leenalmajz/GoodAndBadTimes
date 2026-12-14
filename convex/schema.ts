@@ -65,6 +65,8 @@ export default defineSchema({
     youtubeId: v.string(),
     title: v.string(),
     addedBy: v.id('users'),
+    // A YouTube Short (vertical, no seek bar or rotate button). Missing = not checked yet.
+    isShort: v.optional(v.boolean()),
   })
     .index('by_youtube_id', ['youtubeId'])
     .index('by_added_by', ['addedBy']),

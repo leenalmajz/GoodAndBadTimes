@@ -656,6 +656,33 @@ textarea {
   overflow: hidden;
   background: #000;
 }
+.feed-locked {
+  overflow: hidden;
+}
+.reel-stage {
+  position: absolute;
+  inset: 0;
+}
+/* Sideways: the video fills the screen lengthwise; turn the phone to watch. */
+.reel-stage.rotated {
+  position: fixed;
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  width: 100dvh;
+  height: 100vw;
+  background: #000;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+/* If the phone itself already turned the screen, there's nothing to rotate. */
+@media (orientation: landscape) {
+  .reel-stage.rotated {
+    width: 100vw;
+    height: 100dvh;
+    transform: translate(-50%, -50%);
+  }
+}
 .reel iframe,
 .reel img {
   position: absolute;
@@ -682,7 +709,7 @@ textarea {
 }
 .reel-chip {
   position: absolute;
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: calc(150px + env(safe-area-inset-bottom));
   padding: 8px 14px;
   border-radius: 999px;
   background: rgb(0 0 0 / 55%);
@@ -697,6 +724,80 @@ textarea {
   border-radius: 50%;
   background: rgb(0 0 0 / 45%);
   font-size: 2rem;
+}
+.reel-controls {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reel-stage.rotated .reel-controls {
+  bottom: 16px;
+  left: 24px;
+  right: 24px;
+}
+.reel-seek {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 45%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.reel-time {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: #e8e1f7;
+}
+/* Tall enough to grab with a thumb; the visible track is thin. */
+.reel-seek-bar {
+  flex: 1;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+.reel-seek-track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 30%);
+}
+.reel-seek-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--purple);
+}
+.reel-seek-thumb {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%);
+}
+.reel-rotate {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 45%);
+  color: #fff;
+  font-size: 1.3rem;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 .reel-hide {
   position: absolute;
