@@ -2,7 +2,7 @@ import { useMutation } from 'convex/react'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { HARD_EMOTIONS, LIGHTER_EMOTIONS, moodLabel } from '../emotions'
-import { MoodFace } from './MoodFace'
+import { MyMoodPortrait } from './MoodPortrait'
 
 type Category = 'hard' | 'lighter'
 type CustomEmotions = Record<Category, string[]>
@@ -83,7 +83,7 @@ export function CheckIn({ onDone }: { onDone: (saved: Saved | null) => void }) {
           </button>
         </div>
         <h1>How are you feeling right now?</h1>
-        <MoodFace score={score} />
+        <MyMoodPortrait score={score} size={180} />
         <p className="mood-label" aria-live="polite">
           {moodLabel(score)}
         </p>

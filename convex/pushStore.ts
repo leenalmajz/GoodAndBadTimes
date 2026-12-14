@@ -130,6 +130,19 @@ export const reminderTargets = internalQuery({
   },
 })
 
+/** Everyone with the journal reminder on, and their time zone. */
+export const journalReminderTargets = internalQuery({
+  args: {},
+  returns: v.array(v.object({ userId: v.id('users'), timeZone: v.union(v.string(), v.null()) })),
+  handler: async (ctx) => {
+    const users = await ctx.db
+      .query('users')
+      .withIndex('by_journal_reminder', (q) => q.eq('journalReminder', true))
+      .take(1000)
+    return users.map((u) => ({ userId: u._id, timeZone: u.timeZone ?? null }))
+  },
+})
+
 export const forgetEndpoints = internalMutation({
   args: { endpoints: v.array(v.string()) },
   returns: v.null(),

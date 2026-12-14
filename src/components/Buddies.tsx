@@ -231,17 +231,22 @@ function BuddyCard({ buddy: b, onClose }: { buddy: Buddy; onClose: () => void })
 function CheckInReminders() {
   const me = useQuery(api.users.me)
   const setReminders = useMutation(api.users.setCheckInReminders)
+  const setJournalReminder = useMutation(api.users.setJournalReminder)
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const on = me?.checkInReminders === true
+  const journalOn = me?.journalReminder === true
 
   // Travelled? Keep the reminders on this phone's local time.
   useEffect(() => {
-    if (on && me?.timeZone !== timeZone) void setReminders({ on: true, timeZone })
-  }, [on, me?.timeZone, timeZone, setReminders])
+    if (me && me.timeZone !== timeZone) {
+      if (on) void setReminders({ on: true, timeZone })
+      else if (journalOn) void setJournalReminder({ on: true, timeZone })
+    }
+  }, [me, on, journalOn, timeZone, setReminders, setJournalReminder])
 
   return (
     <section className="card">
-      <h2>Check-in reminders</h2>
+      <h2>Reminders</h2>
       <div className="buddy-card-settings">
         <label className="toggle-row">
           <input
@@ -256,6 +261,18 @@ function CheckInReminders() {
               A gentle notification at 9:00, 14:00 and 20:00, skipped if you checked in shortly before. Needs alerts on
               this phone.
             </span>
+          </span>
+        </label>
+        <label className="toggle-row">
+          <input
+            type="checkbox"
+            checked={journalOn}
+            disabled={me === undefined}
+            onChange={(e) => void setJournalReminder({ on: e.target.checked, timeZone })}
+          />
+          <span>
+            <strong>Remind me to journal</strong>
+            <span className="muted small">A notification at 21:00 that opens your journal.</span>
           </span>
         </label>
       </div>

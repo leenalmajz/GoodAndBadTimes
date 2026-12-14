@@ -1,6 +1,6 @@
-type Props = { score: number; size?: number }
+import { lerp, mixStops } from '../lib/moodColor'
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+type Props = { score: number; size?: number }
 
 /** A face that goes from sad (0) to happy (100). */
 export function MoodFace({ score, size = 180 }: Props) {
@@ -8,9 +8,10 @@ export function MoodFace({ score, size = 180 }: Props) {
   const sadness = Math.max(0, 0.5 - t) * 2 // 1 at score 0, 0 from 50 up
   const joy = Math.max(0, t - 0.5) * 2 // 0 up to 50, 1 at 100
 
-  // Grey-blue when low → lavender in the middle → sunny yellow when high.
+  // Grey-blue when low → soft yellow in the middle → sunny yellow when high.
   const fill = mixStops(t)
-  const browOpacity = Math.max(0, 0.6 - joy * 0.6) + sadness * 0.4
+  // Brows only on the lower moods: gone by "Up and down" (from 46).
+  const browOpacity = Math.min(1, Math.max(0, (0.44 - t) / 0.44) * 2)
   const ink = '#3b2a63'
 
   const mouthY = 132
@@ -66,19 +67,4 @@ export function MoodFace({ score, size = 180 }: Props) {
       />
     </svg>
   )
-}
-
-const STOPS: [number, [number, number, number]][] = [
-  [0, [150, 166, 204]], // grey-blue
-  [0.5, [208, 192, 245]], // lavender
-  [1, [255, 206, 84]], // sunny yellow
-]
-
-function mixStops(t: number): string {
-  const i = t <= 0.5 ? 0 : 1
-  const [t0, c0] = STOPS[i]
-  const [t1, c1] = STOPS[i + 1]
-  const k = (t - t0) / (t1 - t0)
-  const [r, g, b] = c0.map((c, j) => Math.round(lerp(c, c1[j], k)))
-  return `rgb(${r} ${g} ${b})`
 }

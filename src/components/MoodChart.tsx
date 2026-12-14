@@ -2,7 +2,7 @@ import { useQuery } from 'convex/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { moodLabel } from '../emotions'
-import { MoodFace } from './MoodFace'
+import { MyMoodPortrait } from './MoodPortrait'
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
@@ -182,7 +182,7 @@ export function MoodChart() {
         {/* Faces instead of numbers up the side: low, middle, high. */}
         {[100, 50, 0].map((s) => (
           <span key={s} className="mood-axis-face" style={{ top: y(s) - 11 }} aria-hidden="true">
-            <MoodFace score={s === 100 ? 95 : s === 0 ? 5 : 50} size={22} />
+            <MyMoodPortrait score={s === 100 ? 100 : s === 0 ? 5 : 50} size={24} />
           </span>
         ))}
         <svg
@@ -234,7 +234,7 @@ export function MoodChart() {
               top: y(hovered.score) > 70 ? y(hovered.score) - 64 : y(hovered.score) + 14,
             }}
           >
-            <MoodFace score={hovered.score} size={26} />
+            <MyMoodPortrait score={hovered.score} size={30} />
             <span>
               <strong>{pointLabel(range, hovered).mood}</strong>
               <span className="muted small">
@@ -261,7 +261,7 @@ export function MoodChart() {
           <ul className="recent">
             {listed.map((log) => (
               <li key={log._id}>
-                <MoodFace score={log.score} size={36} />
+                <MyMoodPortrait score={log.score} size={40} />
                 <div>
                   <div className="recent-top">
                     <strong>{moodLabel(log.score)}</strong>

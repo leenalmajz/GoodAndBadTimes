@@ -3,7 +3,7 @@ import { api } from '../../convex/_generated/api'
 import { URGENT_EMOTIONS } from '../emotions'
 import type { Saved } from './CheckIn'
 import { MoodChart } from './MoodChart'
-import { MoodFace } from './MoodFace'
+import { MyMoodPortrait } from './MoodPortrait'
 
 export type Path = 'self' | 'give'
 
@@ -28,7 +28,7 @@ export function Home({
     <main className="screen checkin">
       {saved ? (
         <section className="card center-text">
-          <MoodFace score={saved.score} size={90} />
+          <MyMoodPortrait score={saved.score} size={110} />
           <h1>Checked in</h1>
           <p className="muted">
             {saved.score < 35

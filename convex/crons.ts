@@ -6,5 +6,7 @@ const crons = cronJobs()
 // Check-in reminders go out at 9:00, 14:00 and 20:00 local time, so look every hour.
 // No minute given: Convex spreads it away from the top of the hour.
 crons.hourly('check-in reminders', {}, internal.push.sendCheckInReminders)
+// The journal reminder at 21:00 local time.
+crons.hourly('journal reminders', {}, internal.push.sendJournalReminders)
 
 export default crons
