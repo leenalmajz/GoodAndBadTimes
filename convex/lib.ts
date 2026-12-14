@@ -14,18 +14,19 @@ export async function usernameOf(ctx: QueryCtx, userId: Id<'users'>): Promise<st
   return name ?? 'Someone'
 }
 
-/** The one person who reads and answers ideas. */
-export const ADMIN_USERNAME = 'Leen'
-
+/** Whether this user has the admin role (reads and answers ideas). */
 export async function isAdmin(ctx: QueryCtx, userId: Id<'users'>): Promise<boolean> {
-  const name = await ctx.runQuery(components.authUsername.public.getUsername, { userId })
-  return name === ADMIN_USERNAME
+  const user = await ctx.db.get('users', userId)
+  return user?.role === 'admin'
 }
 
-/** The admin's user id, or null if nobody has that username yet. */
-export async function adminId(ctx: QueryCtx): Promise<Id<'users'> | null> {
-  const found = await ctx.runQuery(components.authUsername.public.getUserIdByUsername, { username: ADMIN_USERNAME })
-  return found ? ctx.db.normalizeId('users', found) : null
+/** Everyone with the admin role. */
+export async function adminIds(ctx: QueryCtx): Promise<Id<'users'>[]> {
+  const admins = await ctx.db
+    .query('users')
+    .withIndex('by_role', (q) => q.eq('role', 'admin'))
+    .take(20)
+  return admins.map((a) => a._id)
 }
 
 export async function requireAdmin(ctx: QueryCtx): Promise<Id<'users'>> {

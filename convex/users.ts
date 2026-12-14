@@ -44,3 +44,19 @@ export const setCharacter = internalMutation({
     return null
   },
 })
+
+/**
+ * Make someone an admin (role 'admin'), or take it away (role null), by username.
+ * Run `npx convex run users:setRole '{"username":"Leen","role":"admin"}'` (add `--prod` for production).
+ */
+export const setRole = internalMutation({
+  args: { username: v.string(), role: v.union(v.literal('admin'), v.null()) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await ctx.runQuery(components.authUsername.public.getUserIdByUsername, { username: args.username })
+    const id = userId ? ctx.db.normalizeId('users', userId) : null
+    if (!id) throw new Error(`No user called ${args.username}`)
+    await ctx.db.patch('users', id, { role: args.role ?? undefined })
+    return null
+  },
+})
