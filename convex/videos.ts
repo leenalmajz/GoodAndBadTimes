@@ -1,7 +1,8 @@
 import { paginationOptsValidator, paginationResultValidator } from 'convex/server'
 import { type Infer, v } from 'convex/values'
 import { components, internal } from './_generated/api'
-import { action, internalMutation, mutation, query } from './_generated/server'
+import type { Doc, Id } from './_generated/dataModel'
+import { action, internalAction, internalMutation, internalQuery, mutation, query } from './_generated/server'
 import { requireUser } from './lib'
 import { parseYouTubeId } from './youtube'
 
@@ -22,6 +23,16 @@ const addResult = v.union(
 )
 type AddResult = Infer<typeof addResult>
 
+/** YouTube serves /shorts/<id> for a Short and redirects it to /watch for a regular video. */
+async function isYouTubeShort(youtubeId: string): Promise<boolean> {
+  try {
+    const res = await fetch(`https://www.youtube.com/shorts/${youtubeId}`, { method: 'HEAD' })
+    return res.ok && new URL(res.url).pathname.startsWith('/shorts/')
+  } catch {
+    return false
+  }
+}
+
 /**
  * Share a funny YouTube video with everyone. Checks with YouTube that the
  * video exists, is public and can be embedded, and gets its title.
@@ -41,12 +52,13 @@ export const share = action({
     const data = (await res.json()) as { title?: unknown }
     const title = typeof data.title === 'string' && data.title.trim() ? data.title.trim().slice(0, 200) : 'Funny video'
 
-    return await ctx.runMutation(internal.videos.insert, { youtubeId, title })
+    const isShort = await isYouTubeShort(youtubeId)
+    return await ctx.runMutation(internal.videos.insert, { youtubeId, title, isShort })
   },
 })
 
 export const insert = internalMutation({
-  args: { youtubeId: v.string(), title: v.string() },
+  args: { youtubeId: v.string(), title: v.string(), isShort: v.boolean() },
   returns: addResult,
   handler: async (ctx, args) => {
     // Runs with the caller's identity (called from the `share` action).
@@ -63,7 +75,12 @@ export const insert = internalMutation({
       .take(MAX_SHARES_PER_DAY)
     if (recent.length >= MAX_SHARES_PER_DAY) return { ok: false as const, reason: 'TOO_MANY' as const }
 
-    await ctx.db.insert('funnyVideos', { youtubeId: args.youtubeId, title: args.title, addedBy: me })
+    await ctx.db.insert('funnyVideos', {
+      youtubeId: args.youtubeId,
+      title: args.title,
+      addedBy: me,
+      isShort: args.isShort,
+    })
     return { ok: true as const, title: args.title, youtubeId: args.youtubeId }
   },
 })
@@ -72,6 +89,7 @@ const feedItem = v.object({
   _id: v.id('funnyVideos'),
   youtubeId: v.string(),
   title: v.string(),
+  isShort: v.boolean(),
 })
 
 /** Older app versions page through the feed newest first. Kept so they keep working. */
@@ -87,11 +105,15 @@ export const feed = query({
         .query('hiddenVideos')
         .withIndex('by_user_and_video', (q) => q.eq('userId', me).eq('videoId', video._id))
         .first()
-      if (!hidden) page.push({ _id: video._id, youtubeId: video.youtubeId, title: video.title })
+      if (!hidden) page.push(toFeedItem(video))
     }
     return { ...result, page }
   },
 })
+
+function toFeedItem(video: Doc<'funnyVideos'>) {
+  return { _id: video._id, youtubeId: video.youtubeId, title: video.title, isShort: video.isShort === true }
+}
 
 const FEED_LIMIT = 300
 
@@ -112,7 +134,7 @@ export const all = query({
     const videos = await ctx.db.query('funnyVideos').order('desc').take(FEED_LIMIT)
     return videos
       .filter((video) => !hidden.has(video._id))
-      .map(({ _id, youtubeId, title }) => ({ _id, youtubeId, title }))
+      .map(toFeedItem)
   },
 })
 
@@ -143,7 +165,7 @@ export const mine = query({
       .withIndex('by_added_by', (q) => q.eq('addedBy', me))
       .order('desc')
       .take(20)
-    return videos.map(({ _id, youtubeId, title }) => ({ _id, youtubeId, title }))
+    return videos.map(toFeedItem)
   },
 })
 
@@ -213,9 +235,43 @@ export const seed = internalMutation({
         skipped++
         continue
       }
-      await ctx.db.insert('funnyVideos', { ...video, addedBy: userId })
+      await ctx.db.insert('funnyVideos', { ...video, addedBy: userId, isShort: false })
       added++
     }
     return { added, skipped }
+  },
+})
+
+export const unchecked = internalQuery({
+  args: {},
+  returns: v.array(v.object({ _id: v.id('funnyVideos'), youtubeId: v.string() })),
+  handler: async (ctx) => {
+    const videos = await ctx.db.query('funnyVideos').take(FEED_LIMIT)
+    return videos.filter((video) => video.isShort === undefined).map(({ _id, youtubeId }) => ({ _id, youtubeId }))
+  },
+})
+
+export const setIsShort = internalMutation({
+  args: { videoId: v.id('funnyVideos'), isShort: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await ctx.db.patch('funnyVideos', args.videoId, { isShort: args.isShort })
+    return null
+  },
+})
+
+/** Check with YouTube which already-shared videos are Shorts. Run once: `npx convex run videos:markShorts`. */
+export const markShorts = internalAction({
+  args: {},
+  returns: v.object({ shorts: v.number(), videos: v.number() }),
+  handler: async (ctx): Promise<{ shorts: number; videos: number }> => {
+    const videos: { _id: Id<'funnyVideos'>; youtubeId: string }[] = await ctx.runQuery(internal.videos.unchecked, {})
+    let shorts = 0
+    for (const video of videos) {
+      const isShort = await isYouTubeShort(video.youtubeId)
+      if (isShort) shorts++
+      await ctx.runMutation(internal.videos.setIsShort, { videoId: video._id, isShort })
+    }
+    return { shorts, videos: videos.length - shorts }
   },
 })
