@@ -66,21 +66,6 @@ const LONG_CURLS: Circle[] = [
   [16, 54, 9],
 ]
 
-// A loose mop of curls around the top of the head, down to the ears, with a curly fringe.
-const MOP_CURLS: Circle[] = [
-  ...ring(25, -195, 15, 21, 7),
-  ...ring(18, -165, -15, 25, 6.5),
-  [-11, -14, 6],
-  [0, -16, 6.5],
-  [11, -14, 6],
-]
-const MOP_BACK: Circle[] = [
-  [-27, 8, 7.5],
-  [27, 8, 7.5],
-  [-22, 14, 6],
-  [22, 14, 6],
-]
-
 function Circles({ list }: { list: Circle[] }) {
   return list.map(([cx, cy, r]) => <circle key={`${cx},${cy},${r}`} cx={cx} cy={cy} r={r} />)
 }
@@ -96,8 +81,6 @@ function backHairShapes(style: HairStyle): ReactNode {
       )
     case 'long-straight':
       return <path d="M-27 -6 Q-28 -30 0 -30 Q28 -30 27 -6 L33 46 Q34 54 26 54 L-26 54 Q-34 54 -33 46 Z" />
-    case 'curly-mop':
-      return <Circles list={MOP_BACK} />
     default:
       return null
   }
@@ -121,20 +104,12 @@ function frontHair(style: HairStyle): ReactNode {
           <Circles list={COILS} />
         </>
       )
-    case 'curly-mop':
-      return (
-        <>
-          <path d="M-25 2 Q-26 -27 0 -28 Q26 -27 25 2 Q14 -12 0 -12 Q-14 -12 -25 2 Z" />
-          <Circles list={MOP_CURLS} />
-        </>
-      )
     case 'long-straight':
-      // Parted a little off centre, falling straight past the cheeks.
+      // Parted in the middle, no fringe: the forehead shows, the hair falls straight past the cheeks.
       return (
         <>
-          <path d="M-27 20 L-27 -4 Q-27 -29 0 -29 Q27 -29 27 -4 L27 20 L21 20 Q22 0 16 -9 Q8 -17 -3 -16 Q-13 -13 -18 -5 Q-21 3 -21 20 Z" />
-          <path className="hug-strand" d="M-3 -27 Q-12 -22 -15 -10" />
-          <path className="hug-strand" d="M-3 -27 Q10 -22 15 -10" />
+          <path d="M-27 20 L-27 -4 Q-27 -29 0 -29 Q27 -29 27 -4 L27 20 L21 20 Q21 -6 16 -13 Q8 -21 0 -21 Q-8 -21 -16 -13 Q-21 -6 -21 20 Z" />
+          <path className="hug-strand" d="M0 -28 L0 -22" />
         </>
       )
     case 'short-straight':

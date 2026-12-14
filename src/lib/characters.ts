@@ -1,18 +1,18 @@
 /** How each Purple Corn character looks. Users get one of these by number (users.character). */
-export type HairStyle = 'long-curls' | 'coils' | 'curly-mop' | 'long-straight' | 'short-straight'
+export type HairStyle = 'long-curls' | 'coils' | 'long-straight' | 'short-straight'
 
 export type Look = {
   tall: boolean
   skin: 'light' | 'deep'
-  hair: 'black' | 'blonde' | 'brown'
+  hair: 'black' | 'dark-blonde' | 'blonde' | 'brown'
   style: HairStyle
 }
 
 export const LOOKS: Record<number, Look> = {
   1: { tall: false, skin: 'light', hair: 'black', style: 'long-curls' },
   2: { tall: true, skin: 'deep', hair: 'black', style: 'coils' },
-  3: { tall: false, skin: 'light', hair: 'blonde', style: 'long-curls' },
-  4: { tall: true, skin: 'light', hair: 'blonde', style: 'curly-mop' },
+  3: { tall: false, skin: 'light', hair: 'dark-blonde', style: 'long-curls' },
+  4: { tall: true, skin: 'light', hair: 'dark-blonde', style: 'long-curls' },
   5: { tall: false, skin: 'light', hair: 'blonde', style: 'long-straight' },
   6: { tall: true, skin: 'light', hair: 'brown', style: 'short-straight' },
 }

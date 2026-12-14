@@ -4076,6 +4076,9 @@ button.gift-stage .giftbox:not(.opening) {
 .hug-hair.hair-blonde {
   fill: #8c6633;
 }
+.hug-hair.hair-dark-blonde {
+  fill: #6b4a22;
+}
 .hug-hair.hair-brown {
   fill: #5a3823;
 }
