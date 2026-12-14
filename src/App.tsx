@@ -7,6 +7,7 @@ import { BuddyAlerts } from './components/BuddyAlerts'
 import { Grounding } from './components/Grounding'
 import { Buddies } from './components/Buddies'
 import { CheckIn, type Saved } from './components/CheckIn'
+import { ChooseCharacter } from './components/ChooseCharacter'
 import { CornButton } from './components/CornButton'
 import { FunnyFeed } from './components/FunnyFeed'
 import { GiftReveal } from './components/GiftReveal'
@@ -124,6 +125,7 @@ function SignedIn() {
       .catch(() => setView({ name: 'checkin' }))
       .finally(() => setQuickSaving(false))
   }, [logMood])
+  const me = useQuery(api.users.me)
   const overview = useQuery(api.buddies.overview)
   const pendingRequests = overview?.buddies.filter((b) => b.state === 'incoming').length ?? 0
   // Wrapped gifts pop up as soon as the app opens, unless put off with "Later".
@@ -149,6 +151,8 @@ function SignedIn() {
   const home = () => go(checkedIn ? { name: 'home' } : { name: 'checkin' })
   const openBuddies = () => go({ name: 'buddies', back: view.name === 'buddies' ? view.back : view })
 
+  // A new user picks their character before anything else.
+  if (me && !me.hasCharacter) return <ChooseCharacter />
   if (quickSaving) return <div className="screen center muted">Saving your check-in…</div>
 
   let screen
