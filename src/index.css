@@ -5475,198 +5475,120 @@ button.gift-stage .giftbox:not(.opening) {
   transform-box: fill-box;
   transform-origin: center;
 }
-.stand-cheer .stand-arm-r {
-  animation: stand-arm-up-r 12s ease-in-out infinite;
-  animation-delay: calc(var(--slot) * 2s);
+/* One movement at a time, 1.8 s, started from CharacterLineup.tsx. */
+.stand-wave.wave-l .stand-arm-l {
+  animation: stand-wave-l 1.8s ease-in-out both;
 }
-/* Waves with the outer arm, away from their neighbour. */
-.stand-wave .stand-arm-l,
+.stand-wave.wave-r .stand-arm-r {
+  animation: stand-wave-r 1.8s ease-in-out both;
+}
 .stand-cheer .stand-arm-l {
-  animation: stand-arm-up-l 12s ease-in-out infinite;
-  animation-delay: calc(var(--slot) * 2s);
+  animation: stand-cheer-l 1.8s ease-in-out both;
+}
+.stand-cheer .stand-arm-r {
+  animation: stand-cheer-r 1.8s ease-in-out both;
 }
 .stand-kiss .stand-smile {
-  animation: stand-hide 12s infinite;
-  animation-delay: calc(var(--slot) * 2s);
+  animation: stand-hide 1.8s both;
 }
 .stand-kiss .stand-pucker {
-  animation: stand-show 12s infinite;
-  animation-delay: calc(var(--slot) * 2s);
+  animation: stand-show 1.8s both;
 }
 .stand-kiss .stand-kiss-heart {
-  animation: stand-kiss-heart 12s ease-out infinite;
-  animation-delay: calc(var(--slot) * 2s);
+  animation: stand-kiss-heart 1.8s ease-out both;
 }
-.stand-jump .stand-body {
-  animation: stand-jump 12s ease-in-out infinite;
-  animation-delay: calc(var(--slot) * 2s);
-}
-.stand-twirl .stand-body {
-  transform-origin: 50% 50%;
-  animation: stand-twirl 12s ease-in-out infinite;
-  animation-delay: calc(var(--slot) * 2s);
-}
-.stand-dance .stand-body {
-  transform-origin: 50% 100%;
-  animation: stand-dance 12s ease-in-out infinite;
-  animation-delay: calc(var(--slot) * 2s);
-}
-.stand-dance .stand-arm-l {
-  animation: stand-dance-arm 12s ease-in-out infinite;
-  animation-delay: calc(var(--slot) * 2s);
-}
-.stand-dance .stand-arm-r {
-  animation: stand-dance-arm 12s ease-in-out infinite reverse;
-  animation-delay: calc(var(--slot) * 2s);
-}
-/* Each turn happens in the first ~16% (2 s) of the loop; the rest is rest. */
-@keyframes stand-arm-up-r {
+@keyframes stand-wave-l {
   0%,
-  15%,
   100% {
     transform: rotate(0deg);
   }
-  3% {
-    transform: rotate(-150deg);
-  }
-  5%,
-  9% {
-    transform: rotate(-125deg);
-  }
-  7%,
-  11% {
-    transform: rotate(-160deg);
-  }
-  13% {
-    transform: rotate(-150deg);
-  }
-}
-@keyframes stand-arm-up-l {
-  0%,
-  15%,
-  100% {
-    transform: rotate(0deg);
-  }
-  3% {
+  18%,
+  82% {
     transform: rotate(150deg);
   }
-  5%,
-  9% {
+  34%,
+  66% {
     transform: rotate(125deg);
   }
-  7%,
-  11% {
+  50% {
     transform: rotate(160deg);
   }
-  13% {
+}
+@keyframes stand-wave-r {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  18%,
+  82% {
+    transform: rotate(-150deg);
+  }
+  34%,
+  66% {
+    transform: rotate(-125deg);
+  }
+  50% {
+    transform: rotate(-160deg);
+  }
+}
+@keyframes stand-cheer-l {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20%,
+  80% {
     transform: rotate(150deg);
+  }
+  50% {
+    transform: rotate(140deg);
+  }
+}
+@keyframes stand-cheer-r {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20%,
+  80% {
+    transform: rotate(-150deg);
+  }
+  50% {
+    transform: rotate(-140deg);
   }
 }
 @keyframes stand-show {
   0%,
-  15%,
   100% {
     opacity: 0;
   }
-  2%,
-  13% {
+  12%,
+  85% {
     opacity: 1;
   }
 }
 @keyframes stand-hide {
   0%,
-  15%,
   100% {
     opacity: 1;
   }
-  2%,
-  13% {
+  12%,
+  85% {
     opacity: 0;
   }
 }
 @keyframes stand-kiss-heart {
   0%,
-  5% {
+  30% {
     opacity: 0;
     transform: translate(0, 0) scale(0.5);
   }
-  7% {
+  42% {
     opacity: 1;
     transform: translate(6px, -6px) scale(0.9);
   }
-  15% {
+  100% {
     opacity: 0;
     transform: translate(26px, -34px) scale(1.4);
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes stand-jump {
-  0%,
-  13%,
-  100% {
-    transform: translateY(0);
-  }
-  3%,
-  9% {
-    transform: translateY(-22px);
-  }
-  6% {
-    transform: translateY(0);
-  }
-}
-@keyframes stand-twirl {
-  0%,
-  15%,
-  100% {
-    transform: scaleX(1);
-  }
-  4% {
-    transform: scaleX(0.05);
-  }
-  7.5% {
-    transform: scaleX(-1);
-  }
-  11% {
-    transform: scaleX(0.05);
-  }
-}
-@keyframes stand-dance {
-  0%,
-  15%,
-  100% {
-    transform: rotate(0deg);
-  }
-  2.5%,
-  7.5%,
-  12.5% {
-    transform: rotate(7deg);
-  }
-  5%,
-  10% {
-    transform: rotate(-7deg);
-  }
-}
-@keyframes stand-dance-arm {
-  0%,
-  15%,
-  100% {
-    transform: rotate(0deg);
-  }
-  2.5%,
-  7.5%,
-  12.5% {
-    transform: rotate(22deg);
-  }
-  5%,
-  10% {
-    transform: rotate(-22deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stand *,
-  .stand-body {
-    animation: none !important;
   }
 }
