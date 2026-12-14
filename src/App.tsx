@@ -94,8 +94,18 @@ function readQuickCheckIn(): number | null {
 const quickCheckIn = readQuickCheckIn()
 let quickCheckInSent = false
 
+/** The journal reminder opens /open-journal. Read it once at launch, then put the address back to /. */
+function readOpenJournal(): boolean {
+  if (typeof window === 'undefined' || window.location.pathname !== '/open-journal') return false
+  window.history.replaceState(null, '', '/')
+  return true
+}
+const openJournal = readOpenJournal()
+
 function SignedIn() {
-  const [view, setView] = useState<View>(sharedSong !== null ? { name: 'send-song' } : { name: 'checkin' })
+  const [view, setView] = useState<View>(
+    sharedSong !== null ? { name: 'send-song' } : openJournal ? { name: 'journal' } : { name: 'checkin' },
+  )
   const [saved, setSaved] = useState<Saved | null>(null)
   const [checkedIn, setCheckedIn] = useState(false)
   const logMood = useMutation(api.moodLogs.log)

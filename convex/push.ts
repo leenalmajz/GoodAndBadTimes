@@ -76,11 +76,15 @@ export const sendSosPush = internalAction({
 })
 
 /** Send one gentle notification to all of a user's devices. Best effort. */
-async function pushToUser(ctx: ActionCtx, userId: Id<'users'>, notification: { title: string; body: string; tag: string }) {
+async function pushToUser(
+  ctx: ActionCtx,
+  userId: Id<'users'>,
+  { url = '/', ...notification }: { title: string; body: string; tag: string; url?: string },
+) {
   const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env
   if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) return
   const subs = await ctx.runQuery(internal.pushStore.userSubscriptions, { userId })
-  const payload = JSON.stringify({ ...notification, url: '/', gentle: true })
+  const payload = JSON.stringify({ ...notification, url, gentle: true })
   const gone: string[] = []
   await Promise.all(
     subs.map(async (sub) => {
@@ -141,6 +145,32 @@ export const sendCheckInReminders = internalAction({
         if (t.lastCheckIn !== null && now.getTime() - t.lastCheckIn < RECENT_CHECK_IN_MS) return
         await pushToUser(ctx, t.userId, { title, body: 'Tap to check in. It only takes a moment 💜', tag: 'check-in-reminder' })
       }),
+    )
+    return null
+  },
+})
+
+/** Local hour for the journal reminder. */
+const JOURNAL_HOUR = 21
+
+/** Every hour: remind people whose local time is 21:00 to journal. Opens the journal. */
+export const sendJournalReminders = internalAction({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const now = new Date()
+    const targets = await ctx.runQuery(internal.pushStore.journalReminderTargets, {})
+    await Promise.all(
+      targets
+        .filter((t) => localHour(t.timeZone, now) === JOURNAL_HOUR)
+        .map((t) =>
+          pushToUser(ctx, t.userId, {
+            title: '📓 Time to journal',
+            body: 'A few words or a sketch about today. Only you can read it.',
+            tag: 'journal-reminder',
+            url: '/open-journal',
+          }),
+        ),
     )
     return null
   },

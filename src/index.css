@@ -5317,3 +5317,49 @@ button.gift-stage .giftbox:not(.opening) {
   margin: 0 0 4px;
   font-size: 1rem;
 }
+
+/* Mood portraits: the user's character with a face for each mood level (MoodPortrait.tsx). */
+.mood-portrait {
+  flex: none;
+  display: block;
+  box-sizing: border-box;
+  border: max(3px, 6%) solid;
+  border-radius: 50%;
+}
+.mood-brow {
+  fill: none;
+  stroke: #2a1f45;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.skin-deep .mood-brow {
+  stroke: #120c0a;
+}
+.mood-tear {
+  fill: #7cc4ff;
+  stroke: #3d8fd1;
+  stroke-width: 0.6;
+}
+.mood-mouth-open {
+  fill: #2a1f45;
+  stroke: #2a1f45;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.skin-deep .mood-mouth-open {
+  fill: #120c0a;
+  stroke: #120c0a;
+}
+/* Heavy eyelids: skin over the top of the eye, with a line along the edge. */
+.mood-lid {
+  stroke: #2a1f45;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.skin-light .mood-lid {
+  fill: #ffdcc8;
+}
+.skin-deep .mood-lid {
+  fill: #6e4129;
+  stroke: #120c0a;
+}

@@ -2,7 +2,7 @@ import { useMutation, useQuery } from 'convex/react'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { moodLabel } from '../emotions'
-import { MoodFace } from './MoodFace'
+import { MoodPortrait } from './MoodPortrait'
 
 const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
@@ -44,7 +44,7 @@ export function BuddyAlerts({ floating = false }: { floating?: boolean }) {
                 <ul className="recent">
                   {a.logs.map((log) => (
                     <li key={log._id}>
-                      <MoodFace score={log.score} size={36} />
+                      <MoodPortrait character={a.character} score={log.score} size={40} />
                       <div>
                         <div className="recent-top">
                           <strong>{moodLabel(log.score)}</strong>

@@ -136,14 +136,14 @@ export function BackHairArt({ look }: { look: Look }) {
   )
 }
 
-/** The face and the hair in front of it. */
-export function HeadArt({ look }: { look: Look }) {
+/** The face and the hair in front of it. `face` replaces the usual smiling face (mood expressions). */
+export function HeadArt({ look, face }: { look: Look; face?: ReactNode }) {
   return (
     <g className={`skin-${look.skin}`}>
       <circle className="hug-face" cx="0" cy="0" r="24" />
       <g className="hug-hair-outline">{frontHair(look.style)}</g>
       <g className={`hug-hair hair-${look.hair}`}>{frontHair(look.style)}</g>
-      <Face />
+      {face ?? <Face />}
     </g>
   )
 }

@@ -25,6 +25,7 @@ export const me = query({
       username: v.union(v.string(), v.null()),
       character: v.number(),
       checkInReminders: v.boolean(),
+      journalReminder: v.boolean(),
       timeZone: v.union(v.string(), v.null()),
     }),
   ),
@@ -37,8 +38,22 @@ export const me = query({
       username: username ?? null,
       character: await characterOf(ctx, userId),
       checkInReminders: user?.checkInReminders === true,
+      journalReminder: user?.journalReminder === true,
       timeZone: user?.timeZone ?? null,
     }
+  },
+})
+
+/** Turn the 21:00 journal reminder on or off, in the user's own time zone. */
+export const setJournalReminder = mutation({
+  args: { on: v.boolean(), timeZone: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) throw new Error('Not signed in')
+    if (args.timeZone.length > 64) throw new Error('Unknown time zone')
+    await ctx.db.patch('users', userId, { journalReminder: args.on || undefined, timeZone: args.timeZone })
+    return null
   },
 })
 

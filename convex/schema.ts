@@ -10,10 +10,13 @@ export default defineSchema({
     role: v.optional(v.literal('admin')),
     // Check-in reminders 3 times a day, in the user's own time zone (IANA name, e.g. "Europe/Vienna").
     checkInReminders: v.optional(v.boolean()),
+    // A reminder to journal at 21:00 local time.
+    journalReminder: v.optional(v.boolean()),
     timeZone: v.optional(v.string()),
   })
     .index('by_role', ['role'])
-    .index('by_check_in_reminders', ['checkInReminders']),
+    .index('by_check_in_reminders', ['checkInReminders'])
+    .index('by_journal_reminder', ['journalReminder']),
 
   moodLogs: defineTable({
     userId: v.id('users'),

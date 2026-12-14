@@ -2,6 +2,7 @@ import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
 import {
+  characterOf,
   SOS_WINDOW_MS,
   emergencyContacts,
   emergencyRightsHeld,
@@ -152,6 +153,7 @@ export const forMe = query({
     v.object({
       alertId: v.id('sosAlerts'),
       username: v.string(),
+      character: v.number(),
       lastSentAt: v.number(),
       expiresAt: v.number(),
       acknowledgedByMe: v.boolean(),
@@ -193,6 +195,7 @@ export const forMe = query({
       results.push({
         alertId: alert._id,
         username: await usernameOf(ctx, personId),
+        character: await characterOf(ctx, personId),
         lastSentAt: alert.lastSentAt,
         expiresAt: alert.expiresAt,
         acknowledgedByMe: alert.acknowledgedBy === me,
