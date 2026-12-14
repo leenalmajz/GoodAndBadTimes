@@ -138,9 +138,9 @@ export type OpenState = { canOpen: true } | { canOpen: false; reason: LockReason
 
 /**
  * Saved-for-hard-moments content (postcards, video messages) opens only when
- * the latest check-in is recent and its score is below the threshold.
+ * the latest check-in is recent and its score is at or below the threshold.
  */
-export async function openState(ctx: QueryCtx, me: Id<'users'>, belowScore: number): Promise<OpenState> {
+export async function openState(ctx: QueryCtx, me: Id<'users'>, atOrBelow: number): Promise<OpenState> {
   const latest = await ctx.db
     .query('moodLogs')
     .withIndex('by_user', (q) => q.eq('userId', me))
@@ -149,5 +149,5 @@ export async function openState(ctx: QueryCtx, me: Id<'users'>, belowScore: numb
   if (!latest || latest._creationTime < Date.now() - RECENT_CHECKIN_MS) {
     return { canOpen: false, reason: 'NO_RECENT_CHECKIN' }
   }
-  return latest.score < belowScore ? { canOpen: true } : { canOpen: false, reason: 'FEELING_OKAY' }
+  return latest.score <= atOrBelow ? { canOpen: true } : { canOpen: false, reason: 'FEELING_OKAY' }
 }

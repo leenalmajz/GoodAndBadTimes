@@ -4,8 +4,8 @@ import { mutation, query } from './_generated/server'
 import { areLinked, characterOf, openState, requireUser, usernameOf } from './lib'
 import { MAX_STICKERS as MAX_CARD_STICKERS, isValidPlacement } from './stickers'
 
-/** Postcards open only when the latest check-in is below "Okay". */
-export const OPEN_BELOW_SCORE = 55
+/** Postcards are for hard days: they open when the latest check-in is "Not doing well" or lower. */
+export const OPEN_AT_OR_BELOW = 30
 
 const cardSticker = v.object({
   id: v.string(),
@@ -119,7 +119,7 @@ export const inbox = query({
   handler: async (ctx) => {
     const me = await requireUser(ctx).catch(() => null)
     if (me === null) return { canOpen: false, reason: 'NO_RECENT_CHECKIN' as const, me: '', cards: [] }
-    const state = await openState(ctx, me, OPEN_BELOW_SCORE)
+    const state = await openState(ctx, me, OPEN_AT_OR_BELOW)
     const rows = await ctx.db
       .query('postcards')
       .withIndex('by_to', (q) => q.eq('toId', me))
@@ -173,7 +173,7 @@ export const open = mutation({
     const card = await ctx.db.get('postcards', args.postcardId)
     if (!card || card.toId !== me) throw new Error('Postcard not found')
     if (card.openedAt !== undefined) return null
-    const state = await openState(ctx, me, OPEN_BELOW_SCORE)
+    const state = await openState(ctx, me, OPEN_AT_OR_BELOW)
     if (!state.canOpen) throw new Error('Postcards open when you are not feeling okay')
     await ctx.db.patch('postcards', card._id, { openedAt: Date.now() })
     return null

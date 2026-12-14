@@ -10,8 +10,8 @@ const MAX_EMOTION_LENGTH = 40
 const MAX_NOTE_LENGTH = 2000
 
 const DAY_MS = 24 * 60 * 60 * 1000
-/** A day whose check-ins average below this counts as a hard day ("Having a hard time" or lower). */
-const HARD_DAY_BELOW = 35
+/** A day whose check-ins average this or lower counts as a hard day ("Not doing well" or lower). */
+const HARD_DAY_AT_OR_BELOW = 30
 /** This many hard days in a row, ending today, quietly lets emergency buddies know. */
 const HARD_DAYS_IN_A_ROW = 3
 /** At most one heads-up in this window. */
@@ -83,7 +83,7 @@ async function maybeAlertHardDays(ctx: MutationCtx, userId: Id<'users'>, tzOffse
   }
   for (let d = today - HARD_DAYS_IN_A_ROW + 1; d <= today; d++) {
     const scores = days.get(d)
-    if (!scores || scores.reduce((a, b) => a + b, 0) / scores.length >= HARD_DAY_BELOW) return
+    if (!scores || scores.reduce((a, b) => a + b, 0) / scores.length > HARD_DAY_AT_OR_BELOW) return
   }
 
   const last = await ctx.db

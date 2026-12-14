@@ -1,4 +1,5 @@
 import { useQuery } from 'convex/react'
+import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { MOOD_LEVELS, moodLevel } from '../emotions'
 import { lookOf } from '../lib/characters'
@@ -116,6 +117,26 @@ const EXPRESSIONS = [
 /** A character's head and shoulders wearing the face for this mood, on the mood's colour. */
 export function MoodPortrait({ character, score, size = 48 }: { character?: number; score: number; size?: number }) {
   const look = lookOf(character)
+  const level = moodLevel(score)
+  // When the level changes, the old face fades out while the new one fades in.
+  const [current, setCurrent] = useState(level)
+  const [previous, setPrevious] = useState<number | null>(null)
+  if (level !== current) {
+    setPrevious(current)
+    setCurrent(level)
+  }
+  const face = (
+    <>
+      {previous !== null && (
+        <g key={`out-${previous}-${level}`} className="mood-expr-out">
+          {EXPRESSIONS[previous]}
+        </g>
+      )}
+      <g key={`in-${level}`} className={previous === null ? undefined : 'mood-expr-in'}>
+        {EXPRESSIONS[level]}
+      </g>
+    </>
+  )
   return (
     <svg
       className="mood-portrait"
@@ -123,13 +144,13 @@ export function MoodPortrait({ character, score, size = 48 }: { character?: numb
       height={size}
       viewBox="-38 -34 76 76"
       role="img"
-      aria-label={MOOD_LEVELS[moodLevel(score)]}
+      aria-label={MOOD_LEVELS[level]}
       // A ring in the mood's colour, so it shows even when long hair fills the circle.
       style={{ background: moodColor(score), borderColor: moodColor(score) }}
     >
       <BackHair look={look} />
       {look.tall ? <TallBody /> : <ShortBody />}
-      <HeadArt look={look} face={EXPRESSIONS[moodLevel(score)]} />
+      <HeadArt look={look} face={face} />
     </svg>
   )
 }
