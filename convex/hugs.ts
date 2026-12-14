@@ -1,7 +1,7 @@
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import { mutation, query } from './_generated/server'
-import { areLinked, requireUser, usernameOf } from './lib'
+import { areLinked, characterOf, requireUser, usernameOf } from './lib'
 
 const MAX_NOTE = 140
 const MAX_SENDS_PER_DAY = 60
@@ -43,6 +43,7 @@ export const unseen = query({
       _id: v.id('hugs'),
       fromId: v.id('users'),
       fromName: v.string(),
+      fromCharacter: v.number(),
       note: v.optional(v.string()),
       sentAt: v.number(),
     }),
@@ -59,6 +60,7 @@ export const unseen = query({
         _id: h._id,
         fromId: h.fromId,
         fromName: await usernameOf(ctx, h.fromId),
+        fromCharacter: await characterOf(ctx, h.fromId),
         note: h.note,
         sentAt: h._creationTime,
       })),

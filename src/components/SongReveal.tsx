@@ -1,4 +1,4 @@
-import { useMutation } from 'convex/react'
+import { useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
@@ -11,6 +11,7 @@ type Song = FunctionReturnType<typeof api.songs.unseen>[number]
 /** Full-screen "X sent you a song" the next time the app opens: the two of them listening together, and the song. */
 export function SongReveal({ songs }: { songs: Song[] }) {
   const markSeen = useMutation(api.songs.markSeen)
+  const me = useQuery(api.users.me)
   const [done, setDone] = useState<Id<'songs'>[]>([])
   // They sit still until the song plays, and bob along while it does.
   const [playing, setPlaying] = useState(false)
@@ -31,7 +32,7 @@ export function SongReveal({ songs }: { songs: Song[] }) {
       <p className="gift-overlay-title song-overlay-title">
         <strong>{song.fromName}</strong> sent you a song 🎵
       </p>
-      <MusicScene key={song._id} size={300} dancing={playing} />
+      <MusicScene key={song._id} size={300} dancing={playing} from={song.fromCharacter} to={me?.character} />
       {/* The scene plays first; the note, the song and Thank you fade in after it. */}
       <div key={`after-${song._id}`} className="song-after">
         {song.note && <p className="hug-note">“{song.note}”</p>}

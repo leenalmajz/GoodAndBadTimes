@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
+import type { HairStyle, Look } from '../lib/characters'
 
 /**
- * The two Purple Corn characters, head and shoulders, shared by the hug and the song scenes.
+ * The Purple Corn characters, head and shoulders, shared by the hug and the song scenes.
  * Everything is in local units with the head centred on (0, 0), radius 24. Place them with a transform.
- * Children of a head (earbuds, SMIL animations) move with it.
+ * Children of a head (earbuds, SMIL animations) move with it. Looks are in src/lib/characters.ts.
  */
 
 function Face() {
@@ -27,32 +28,22 @@ function Face() {
   )
 }
 
-const HIS_COILS: [number, number, number][] = [
-  [-25.6, -4.5, 5.5],
-  [-23.8, -10.6, 5.5],
-  [-20.5, -16, 5.5],
-  [-16, -20.5, 5.5],
-  [-10.6, -23.8, 5.5],
-  [-4.5, -25.6, 5.5],
-  [1.8, -25.9, 5.5],
-  [8, -24.7, 5.5],
-  [13.8, -22, 5.5],
-  [18.7, -18.1, 5.5],
-  [22.5, -13, 5.5],
-  [25, -7.2, 5.5],
-  [-19.7, -3.5, 5],
-  [-17.7, -9.4, 5],
-  [-13.9, -14.4, 5],
-  [-8.8, -18, 5],
-  [-2.8, -19.8, 5],
-  [3.5, -19.7, 5],
-  [9.4, -17.7, 5],
-  [14.4, -13.9, 5],
-  [18, -8.8, 5],
-]
+type Circle = [number, number, number]
 
-// One full mass of loose curls behind her head that opens out over her shoulders and back.
-const HER_BACK_CURLS: [number, number, number][] = [
+/** Circles of radius `r` on a ring of radius `ring`, from angle `from` to `to` (degrees, 0 = right, -90 = top). */
+function ring(ringR: number, from: number, to: number, step: number, r: number): Circle[] {
+  const out: Circle[] = []
+  for (let a = from; a <= to + 0.01; a += step) {
+    const rad = (a * Math.PI) / 180
+    out.push([Math.round(ringR * Math.cos(rad) * 10) / 10, Math.round(ringR * Math.sin(rad) * 10) / 10, r])
+  }
+  return out
+}
+
+const COILS: Circle[] = [...ring(26, -170, -16, 14, 5.5), ...ring(20, -170, -26, 18, 5)]
+
+// One full mass of loose curls behind the head that opens out over the shoulders and back.
+const LONG_CURLS: Circle[] = [
   [0, -28, 8],
   [-16, -20, 9],
   [-6, -25, 9.5],
@@ -75,61 +66,144 @@ const HER_BACK_CURLS: [number, number, number][] = [
   [16, 54, 9],
 ]
 
-/** His teal top: rounded shoulders just under his head, like the hug. */
-export function HisBody() {
+// A loose mop of curls around the top of the head, down to the ears, with a curly fringe.
+const MOP_CURLS: Circle[] = [
+  ...ring(25, -195, 15, 21, 7),
+  ...ring(18, -165, -15, 25, 6.5),
+  [-11, -14, 6],
+  [0, -16, 6.5],
+  [11, -14, 6],
+]
+const MOP_BACK: Circle[] = [
+  [-27, 8, 7.5],
+  [27, 8, 7.5],
+  [-22, 14, 6],
+  [22, 14, 6],
+]
+
+function Circles({ list }: { list: Circle[] }) {
+  return list.map(([cx, cy, r]) => <circle key={`${cx},${cy},${r}`} cx={cx} cy={cy} r={r} />)
+}
+
+function backHairShapes(style: HairStyle): ReactNode {
+  switch (style) {
+    case 'long-curls':
+      return (
+        <>
+          <path d="M-27 -6 Q-28 -30 0 -30 Q28 -30 27 -6 L38 46 Q0 60 -38 46 Z" />
+          <Circles list={LONG_CURLS} />
+        </>
+      )
+    case 'long-straight':
+      return <path d="M-27 -6 Q-28 -30 0 -30 Q28 -30 27 -6 L33 46 Q34 54 26 54 L-26 54 Q-34 54 -33 46 Z" />
+    case 'curly-mop':
+      return <Circles list={MOP_BACK} />
+    default:
+      return null
+  }
+}
+
+function frontHair(style: HairStyle): ReactNode {
+  switch (style) {
+    case 'long-curls':
+      return (
+        <>
+          <path d="M-24 -5 Q-25 -28 0 -28 Q25 -28 24 -5 Q13 -17 0 -16 Q-13 -17 -24 -5 Z" />
+          <circle cx="-12" cy="-17" r="7" />
+          <circle cx="0" cy="-20" r="7.5" />
+          <circle cx="12" cy="-17" r="7" />
+        </>
+      )
+    case 'coils':
+      return (
+        <>
+          <path d="M-23 -4 Q-24 -26 0 -27 Q24 -26 23 -4 Q12 -16 0 -16 Q-12 -16 -23 -4 Z" />
+          <Circles list={COILS} />
+        </>
+      )
+    case 'curly-mop':
+      return (
+        <>
+          <path d="M-25 2 Q-26 -27 0 -28 Q26 -27 25 2 Q14 -12 0 -12 Q-14 -12 -25 2 Z" />
+          <Circles list={MOP_CURLS} />
+        </>
+      )
+    case 'long-straight':
+      // Parted a little off centre, falling straight past the cheeks.
+      return (
+        <>
+          <path d="M-27 20 L-27 -4 Q-27 -29 0 -29 Q27 -29 27 -4 L27 20 L21 20 Q22 0 16 -9 Q8 -17 -3 -16 Q-13 -13 -18 -5 Q-21 3 -21 20 Z" />
+          <path className="hug-strand" d="M-3 -27 Q-12 -22 -15 -10" />
+          <path className="hug-strand" d="M-3 -27 Q10 -22 15 -10" />
+        </>
+      )
+    case 'short-straight':
+      // Short back and sides, a soft side-swept fringe.
+      return (
+        <>
+          <path d="M-25 3 L-26 -6 Q-25 -29 2 -29 Q26 -28 26 -6 L25 3 Q23 -8 17 -12 Q4 -8 -12 -13 Q-19 -9 -21 2 Z" />
+          <path className="hug-strand" d="M16 -24 Q2 -18 -14 -18" />
+          <path className="hug-strand" d="M20 -18 Q8 -12 -4 -12" />
+        </>
+      )
+  }
+}
+
+/** The hair that falls behind the shoulders: draw before the body. Nothing for short hair. */
+export function BackHairArt({ look }: { look: Look }) {
+  const shapes = backHairShapes(look.style)
+  if (!shapes) return null
+  return <g className={`hug-hair hair-${look.hair}`}>{shapes}</g>
+}
+
+/** The face and the hair in front of it. */
+export function HeadArt({ look }: { look: Look }) {
+  return (
+    <g className={`skin-${look.skin}`}>
+      <circle className="hug-face" cx="0" cy="0" r="24" />
+      <g className={`hug-hair hair-${look.hair}`}>{frontHair(look.style)}</g>
+      <Face />
+    </g>
+  )
+}
+
+/** Back hair tilted `tilt` degrees around the neck, like the head. Children move with it. */
+export function BackHair({ look, tilt = 0, children }: { look: Look; tilt?: number; children?: ReactNode }) {
+  if (!backHairShapes(look.style)) return null
+  return (
+    <g transform={`rotate(${tilt} 0 24)`}>
+      <BackHairArt look={look} />
+      {children}
+    </g>
+  )
+}
+
+/** A head tilted `tilt` degrees around the neck. `side` is the scene spot: tall = 'right', short = 'left'. */
+export function Head({
+  look,
+  side,
+  tilt = 0,
+  children,
+}: {
+  look: Look
+  side: 'left' | 'right'
+  tilt?: number
+  children?: ReactNode
+}) {
+  return (
+    <g className={`hug-head ${side}`} transform={`rotate(${tilt} 0 24)`}>
+      <HeadArt look={look} />
+      {children}
+    </g>
+  )
+}
+
+/** The taller one's teal top: rounded shoulders just under the head. */
+export function TallBody() {
   return <path className="hug-body right" d="M-36 34 Q0 18 36 34 L44 96 L-44 96 Z" />
 }
 
-/** His face and short coily hair, tilted `tilt` degrees around the neck. */
-export function HisHead({ tilt = 0, children }: { tilt?: number; children?: ReactNode }) {
-  return (
-    <g className="hug-head right" transform={`rotate(${tilt} 0 24)`}>
-      <circle className="hug-face right" cx="0" cy="0" r="24" />
-      <g className="hug-hair right">
-        <path d="M-23 -4 Q-24 -26 0 -27 Q24 -26 23 -4 Q12 -16 0 -16 Q-12 -16 -23 -4 Z" />
-        {HIS_COILS.map(([cx, cy, r]) => (
-          <circle key={`${cx},${cy}`} cx={cx} cy={cy} r={r} />
-        ))}
-      </g>
-      <Face />
-      {children}
-    </g>
-  )
-}
-
-/** Her curls that fall behind her shoulders: draw before her body. Tilt and children as for her head. */
-export function HerBackHair({ tilt = 0, children }: { tilt?: number; children?: ReactNode }) {
-  return (
-    <g transform={`rotate(${tilt} 0 24)`}>
-      <g className="hug-hair left">
-        <path d="M-27 -6 Q-28 -30 0 -30 Q28 -30 27 -6 L38 46 Q0 60 -38 46 Z" />
-        {HER_BACK_CURLS.map(([cx, cy, r]) => (
-          <circle key={`${cx},${cy}`} cx={cx} cy={cy} r={r} />
-        ))}
-      </g>
-      {children}
-    </g>
-  )
-}
-
-/** Her purple top: rounded shoulders just under her head, like the hug. */
-export function HerBody() {
+/** The shorter one's purple top. */
+export function ShortBody() {
   return <path className="hug-body left" d="M-26 35 Q0 19 26 35 L38 90 L-38 90 Z" />
-}
-
-/** Her face and fringe of soft curls. */
-export function HerHead({ tilt = 0, children }: { tilt?: number; children?: ReactNode }) {
-  return (
-    <g className="hug-head left" transform={`rotate(${tilt} 0 24)`}>
-      <circle className="hug-face left" cx="0" cy="0" r="24" />
-      <g className="hug-hair left">
-        <path d="M-24 -5 Q-25 -28 0 -28 Q25 -28 24 -5 Q13 -17 0 -16 Q-13 -17 -24 -5 Z" />
-        <circle cx="-12" cy="-17" r="7" />
-        <circle cx="0" cy="-20" r="7.5" />
-        <circle cx="12" cy="-17" r="7" />
-      </g>
-      <Face />
-      {children}
-    </g>
-  )
 }

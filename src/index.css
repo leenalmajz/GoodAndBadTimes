@@ -4061,19 +4061,30 @@ button.gift-stage .giftbox:not(.opening) {
 .hug-side-arm.right {
   fill: #26b5a0;
 }
-.hug-face.left,
-.hug-hand.left {
+/* Skin and hair come from each person's character (src/lib/characters.ts), the tops from their spot. */
+.skin-light .hug-face,
+.hug-hand.skin-light {
   fill: #ffdcc8;
 }
-.hug-face.right,
-.hug-hand.right {
+.skin-deep .hug-face,
+.hug-hand.skin-deep {
   fill: #6e4129;
 }
-.hug-hair.left {
+.hug-hair.hair-black {
   fill: #181214;
 }
-.hug-hair.right {
-  fill: #120c0a;
+.hug-hair.hair-blonde {
+  fill: #b08446;
+}
+.hug-hair.hair-brown {
+  fill: #5a3823;
+}
+/* A few darker strands give straight hair some direction. */
+.hug-strand {
+  fill: none;
+  stroke: rgb(0 0 0 / 22%);
+  stroke-width: 1.4;
+  stroke-linecap: round;
 }
 /* A thin dark-plum outline for definition where shapes meet (hair stays unoutlined). */
 .hug-body,
@@ -4090,13 +4101,13 @@ button.gift-stage .giftbox:not(.opening) {
   stroke-width: 2.4;
   stroke-linecap: round;
 }
-.hug-head.right .hug-eye {
+.skin-deep .hug-eye {
   stroke: #120c0a;
 }
 .hug-pupil {
   fill: #2a1f45;
 }
-.hug-head.right .hug-pupil {
+.skin-deep .hug-pupil {
   fill: #120c0a;
 }
 .hug-glint {
@@ -4129,7 +4140,7 @@ button.gift-stage .giftbox:not(.opening) {
   fill: #ff8fb1;
   opacity: 0.5;
 }
-.hug-head.right .hug-blush {
+.skin-deep .hug-blush {
   fill: #d4587e;
   opacity: 0.45;
 }
@@ -4197,10 +4208,14 @@ button.gift-stage .giftbox:not(.opening) {
 .hug-head.left {
   animation: hug-tilt-left 0.5s 1.3s ease-out both;
 }
-/* Her hair and her face tilt as one, around the bottom of her face (her hair is drawn in two layers). */
+/* Hair and face tilt as one around the chin, whatever the hair's size (hair is drawn in two layers). */
 .hug-scene .hug-head.left {
   transform-box: view-box;
   transform-origin: 100px 124px;
+}
+.hug-scene .hug-head.right {
+  transform-box: view-box;
+  transform-origin: 140px 78px;
 }
 .hug-head.right {
   animation: hug-tilt-right 0.5s 1.3s ease-out both;

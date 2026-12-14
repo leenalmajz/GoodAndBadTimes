@@ -1,4 +1,4 @@
-import { useMutation } from 'convex/react'
+import { useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
@@ -11,6 +11,7 @@ type Hug = FunctionReturnType<typeof api.hugs.unseen>[number]
 export function HugReveal({ hugs }: { hugs: Hug[] }) {
   const markSeen = useMutation(api.hugs.markSeen)
   const send = useMutation(api.hugs.send)
+  const me = useQuery(api.users.me)
   // Hide a hug right away on tap, without waiting for the server.
   const [done, setDone] = useState<Id<'hugs'>[]>([])
   const [huggedBack, setHuggedBack] = useState<Id<'hugs'> | null>(null)
@@ -39,7 +40,7 @@ export function HugReveal({ hugs }: { hugs: Hug[] }) {
         <strong>{hug.fromName}</strong> sends you a hug
       </p>
       {/* Key on the hug so the animation replays for each one. */}
-      <HugScene key={hug._id} size={260} />
+      <HugScene key={hug._id} size={260} from={hug.fromCharacter} to={me?.character} />
       {hug.note && <p className="hug-note">“{hug.note}”</p>}
       <div className="gift-overlay-actions">
         {huggedBack === hug._id ? (

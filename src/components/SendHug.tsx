@@ -9,6 +9,7 @@ const MAX_NOTE = 140
 
 export function SendHug({ onBack, onOpenBuddies }: { onBack: () => void; onOpenBuddies: () => void }) {
   const contacts = useQuery(api.postcards.contacts)
+  const me = useQuery(api.users.me)
   const sentHugs = useQuery(api.hugs.sent)
   const send = useMutation(api.hugs.send)
   const [chosenTo, setChosenTo] = useState<Id<'users'> | ''>('')
@@ -43,7 +44,7 @@ export function SendHug({ onBack, onOpenBuddies }: { onBack: () => void; onOpenB
     return (
       <main className="screen checkin">
         <section className="card center-text hug-sent">
-          <HugScene size={220} />
+          <HugScene size={220} from={me?.character} to={contacts.find((c) => c.username === sentTo)?.character} />
           <h1>Hug sent</h1>
           <p className="muted">{sentTo} will feel it the next time they open Purple Corn 💜</p>
           <button
@@ -93,7 +94,7 @@ export function SendHug({ onBack, onOpenBuddies }: { onBack: () => void; onOpenB
       </section>
 
       <div className="hug-preview" aria-hidden="true">
-        <HugScene size={200} />
+        <HugScene size={200} from={me?.character} to={contacts.find((c) => c.userId === toId)?.character} />
       </div>
 
       {contacts.length > 1 && (

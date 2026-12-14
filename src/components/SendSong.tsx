@@ -22,6 +22,7 @@ export function SendSong({
   sharedLink?: string
 }) {
   const contacts = useQuery(api.postcards.contacts)
+  const me = useQuery(api.users.me)
   const sentSongs = useQuery(api.songs.sent)
   const preview = useAction(api.songs.preview)
   const send = useAction(api.songs.send)
@@ -57,7 +58,7 @@ export function SendSong({
           ← Back
         </button>
         <section className="card center-text">
-          <MusicScene size={180} animated={false} />
+          <MusicScene size={180} animated={false} from={me?.character} />
           <h1>Send a song</h1>
           <p className="muted">Songs go to your buddies. Add a buddy first, or ask someone to add you.</p>
           <button type="button" className="primary" onClick={onOpenBuddies}>
@@ -72,7 +73,7 @@ export function SendSong({
     return (
       <main className="screen checkin">
         <section className="card center-text song-sent">
-          <MusicScene size={220} />
+          <MusicScene size={220} from={me?.character} to={contacts.find((c) => c.username === sentTo)?.character} />
           <h1>Song sent</h1>
           <p className="muted">{sentTo} will hear it the next time they open Purple Corn 🎵</p>
           <button
