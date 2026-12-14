@@ -1,6 +1,6 @@
 import { paginationOptsValidator, paginationResultValidator } from 'convex/server'
 import { type Infer, v } from 'convex/values'
-import { internal } from './_generated/api'
+import { components, internal } from './_generated/api'
 import { action, internalMutation, mutation, query } from './_generated/server'
 import { requireUser } from './lib'
 import { parseYouTubeId } from './youtube'
@@ -74,7 +74,7 @@ const feedItem = v.object({
   title: v.string(),
 })
 
-/** The feed, newest first, without videos the user marked "not funny anymore". */
+/** Older app versions page through the feed newest first. Kept so they keep working. */
 export const feed = query({
   args: { paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(feedItem),
@@ -90,6 +90,29 @@ export const feed = query({
       if (!hidden) page.push({ _id: video._id, youtubeId: video.youtubeId, title: video.title })
     }
     return { ...result, page }
+  },
+})
+
+const FEED_LIMIT = 300
+
+/**
+ * Every video in the feed, without the ones the user marked "not funny anymore".
+ * The app shuffles them, so each visit shows them in a new order.
+ */
+export const all = query({
+  args: {},
+  returns: v.array(feedItem),
+  handler: async (ctx) => {
+    const me = await requireUser(ctx)
+    const hiddenRows = await ctx.db
+      .query('hiddenVideos')
+      .withIndex('by_user_and_video', (q) => q.eq('userId', me))
+      .take(FEED_LIMIT)
+    const hidden = new Set(hiddenRows.map((h) => h.videoId))
+    const videos = await ctx.db.query('funnyVideos').order('desc').take(FEED_LIMIT)
+    return videos
+      .filter((video) => !hidden.has(video._id))
+      .map(({ _id, youtubeId, title }) => ({ _id, youtubeId, title }))
   },
 })
 
@@ -134,5 +157,65 @@ export const remove = mutation({
     if (!video || video.addedBy !== me) throw new Error('Video not found')
     await ctx.db.delete('funnyVideos', video._id)
     return null
+  },
+})
+
+/** Key & Peele sketches and classic viral videos, checked with YouTube's oEmbed on 2026-12-14. */
+const SEED_VIDEOS: { youtubeId: string; title: string }[] = [
+  { youtubeId: 'Dd7FixvoKBw', title: 'Substitute Teacher - Key & Peele' },
+  { youtubeId: 'gODZzSOelss', title: 'Key & Peele - East/West College Bowl' },
+  { youtubeId: 'naleynXS7yo', title: 'Key & Peele - Text Message Confusion' },
+  { youtubeId: '-qv7k2_lc0M', title: "Key & Peele - Obama's Anger Translator - Meet Luther" },
+  { youtubeId: '4k-Dd71CqnM', title: 'Key & Peele - Aerobics Meltdown' },
+  { youtubeId: 'CoFjr3pgjCg', title: 'All-Time Most Watched Sketches - Key & Peele' },
+  { youtubeId: 'fZ3R0H318HE', title: 'Most Viewed Sketches (Part 1) - Key & Peele' },
+  { youtubeId: 'GYf0xl0RwbA', title: 'Most Viewed Sketches (Part 2) - Key & Peele' },
+  { youtubeId: 'HBFMysfLlJU', title: 'Most Watched of 2021 - Key & Peele' },
+  { youtubeId: 'Ln6wZHDFDtg', title: 'Most Watched of 2022 - Key & Peele' },
+  { youtubeId: '8yiKMVG3TNw', title: 'Top 5 Football Sketches - Key & Peele' },
+  { youtubeId: '7whqVDLieRs', title: 'Wildest Murder Sketches - Key & Peele' },
+  { youtubeId: '_OBlgSz8sSM', title: 'Charlie bit my finger - again!' },
+  { youtubeId: 'dMH0bHeiRNg', title: 'Evolution of Dance' },
+  { youtubeId: 'txqiwrbYGrs', title: 'David After Dentist' },
+  { youtubeId: 'nGeKSiCQkPw', title: 'Ultimate Dog Tease' },
+  { youtubeId: '93hq0YU3Gqk', title: 'Sneezing Baby Panda' },
+  { youtubeId: 'X21mJh6j9i4', title: 'Never say no to Panda!' },
+  { youtubeId: '_JmA2ClUvUY', title: 'Talking Twin Babies' },
+  { youtubeId: '3GRSbr0EYYU', title: 'Fenton! (Jesus Christ in Richmond Park)' },
+  { youtubeId: 'OQSNhk5ICTI', title: 'Double Rainbow' },
+  { youtubeId: 'U9t-slLl30E', title: 'SEAGULLS! (Stop It Now) - Bad Lip Reading' },
+  { youtubeId: 'jofNR_WkoCE', title: 'Ylvis - The Fox (What Does The Fox Say?)' },
+  { youtubeId: 'q6EoRBvdVPQ', title: 'Yee' },
+  { youtubeId: 'J---aiyznGQ', title: 'Keyboard Cat! - The Original' },
+  { youtubeId: 'hFZFjoX2cGg', title: 'Backyard Squirrel Maze 1.0 - Ninja Warrior Course' },
+  { youtubeId: 'epUk3T2Kfno', title: 'Otters holding hands' },
+]
+
+/**
+ * Add the starter funny videos to the feed, shared by `username`. Skips any already in the feed.
+ * Run with `npx convex run videos:seed '{"username":"Leen"}'` (add `--prod` for production).
+ */
+export const seed = internalMutation({
+  args: { username: v.string() },
+  returns: v.object({ added: v.number(), skipped: v.number() }),
+  handler: async (ctx, args) => {
+    const found = await ctx.runQuery(components.authUsername.public.getUserIdByUsername, { username: args.username })
+    const userId = found ? ctx.db.normalizeId('users', found) : null
+    if (!userId) throw new Error(`No user called ${args.username}`)
+    let added = 0
+    let skipped = 0
+    for (const video of SEED_VIDEOS) {
+      const existing = await ctx.db
+        .query('funnyVideos')
+        .withIndex('by_youtube_id', (q) => q.eq('youtubeId', video.youtubeId))
+        .first()
+      if (existing) {
+        skipped++
+        continue
+      }
+      await ctx.db.insert('funnyVideos', { ...video, addedBy: userId })
+      added++
+    }
+    return { added, skipped }
   },
 })
