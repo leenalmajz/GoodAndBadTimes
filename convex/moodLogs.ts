@@ -124,10 +124,12 @@ export const mine = query({
   },
 })
 
-/** My check-ins since a time (for the mood chart), oldest first. Only the time and score. */
+/** My check-ins since a time (for the mood chart and its list), oldest first. Not the private notes. */
 export const since = query({
   args: { since: v.number() },
-  returns: v.array(v.object({ at: v.number(), score: v.number() })),
+  returns: v.array(
+    v.object({ _id: v.id('moodLogs'), at: v.number(), score: v.number(), emotions: v.array(v.string()) }),
+  ),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx)
     if (userId === null) return []
@@ -135,6 +137,6 @@ export const since = query({
       .query('moodLogs')
       .withIndex('by_user', (q) => q.eq('userId', userId).gte('_creationTime', args.since))
       .take(1000)
-    return logs.map((l) => ({ at: l._creationTime, score: l.score }))
+    return logs.map((l) => ({ _id: l._id, at: l._creationTime, score: l.score, emotions: l.emotions }))
   },
 })

@@ -106,6 +106,30 @@ export const userSubscriptions = internalQuery({
   },
 })
 
+/** Everyone with check-in reminders on: their time zone and when they last checked in. */
+export const reminderTargets = internalQuery({
+  args: {},
+  returns: v.array(
+    v.object({ userId: v.id('users'), timeZone: v.union(v.string(), v.null()), lastCheckIn: v.union(v.number(), v.null()) }),
+  ),
+  handler: async (ctx) => {
+    const users = await ctx.db
+      .query('users')
+      .withIndex('by_check_in_reminders', (q) => q.eq('checkInReminders', true))
+      .take(1000)
+    return await Promise.all(
+      users.map(async (u) => {
+        const last = await ctx.db
+          .query('moodLogs')
+          .withIndex('by_user', (q) => q.eq('userId', u._id))
+          .order('desc')
+          .first()
+        return { userId: u._id, timeZone: u.timeZone ?? null, lastCheckIn: last?._creationTime ?? null }
+      }),
+    )
+  },
+})
+
 export const forgetEndpoints = internalMutation({
   args: { endpoints: v.array(v.string()) },
   returns: v.null(),

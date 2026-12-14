@@ -1,5 +1,5 @@
-import { Authenticated, AuthLoading, Unauthenticated, useQuery } from 'convex/react'
-import { lazy, Suspense, useState } from 'react'
+import { Authenticated, AuthLoading, Unauthenticated, useMutation, useQuery } from 'convex/react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { api } from '../convex/_generated/api'
 import { Breathing } from './components/Breathing'
 import { AppPrompts } from './components/AppPrompts'
@@ -81,10 +81,39 @@ function readSharedSong(): string | null {
 }
 const sharedSong = readSharedSong()
 
+/**
+ * The app icon's long-press shortcuts open /quick-check-in?score=… to log a mood in one tap.
+ * Read it once at launch, then put the address back to /.
+ */
+function readQuickCheckIn(): number | null {
+  if (typeof window === 'undefined' || window.location.pathname !== '/quick-check-in') return null
+  const score = Number(new URLSearchParams(window.location.search).get('score'))
+  window.history.replaceState(null, '', '/')
+  return Number.isFinite(score) && score >= 0 && score <= 100 ? Math.round(score) : null
+}
+const quickCheckIn = readQuickCheckIn()
+let quickCheckInSent = false
+
 function SignedIn() {
   const [view, setView] = useState<View>(sharedSong !== null ? { name: 'send-song' } : { name: 'checkin' })
   const [saved, setSaved] = useState<Saved | null>(null)
   const [checkedIn, setCheckedIn] = useState(false)
+  const logMood = useMutation(api.moodLogs.log)
+  const [quickSaving, setQuickSaving] = useState(quickCheckIn !== null)
+  // Saves the shortcut's check-in once, then shows "Checked in". On failure, the normal check-in opens.
+  useEffect(() => {
+    if (quickCheckIn === null || quickCheckInSent) return
+    quickCheckInSent = true
+    const score = quickCheckIn
+    logMood({ score, emotions: [], tzOffset: new Date().getTimezoneOffset() })
+      .then(() => {
+        setSaved({ score, emotions: [] })
+        setCheckedIn(true)
+        setView({ name: 'home' })
+      })
+      .catch(() => setView({ name: 'checkin' }))
+      .finally(() => setQuickSaving(false))
+  }, [logMood])
   const overview = useQuery(api.buddies.overview)
   const pendingRequests = overview?.buddies.filter((b) => b.state === 'incoming').length ?? 0
   // Wrapped gifts pop up as soon as the app opens, unless put off with "Later".
@@ -109,6 +138,8 @@ function SignedIn() {
   }
   const home = () => go(checkedIn ? { name: 'home' } : { name: 'checkin' })
   const openBuddies = () => go({ name: 'buddies', back: view.name === 'buddies' ? view.back : view })
+
+  if (quickSaving) return <div className="screen center muted">Saving your check-in…</div>
 
   let screen
   switch (view.name) {

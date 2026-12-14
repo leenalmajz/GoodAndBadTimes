@@ -3,7 +3,8 @@
 import { v } from 'convex/values'
 import { WebPushError, sendNotification } from 'web-push'
 import { internal } from './_generated/api'
-import { env, internalAction } from './_generated/server'
+import type { Id } from './_generated/dataModel'
+import { type ActionCtx, env, internalAction } from './_generated/server'
 
 /** Send the SOS notification to every device of every accepted buddy. */
 export const sendSosPush = internalAction({
@@ -74,31 +75,73 @@ export const sendSosPush = internalAction({
   },
 })
 
+/** Send one gentle notification to all of a user's devices. Best effort. */
+async function pushToUser(ctx: ActionCtx, userId: Id<'users'>, notification: { title: string; body: string; tag: string }) {
+  const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env
+  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) return
+  const subs = await ctx.runQuery(internal.pushStore.userSubscriptions, { userId })
+  const payload = JSON.stringify({ ...notification, url: '/', gentle: true })
+  const gone: string[] = []
+  await Promise.all(
+    subs.map(async (sub) => {
+      try {
+        await sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, {
+          TTL: 24 * 60 * 60,
+          urgency: 'normal',
+          vapidDetails: { subject: VAPID_SUBJECT, publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY },
+        })
+      } catch (err) {
+        if (err instanceof WebPushError && (err.statusCode === 404 || err.statusCode === 410)) gone.push(sub.endpoint)
+        else console.error('Push failed', err)
+      }
+    }),
+  )
+  if (gone.length > 0) await ctx.runMutation(internal.pushStore.forgetEndpoints, { endpoints: gone })
+}
+
 /** A gentle, non-urgent notification to one user (gifts and similar). Best effort. */
 export const sendUserPush = internalAction({
   args: { userId: v.id('users'), title: v.string(), body: v.string(), tag: v.string() },
   returns: v.null(),
-  handler: async (ctx, args) => {
-    const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env
-    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) return null
-    const subs = await ctx.runQuery(internal.pushStore.userSubscriptions, { userId: args.userId })
-    const payload = JSON.stringify({ title: args.title, body: args.body, tag: args.tag, url: '/', gentle: true })
-    const gone: string[] = []
+  handler: async (ctx, { userId, ...notification }) => {
+    await pushToUser(ctx, userId, notification)
+    return null
+  },
+})
+
+/** Local hours for the check-in reminders. */
+const REMINDER_HOURS = new Map([
+  [9, '☀️ Good morning. How are you feeling?'],
+  [14, '🌤️ Afternoon check-in: how is your day going?'],
+  [20, '🌙 Evening check-in: how was today?'],
+])
+/** No reminder if they checked in this recently. */
+const RECENT_CHECK_IN_MS = 3 * 60 * 60 * 1000
+
+function localHour(timeZone: string | null, now: Date) {
+  try {
+    const hour = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: timeZone ?? 'UTC' }).format(now)
+    return Number(hour)
+  } catch {
+    return now.getUTCHours()
+  }
+}
+
+/** Every hour: remind people whose local time is 9:00, 14:00 or 20:00, unless they checked in recently. */
+export const sendCheckInReminders = internalAction({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const now = new Date()
+    const targets = await ctx.runQuery(internal.pushStore.reminderTargets, {})
     await Promise.all(
-      subs.map(async (sub) => {
-        try {
-          await sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, {
-            TTL: 24 * 60 * 60,
-            urgency: 'normal',
-            vapidDetails: { subject: VAPID_SUBJECT, publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY },
-          })
-        } catch (err) {
-          if (err instanceof WebPushError && (err.statusCode === 404 || err.statusCode === 410)) gone.push(sub.endpoint)
-          else console.error('Push failed', err)
-        }
+      targets.map(async (t) => {
+        const title = REMINDER_HOURS.get(localHour(t.timeZone, now))
+        if (!title) return
+        if (t.lastCheckIn !== null && now.getTime() - t.lastCheckIn < RECENT_CHECK_IN_MS) return
+        await pushToUser(ctx, t.userId, { title, body: 'Tap to check in. It only takes a moment 💜', tag: 'check-in-reminder' })
       }),
     )
-    if (gone.length > 0) await ctx.runMutation(internal.pushStore.forgetEndpoints, { endpoints: gone })
     return null
   },
 })

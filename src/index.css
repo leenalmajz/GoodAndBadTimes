@@ -5303,3 +5303,17 @@ button.gift-stage .giftbox:not(.opening) {
   display: flex;
   flex-direction: column;
 }
+
+.mood-dot-picked {
+  stroke: var(--purple-soft);
+  stroke-width: 3;
+}
+.mood-list {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.mood-list h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}

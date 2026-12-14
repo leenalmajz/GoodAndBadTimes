@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
 import { components } from './_generated/api'
-import { internalMutation, query } from './_generated/server'
+import { internalMutation, mutation, query } from './_generated/server'
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { characterOf } from './lib'
 
@@ -19,12 +19,39 @@ export const createUser = internalMutation({
 /** The signed-in user's username, or null when signed out. */
 export const me = query({
   args: {},
-  returns: v.union(v.null(), v.object({ username: v.union(v.string(), v.null()), character: v.number() })),
+  returns: v.union(
+    v.null(),
+    v.object({
+      username: v.union(v.string(), v.null()),
+      character: v.number(),
+      checkInReminders: v.boolean(),
+      timeZone: v.union(v.string(), v.null()),
+    }),
+  ),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx)
     if (userId === null) return null
     const username = await ctx.runQuery(components.authUsername.public.getUsername, { userId })
-    return { username: username ?? null, character: await characterOf(ctx, userId) }
+    const user = await ctx.db.get('users', userId)
+    return {
+      username: username ?? null,
+      character: await characterOf(ctx, userId),
+      checkInReminders: user?.checkInReminders === true,
+      timeZone: user?.timeZone ?? null,
+    }
+  },
+})
+
+/** Turn the 3-a-day check-in reminders on or off. The time zone keeps them at the user's own 9:00, 14:00 and 20:00. */
+export const setCheckInReminders = mutation({
+  args: { on: v.boolean(), timeZone: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) throw new Error('Not signed in')
+    if (args.timeZone.length > 64) throw new Error('Unknown time zone')
+    await ctx.db.patch('users', userId, { checkInReminders: args.on || undefined, timeZone: args.timeZone })
+    return null
   },
 })
 
