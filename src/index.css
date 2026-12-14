@@ -5402,3 +5402,45 @@ button.gift-stage .giftbox:not(.opening) {
     opacity: 0;
   }
 }
+
+/* First-time character picker */
+.choose-preview {
+  display: flex;
+  justify-content: center;
+  margin: 14px 0;
+}
+.choose-preview-empty {
+  display: grid;
+  place-items: center;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  border: 2px dashed var(--line);
+  color: var(--muted);
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+.choose-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.choose-option {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: var(--purple-soft);
+}
+.choose-option[aria-checked='true'] {
+  border-color: var(--purple);
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--purple-soft);
+}
+.choose-option .character-portrait {
+  width: 100%;
+  max-width: 84px;
+  height: auto;
+}

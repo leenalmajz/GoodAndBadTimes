@@ -24,6 +24,8 @@ export const me = query({
     v.object({
       username: v.union(v.string(), v.null()),
       character: v.number(),
+      // False until a new user picks their character (shown before their first check-in).
+      hasCharacter: v.boolean(),
       checkInReminders: v.boolean(),
       journalReminder: v.boolean(),
       timeZone: v.union(v.string(), v.null()),
@@ -37,6 +39,7 @@ export const me = query({
     return {
       username: username ?? null,
       character: await characterOf(ctx, userId),
+      hasCharacter: user?.character !== undefined,
       checkInReminders: user?.checkInReminders === true,
       journalReminder: user?.journalReminder === true,
       timeZone: user?.timeZone ?? null,
@@ -66,6 +69,24 @@ export const setCheckInReminders = mutation({
     if (userId === null) throw new Error('Not signed in')
     if (args.timeZone.length > 64) throw new Error('Unknown time zone')
     await ctx.db.patch('users', userId, { checkInReminders: args.on || undefined, timeZone: args.timeZone })
+    return null
+  },
+})
+
+/** A new user picks their character, once. After that it can only be changed with setCharacter. */
+export const chooseCharacter = mutation({
+  args: { character: v.number() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) throw new Error('Not signed in')
+    if (!Number.isInteger(args.character) || args.character < 1 || args.character > CHARACTER_COUNT) {
+      throw new Error(`Character must be 1 to ${CHARACTER_COUNT}`)
+    }
+    const user = await ctx.db.get('users', userId)
+    if (!user) throw new Error('Not signed in')
+    if (user.character !== undefined) return null
+    await ctx.db.patch('users', userId, { character: args.character })
     return null
   },
 })
