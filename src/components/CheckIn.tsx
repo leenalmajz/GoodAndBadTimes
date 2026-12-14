@@ -31,7 +31,7 @@ export type Saved = { score: number; emotions: string[] }
 
 /** The mood check-in. Calls onDone with what was saved, or null when skipped. */
 export function CheckIn({ onDone }: { onDone: (saved: Saved | null) => void }) {
-  const [score, setScore] = useState(50)
+  const [score, setScore] = useState(55) // "Okay"
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [custom, setCustom] = useState<CustomEmotions>(loadCustom)
   const [note, setNote] = useState('')

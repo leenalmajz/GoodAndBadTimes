@@ -4,8 +4,8 @@ import { areLinked, openState, requireUser, usernameOf } from './lib'
 
 // Voice messages (older messages are videos; the table keeps its original name).
 
-/** Voice messages open only at the very lowest moods. */
-export const OPEN_BELOW_SCORE = 10
+/** Voice messages are for the hardest days: they open when the latest check-in is "Really struggling" or lower. */
+export const OPEN_AT_OR_BELOW = 10
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024
 const MAX_PROMPT = 200
 const MAX_SENDS_PER_DAY = 10
@@ -73,7 +73,7 @@ export const inbox = query({
   handler: async (ctx) => {
     const me = await requireUser(ctx).catch(() => null)
     if (me === null) return { canOpen: false, reason: 'NO_RECENT_CHECKIN' as const, cards: [] }
-    const state = await openState(ctx, me, OPEN_BELOW_SCORE)
+    const state = await openState(ctx, me, OPEN_AT_OR_BELOW)
     const rows = await ctx.db
       .query('videoMessages')
       .withIndex('by_to', (q) => q.eq('toId', me))
@@ -120,7 +120,7 @@ export const open = mutation({
     const message = await ctx.db.get('videoMessages', args.messageId)
     if (!message || message.toId !== me) throw new Error('Message not found')
     if (message.openedAt !== undefined) return null
-    const state = await openState(ctx, me, OPEN_BELOW_SCORE)
+    const state = await openState(ctx, me, OPEN_AT_OR_BELOW)
     if (!state.canOpen) throw new Error('Voice messages open at your hardest moments')
     await ctx.db.patch('videoMessages', message._id, { openedAt: Date.now() })
     return null

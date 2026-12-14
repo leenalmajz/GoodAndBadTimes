@@ -51,7 +51,7 @@ export function Toolkit({
           : 'Read your postcards again'
         : inbox?.reason === 'FEELING_OKAY'
           ? 'Saved for harder moments 💜'
-          : 'Opens after a check-in where you feel low'
+          : 'Opens after a check-in at “Not doing well” or lower'
     const unwatched = videos?.cards.filter((c) => !c.opened).length ?? 0
     const hasVideos = (videos?.cards.length ?? 0) > 0
     const videoSub = !hasVideos
@@ -62,7 +62,7 @@ export function Toolkit({
           : 'Listen to them again'
         : videos?.reason === 'FEELING_OKAY'
           ? 'Saved for your hardest moments 💜'
-          : 'Opens after a check-in at the very bottom'
+          : 'Opens after a check-in at “Really struggling” or lower'
     title = 'Get support'
     intro = 'Pick whatever feels doable. Small things count.'
     tiles = [

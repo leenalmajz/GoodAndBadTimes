@@ -232,6 +232,10 @@ textarea {
   display: block;
   margin: 0 auto;
 }
+.mood-card .mood-portrait,
+.center-text .mood-portrait {
+  margin: 0 auto;
+}
 .mood-label {
   font-size: 1.15rem;
   font-weight: 700;
@@ -5362,4 +5366,39 @@ button.gift-stage .giftbox:not(.opening) {
 .skin-deep .mood-lid {
   fill: #6e4129;
   stroke: #120c0a;
+}
+
+/* Moving between moods: the colour eases, the old face fades out as the new one fades in. */
+.mood-portrait {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease;
+}
+.mood-expr-in {
+  animation: mood-expr-in 0.3s ease both;
+}
+.mood-expr-out {
+  animation: mood-expr-out 0.3s ease both;
+}
+@keyframes mood-expr-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mood-expr-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mood-portrait {
+    transition: none;
+  }
+  .mood-expr-in,
+  .mood-expr-out {
+    animation: none;
+  }
+  .mood-expr-out {
+    opacity: 0;
+  }
 }

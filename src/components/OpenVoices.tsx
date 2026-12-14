@@ -103,7 +103,7 @@ export function OpenVoices({ onBack }: { onBack: () => void }) {
 
       {!inbox.canOpen && (
         <p className="small center-text muted">
-          These are saved for your hardest moments. They open after a check-in at the very bottom of the scale.
+          These are saved for your hardest moments. They open after a check-in at “Really struggling” or lower.
         </p>
       )}
 
