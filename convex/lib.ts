@@ -14,6 +14,12 @@ export async function usernameOf(ctx: QueryCtx, userId: Id<'users'>): Promise<st
   return name ?? 'Someone'
 }
 
+/** Which character draws this person (1 when none was given). */
+export async function characterOf(ctx: QueryCtx, userId: Id<'users'>): Promise<number> {
+  const user = await ctx.db.get('users', userId)
+  return user?.character ?? 1
+}
+
 /** Does this link give `holder` the emergency rights of the other person in it? */
 function grantsTo(link: Doc<'buddyLinks'>, holder: Id<'users'>): boolean {
   if (link.status !== 'accepted') return false

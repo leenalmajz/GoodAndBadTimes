@@ -1,7 +1,7 @@
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import { action, internalMutation, internalQuery, mutation, query } from './_generated/server'
-import { areLinked, requireUser, usernameOf } from './lib'
+import { areLinked, characterOf, requireUser, usernameOf } from './lib'
 
 const MAX_NOTE = 140
 const MAX_SENDS_PER_DAY = 40
@@ -15,6 +15,7 @@ const songView = v.object({
   _id: v.id('songs'),
   fromId: v.id('users'),
   fromName: v.string(),
+  fromCharacter: v.number(),
   spotifyType,
   spotifyId: v.string(),
   title: v.optional(v.string()),
@@ -149,6 +150,7 @@ export const unseen = query({
       rows.map(async ({ seenAt: _seen, toId: _to, _creationTime, ...s }) => ({
         ...s,
         fromName: await usernameOf(ctx, s.fromId),
+        fromCharacter: await characterOf(ctx, s.fromId),
         sentAt: _creationTime,
       })),
     )
@@ -171,6 +173,7 @@ export const received = query({
       rows.map(async ({ seenAt: _seen, toId: _to, _creationTime, ...s }) => ({
         ...s,
         fromName: await usernameOf(ctx, s.fromId),
+        fromCharacter: await characterOf(ctx, s.fromId),
         sentAt: _creationTime,
       })),
     )

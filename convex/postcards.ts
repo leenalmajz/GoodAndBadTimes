@@ -1,7 +1,7 @@
 import { v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import { mutation, query } from './_generated/server'
-import { areLinked, openState, requireUser, usernameOf } from './lib'
+import { areLinked, characterOf, openState, requireUser, usernameOf } from './lib'
 import { MAX_STICKERS as MAX_CARD_STICKERS, isValidPlacement } from './stickers'
 
 /** Postcards open only when the latest check-in is below "Okay". */
@@ -23,7 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /** People I can send postcards to: everyone I'm linked with, either direction. */
 export const contacts = query({
   args: {},
-  returns: v.array(v.object({ userId: v.id('users'), username: v.string() })),
+  returns: v.array(v.object({ userId: v.id('users'), username: v.string(), character: v.number() })),
   handler: async (ctx) => {
     const me = await requireUser(ctx).catch(() => null)
     if (me === null) return []
@@ -38,7 +38,13 @@ export const contacts = query({
     const ids = new Set<Id<'users'>>()
     for (const l of asOwner) if (l.status === 'accepted') ids.add(l.buddyId)
     for (const l of asBuddy) if (l.status === 'accepted') ids.add(l.ownerId)
-    return await Promise.all([...ids].map(async (userId) => ({ userId, username: await usernameOf(ctx, userId) })))
+    return await Promise.all(
+      [...ids].map(async (userId) => ({
+        userId,
+        username: await usernameOf(ctx, userId),
+        character: await characterOf(ctx, userId),
+      })),
+    )
   },
 })
 

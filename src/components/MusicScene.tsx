@@ -1,4 +1,5 @@
-import { HerBackHair, HerBody, HerHead, HisBody, HisHead } from './Characters'
+import { pair } from '../lib/characters'
+import { BackHair, Head, ShortBody, TallBody } from './Characters'
 
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -35,7 +36,7 @@ const HIS_BUD = { x: 114.5, y: 93.7 }
 const HER_BUD = { x: 132.4, y: 123.1 }
 
 /**
- * The hug characters, head and shoulders, leaning in and sharing a pair of earbuds on one cable.
+ * Two characters (the sender's and the receiver's, the taller on the left), head and shoulders, leaning in and sharing a pair of earbuds on one cable.
  * The earbuds pop in and the cable draws itself. While `dancing` (the song is playing) their eyes close,
  * their heads bob to the beat and notes come out of both earbuds; paused, they sit still and look up.
  * Pure SVG: the intro is CSS (index.css, "Send a song"); the bob is SMIL so it rotates around each earbud.
@@ -44,14 +45,20 @@ export function MusicScene({
   size = 240,
   animated = true,
   dancing = true,
+  from,
+  to,
 }: {
   size?: number
+  /** The sender's and the receiver's character numbers. */
+  from?: number
+  to?: number
   /** Play the intro (lean in, earbuds, cable). Off for small still pictures. */
   animated?: boolean
   /** The music is playing. */
   dancing?: boolean
 }) {
   const bob = animated && dancing
+  const { tall, short } = pair(from, to)
   return (
     <svg
       className={`music-scene${animated ? ' playing' : ''}${bob ? ' dancing' : ''}`}
@@ -60,26 +67,31 @@ export function MusicScene({
       role="img"
       aria-label={bob ? 'Two people sharing earbuds and listening to music' : 'Two people sharing a pair of earbuds'}
     >
-      {/* Him (teal), on the left. */}
+      {/* The taller one (teal), on the left. */}
       <g className="music-in left">
         <g transform="translate(78 86) scale(1.35)">
-          <HisBody />
-          <HisHead tilt={6}>
+          <BackHair look={tall} tilt={6}>
+            {bob && <Bob x={25} y={3} angle={-3} delay="0s" />}
+          </BackHair>
+          <TallBody />
+          <Head look={tall} side="right" tilt={6}>
             {bob && <Bob x={25} y={3} angle={-3} delay="0s" />}
             <Earbud x={25} />
-          </HisHead>
+          </Head>
         </g>
       </g>
 
-      {/* Her (purple), on the right, her shoulder just in front of his. */}
+      {/* The shorter one (purple), on the right, their shoulder just in front. */}
       <g className="music-in right">
         <g transform="translate(166 116) scale(1.24)">
-          <HerBackHair tilt={-6}>{bob && <Bob x={-25} y={3} angle={3} delay="0s" />}</HerBackHair>
-          <HerBody />
-          <HerHead tilt={-6}>
+          <BackHair look={short} tilt={-6}>
+            {bob && <Bob x={-25} y={3} angle={3} delay="0s" />}
+          </BackHair>
+          <ShortBody />
+          <Head look={short} side="left" tilt={-6}>
             {bob && <Bob x={-25} y={3} angle={3} delay="0s" />}
             <Earbud x={-25} />
-          </HerHead>
+          </Head>
         </g>
       </g>
 
