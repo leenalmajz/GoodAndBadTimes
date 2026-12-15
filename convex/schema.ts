@@ -17,6 +17,8 @@ export default defineSchema({
     // and the accessory it wears (an id from convex/boardSquares.ts; missing = none).
     boardSquare: v.optional(v.number()),
     accessory: v.optional(v.string()),
+    // Goals this person has written, most recent first: offered as one-tap goals on later days.
+    savedGoals: v.optional(v.array(v.string())),
     // Wake-up times: one per weekday, Sunday first (JS getDay order), in minutes after local midnight
     // (450 = 7:30); null = no wake-up that day. Kept when switched off, so they come back.
     wakeTimes: v.optional(v.array(v.union(v.number(), v.null()))),
