@@ -226,40 +226,23 @@ function BuddyCard({ buddy: b, onClose }: { buddy: Buddy; onClose: () => void })
   )
 }
 
-/** 7:30 when wake-up time is first turned on. */
-const DEFAULT_WAKE_MINUTE = 7 * 60 + 30
-
-function minuteToTime(minute: number) {
-  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
-}
-
-/** "07:32" → 450 (rounded to 5 minutes, the steps the wake-up check runs in). */
-function timeToMinute(value: string): number | null {
-  const [h, m] = value.split(':').map(Number)
-  if (!Number.isFinite(h) || !Number.isFinite(m)) return null
-  return (h * 60 + Math.round(m / 5) * 5) % (24 * 60)
-}
-
 /** Lets a buddy turn on push alerts for this phone. */
 /** Optional nudges to check in, morning, afternoon and evening. */
 function CheckInReminders() {
   const me = useQuery(api.users.me)
   const setReminders = useMutation(api.users.setCheckInReminders)
   const setJournalReminder = useMutation(api.users.setJournalReminder)
-  const setWakeTime = useMutation(api.wakeUp.setWakeTime)
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const on = me?.checkInReminders === true
   const journalOn = me?.journalReminder === true
-  const wakeMinute = me?.wakeMinute ?? null
 
   // Travelled? Keep the reminders on this phone's local time.
   useEffect(() => {
     if (me && me.timeZone !== timeZone) {
       if (on) void setReminders({ on: true, timeZone })
       else if (journalOn) void setJournalReminder({ on: true, timeZone })
-      else if (wakeMinute !== null) void setWakeTime({ minute: wakeMinute, timeZone })
     }
-  }, [me, on, journalOn, wakeMinute, timeZone, setReminders, setJournalReminder, setWakeTime])
+  }, [me, on, journalOn, timeZone, setReminders, setJournalReminder])
 
   return (
     <section className="card">
@@ -292,34 +275,6 @@ function CheckInReminders() {
             <span className="muted small">A notification at 21:00 that opens your journal.</span>
           </span>
         </label>
-        <label className="toggle-row">
-          <input
-            type="checkbox"
-            checked={wakeMinute !== null}
-            disabled={me === undefined}
-            onChange={(e) => void setWakeTime({ minute: e.target.checked ? DEFAULT_WAKE_MINUTE : null, timeZone })}
-          />
-          <span>
-            <strong>Wake-up time</strong>
-            <span className="muted small">
-              We ask if you're up at this time. Buddies who also have a wake-up time see a pop-up if you haven't said
-              yes 30 minutes later, and can nudge you.
-            </span>
-          </span>
-        </label>
-        {wakeMinute !== null && (
-          <input
-            type="time"
-            className="wake-time-input"
-            step={300}
-            aria-label="Wake-up time"
-            value={minuteToTime(wakeMinute)}
-            onChange={(e) => {
-              const minute = timeToMinute(e.target.value)
-              if (minute !== null) void setWakeTime({ minute, timeZone })
-            }}
-          />
-        )}
       </div>
     </section>
   )

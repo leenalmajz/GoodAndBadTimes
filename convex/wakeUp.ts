@@ -31,19 +31,70 @@ async function currentMorning(ctx: QueryCtx, userId: Id<'users'>): Promise<Doc<'
 
 const isUp = (m: Doc<'wakeDays'>) => m.answer === 'on_time' || m.answer === 'late'
 
-/** Turn the wake-up time on (minutes after local midnight) or off (null). */
-export const setWakeTime = mutation({
-  args: { minute: v.union(v.number(), v.null()), timeZone: v.string() },
+/** A wake-up time per weekday (Sunday first), null = none that day. */
+export type WakeTimes = (number | null)[]
+/** What a new schedule starts as: 7:30 on weekdays, 9:00 at the weekend. */
+export const DEFAULT_WAKE_TIMES: WakeTimes = [540, 450, 450, 450, 450, 450, 540]
+
+/** Someone's wake-up times while switched on, else null. Reads the older one-time-for-every-day field too. */
+export function wakeTimesOf(user: Doc<'users'> | null): WakeTimes | null {
+  if (!user) return null
+  if (user.wakeTimes) return user.wakeUpOn && user.wakeTimes.some((t) => t !== null) ? user.wakeTimes : null
+  return user.wakeMinute !== undefined ? Array<number>(7).fill(user.wakeMinute) : null
+}
+
+/** My wake-up settings for the Corn Path: on or off, and the times (kept while off). */
+export const mySchedule = query({
+  args: {},
+  returns: v.union(v.null(), v.object({ on: v.boolean(), times: v.array(v.union(v.number(), v.null())), timeZone: v.union(v.string(), v.null()) })),
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return null
+    const user = await ctx.db.get('users', userId)
+    const active = wakeTimesOf(user)
+    return {
+      on: active !== null,
+      times: active ?? user?.wakeTimes ?? DEFAULT_WAKE_TIMES,
+      timeZone: user?.timeZone ?? null,
+    }
+  },
+})
+
+/** Save my wake-up times (one per weekday, Sunday first; null = none that day) and switch them on or off. */
+export const setSchedule = mutation({
+  args: { on: v.boolean(), times: v.array(v.union(v.number(), v.null())), timeZone: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx)
     if (userId === null) throw new Error('Not signed in')
     if (args.timeZone.length > 64) throw new Error('Unknown time zone')
-    if (args.minute !== null && (!Number.isInteger(args.minute) || args.minute < 0 || args.minute >= 24 * 60)) {
-      throw new Error('Pick a time of day')
+    if (args.times.length !== 7) throw new Error('One time per day of the week')
+    for (const t of args.times) {
+      if (t !== null && (!Number.isInteger(t) || t < 0 || t >= 24 * 60)) throw new Error('Pick a time of day')
     }
-    await ctx.db.patch('users', userId, { wakeMinute: args.minute ?? undefined, timeZone: args.timeZone })
+    const on = args.on && args.times.some((t) => t !== null)
+    await ctx.db.patch('users', userId, {
+      wakeTimes: args.times,
+      wakeUpOn: on || undefined,
+      wakeMinute: undefined,
+      timeZone: args.timeZone,
+    })
     return null
+  },
+})
+
+/** My latest morning while it is still today, answered or not: for the Corn Path. */
+export const myToday = query({
+  args: {},
+  returns: v.union(
+    v.null(),
+    v.object({ _id: v.id('wakeDays'), answer: v.union(answerValidator, v.null()), answeredAt: v.union(v.number(), v.null()) }),
+  ),
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return null
+    const morning = await currentMorning(ctx, userId)
+    return morning ? { _id: morning._id, answer: morning.answer ?? null, answeredAt: morning.answeredAt ?? null } : null
   },
 })
 
@@ -112,14 +163,14 @@ export const sleepyBuddies = query({
     const me = await getAuthUserId(ctx)
     if (me === null) return []
     const myself = await ctx.db.get('users', me)
-    if (myself?.wakeMinute === undefined) return []
+    if (wakeTimesOf(myself) === null) return []
     const links = await linksOf(ctx, me)
     const out = []
     for (const link of links) {
       if (link.status !== 'accepted') continue
       const other = link.ownerId === me ? link.buddyId : link.ownerId
       const buddy = await ctx.db.get('users', other)
-      if (buddy?.wakeMinute === undefined) continue
+      if (wakeTimesOf(buddy) === null) continue
       const morning = await currentMorning(ctx, other)
       if (!morning || isUp(morning) || Date.now() - morning.askedAt > BUDDY_WINDOW_MS) continue
       const lastNudge = await ctx.db
@@ -173,32 +224,40 @@ export const nudge = mutation({
   },
 })
 
-/** Everyone with a wake-up time: their time zone, wake minute and the date of their latest morning. */
+/** Everyone with wake-up times on: their time zone, times per weekday and the date of their latest morning. */
 export const wakeTargets = internalQuery({
   args: {},
   returns: v.array(
     v.object({
       userId: v.id('users'),
       timeZone: v.union(v.string(), v.null()),
-      wakeMinute: v.number(),
+      times: v.array(v.union(v.number(), v.null())),
       lastDate: v.union(v.string(), v.null()),
     }),
   ),
   handler: async (ctx) => {
-    const users = await ctx.db
+    const on = await ctx.db
+      .query('users')
+      .withIndex('by_wake_up_on', (q) => q.eq('wakeUpOn', true))
+      .take(1000)
+    // People who set one time for every day before there was a time per weekday.
+    const older = await ctx.db
       .query('users')
       .withIndex('by_wake_minute', (q) => q.gte('wakeMinute', 0))
       .take(1000)
-    return await Promise.all(
-      users.map(async (u) => {
-        const latest = await ctx.db
-          .query('wakeDays')
-          .withIndex('by_user_and_date', (q) => q.eq('userId', u._id))
-          .order('desc')
-          .first()
-        return { userId: u._id, timeZone: u.timeZone ?? null, wakeMinute: u.wakeMinute ?? 0, lastDate: latest?.date ?? null }
-      }),
-    )
+    const users = [...on, ...older.filter((u) => !u.wakeTimes)]
+    const out = []
+    for (const u of users) {
+      const times = wakeTimesOf(u)
+      if (!times) continue
+      const latest = await ctx.db
+        .query('wakeDays')
+        .withIndex('by_user_and_date', (q) => q.eq('userId', u._id))
+        .order('desc')
+        .first()
+      out.push({ userId: u._id, timeZone: u.timeZone ?? null, times, lastDate: latest?.date ?? null })
+    }
+    return out
   },
 })
 

@@ -17,11 +17,16 @@ export default defineSchema({
     // and the accessory it wears (an id from convex/boardSquares.ts; missing = none).
     boardSquare: v.optional(v.number()),
     accessory: v.optional(v.string()),
-    // Wake-up time: minutes after local midnight (e.g. 450 = 7:30). Missing = off.
+    // Wake-up times: one per weekday, Sunday first (JS getDay order), in minutes after local midnight
+    // (450 = 7:30); null = no wake-up that day. Kept when switched off, so they come back.
+    wakeTimes: v.optional(v.array(v.union(v.number(), v.null()))),
+    wakeUpOn: v.optional(v.literal(true)),
+    // Older: one wake-up time for every day. Replaced by wakeTimes the next time they save.
     wakeMinute: v.optional(v.number()),
   })
     .index('by_role', ['role'])
     .index('by_wake_minute', ['wakeMinute'])
+    .index('by_wake_up_on', ['wakeUpOn'])
     .index('by_check_in_reminders', ['checkInReminders'])
     .index('by_journal_reminder', ['journalReminder']),
 

@@ -5602,16 +5602,8 @@ button.gift-stage .giftbox:not(.opening) {
 .goals-card h2 {
   margin: 0;
 }
-.goals-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--ink);
-  text-align: left;
+.path-corn {
+  background: linear-gradient(135deg, #fff8d6, #ffe68a);
 }
 .goals-gentle {
   margin: 0;
@@ -6057,4 +6049,73 @@ button.gift-stage .giftbox:not(.opening) {
   .bed-zzz text {
     animation: none;
   }
+}
+
+/* Wake-up on the Corn Path */
+.wake-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wake-card h2 {
+  margin: 0;
+}
+.wake-status {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--purple-soft);
+  color: var(--purple-dark);
+}
+.wake-status p {
+  margin: 0 0 8px;
+}
+.wake-status.good {
+  background: #fff3c4;
+  color: #5c4300;
+}
+p.wake-status.muted {
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+.wake-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wake-days {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wake-days li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+}
+.wake-day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.wake-day input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--purple);
+}
+.wake-days .wake-time-input {
+  margin-left: 0;
+  align-self: center;
+}
+.day-sun {
+  min-height: 1em;
+  font-size: 0.7rem;
+  line-height: 1;
 }

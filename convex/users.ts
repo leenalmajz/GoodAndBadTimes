@@ -31,8 +31,6 @@ export const me = query({
       timeZone: v.union(v.string(), v.null()),
       // What the character wears from the Corn Path (convex/boardSquares.ts), or null.
       accessory: v.union(v.string(), v.null()),
-      // Wake-up time in minutes after local midnight, or null when off.
-      wakeMinute: v.union(v.number(), v.null()),
     }),
   ),
   handler: async (ctx) => {
@@ -48,7 +46,6 @@ export const me = query({
       journalReminder: user?.journalReminder === true,
       timeZone: user?.timeZone ?? null,
       accessory: user?.accessory ?? null,
-      wakeMinute: user?.wakeMinute ?? null,
     }
   },
 })

@@ -4,6 +4,7 @@ import { GIFTS, giftAt } from '../../convex/boardSquares'
 import { CharacterFigure } from './Characters'
 import { tzOffset } from '../lib/tzOffset'
 import { TodayGoals } from './TodayGoals'
+import { WakeUpCard } from './WakeUpCard'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const STEP_Y = 56
@@ -82,7 +83,7 @@ function weekday(day: number) {
   return new Date(day * DAY_MS).toLocaleDateString(undefined, { weekday: 'narrow', timeZone: 'UTC' })
 }
 
-/** The Corn Path: your character on the board, the last two weeks, today's goals and your accessories. */
+/** The Corn Path: your character on the board, the last two weeks, today's goals, wake-up time and accessories. */
 export function Board({ onBack }: { onBack: () => void }) {
   const state = useQuery(api.board.state, { tzOffset: tzOffset() })
   const wear = useMutation(api.board.wear)
@@ -115,13 +116,21 @@ export function Board({ onBack }: { onBack: () => void }) {
                 <li key={d.day} className={d.today && !d.stepped ? 'waiting' : undefined}>
                   <span aria-hidden="true">{d.stepped ? '🌽' : d.today ? '' : '💤'}</span>
                   <span className="day-letter">{weekday(d.day)}</span>
-                  <span className="sr-only">{d.stepped ? 'moved forward' : d.today ? 'today' : 'rested'}</span>
+                  <span className="day-sun" aria-hidden="true">
+                    {d.wokeOnTime ? '☀️' : ''}
+                  </span>
+                  <span className="sr-only">
+                    {d.stepped ? 'moved forward' : d.today ? 'today' : 'rested'}
+                    {d.wokeOnTime ? ', woke up on time' : ''}
+                  </span>
                 </li>
               ))}
             </ol>
           </section>
 
           <TodayGoals />
+
+          <WakeUpCard />
 
           <section className="card">
             <h2>Accessories</h2>

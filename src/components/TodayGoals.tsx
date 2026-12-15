@@ -15,11 +15,8 @@ function errorText(e: unknown) {
   return message.match(/Uncaught Error: (.*?)(?:\n|$)/)?.[1] ?? 'Something went wrong. Try again.'
 }
 
-/**
- * Today's 1–3 goals. Ticking enough of them (all, or one on a hard day) moves the character on the Corn Path.
- * With `onOpenBoard` (on Home) the header opens the board.
- */
-export function TodayGoals({ onOpenBoard }: { onOpenBoard?: () => void }) {
+/** Today's 1–3 goals. Ticking enough of them (all, or one on a hard day) moves the character on the Corn Path. */
+export function TodayGoals() {
   const offset = tzOffset()
   const today = useQuery(api.goals.today, { tzOffset: offset })
   const add = useMutation(api.goals.add)
@@ -58,14 +55,7 @@ export function TodayGoals({ onOpenBoard }: { onOpenBoard?: () => void }) {
 
   return (
     <section className="card goals-card">
-      {onOpenBoard ? (
-        <button type="button" className="goals-head" onClick={onOpenBoard}>
-          <h2>🌽 Today</h2>
-          <span className="muted small">Square {square} ›</span>
-        </button>
-      ) : (
-        <h2>Today's goals</h2>
-      )}
+      <h2>Today's goals</h2>
 
       {hardDay && !steppedToday && goals.length > 1 && (
         <p className="goals-gentle">Today's a hard day. One thing is enough 💜</p>
