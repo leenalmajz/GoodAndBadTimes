@@ -105,7 +105,7 @@ async function pushToUser(
 
 /** A gentle, non-urgent notification to one user (gifts and similar). Best effort. */
 export const sendUserPush = internalAction({
-  args: { userId: v.id('users'), title: v.string(), body: v.string(), tag: v.string() },
+  args: { userId: v.id('users'), title: v.string(), body: v.string(), tag: v.string(), url: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, { userId, ...notification }) => {
     await pushToUser(ctx, userId, notification)
@@ -172,6 +172,57 @@ export const sendJournalReminders = internalAction({
           }),
         ),
     )
+    return null
+  },
+})
+
+/** Today's date (YYYY-MM-DD) and minutes after midnight in a time zone. */
+function localDateAndMinute(timeZone: string | null, now: Date) {
+  let parts: Intl.DateTimeFormatPart[]
+  try {
+    parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timeZone ?? 'UTC',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(now)
+  } catch {
+    return localDateAndMinute('UTC', now)
+  }
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00'
+  return { date: `${get('year')}-${get('month')}-${get('day')}`, minute: Number(get('hour')) * 60 + Number(get('minute')) }
+}
+
+/** Ask within this long after the wake time, so a late or skipped run still asks (once). */
+const WAKE_WINDOW_MINUTES = 30
+
+/** Every 5 minutes: ask "Did you wake up?" at each person's wake time, and again after "Not yet". */
+export const sendWakeUps = internalAction({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const now = new Date()
+    const targets = await ctx.runQuery(internal.wakeUp.wakeTargets, {})
+    const ask = async (userId: Id<'users'>) =>
+      pushToUser(ctx, userId, {
+        title: '☀️ Good morning! Did you wake up?',
+        body: 'Tap to tell us. Your buddies will be glad to know 💜',
+        tag: 'wake-up',
+        url: '/wake-up',
+      })
+    await Promise.all(
+      targets.map(async (t) => {
+        const { date, minute } = localDateAndMinute(t.timeZone, now)
+        const since = minute - t.wakeMinute
+        if (t.lastDate === date || since < 0 || since >= WAKE_WINDOW_MINUTES) return
+        if (await ctx.runMutation(internal.wakeUp.startMorning, { userId: t.userId, date })) await ask(t.userId)
+      }),
+    )
+    const again = await ctx.runMutation(internal.wakeUp.takeDueReminders, {})
+    await Promise.all([...new Set(again)].map(ask))
     return null
   },
 })

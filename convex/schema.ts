@@ -17,8 +17,11 @@ export default defineSchema({
     // and the accessory it wears (an id from convex/boardSquares.ts; missing = none).
     boardSquare: v.optional(v.number()),
     accessory: v.optional(v.string()),
+    // Wake-up time: minutes after local midnight (e.g. 450 = 7:30). Missing = off.
+    wakeMinute: v.optional(v.number()),
   })
     .index('by_role', ['role'])
+    .index('by_wake_minute', ['wakeMinute'])
     .index('by_check_in_reminders', ['checkInReminders'])
     .index('by_journal_reminder', ['journalReminder']),
 
@@ -233,6 +236,28 @@ export default defineSchema({
   })
     .index('by_user_and_day', ['userId', 'day'])
     .index('by_user_and_seen', ['userId', 'seenAt']),
+
+  // One morning of someone with a wake-up time: asked at their wake time, answered by them.
+  // date = their local date, YYYY-MM-DD. remindAt: when to ask again after "Not yet".
+  wakeDays: defineTable({
+    userId: v.id('users'),
+    date: v.string(),
+    askedAt: v.number(),
+    answer: v.optional(v.union(v.literal('on_time'), v.literal('late'), v.literal('not_yet'))),
+    answeredAt: v.optional(v.number()),
+    remindAt: v.optional(v.number()),
+  })
+    .index('by_user_and_date', ['userId', 'date'])
+    .index('by_remind_at', ['remindAt']),
+
+  // A buddy nudging someone who hasn't woken up yet.
+  wakeNudges: defineTable({
+    wakeDayId: v.id('wakeDays'),
+    fromId: v.id('users'),
+    toId: v.id('users'),
+  })
+    .index('by_wake_day', ['wakeDayId'])
+    .index('by_wake_day_and_from', ['wakeDayId', 'fromId']),
 
   pushSubscriptions: defineTable({
     userId: v.id('users'),

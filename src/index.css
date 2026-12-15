@@ -5973,3 +5973,88 @@ button.gift-stage .giftbox:not(.opening) {
     animation: none;
   }
 }
+
+/* Wake-up time */
+.wake-time-input {
+  font: inherit;
+  font-size: 16px;
+  align-self: flex-start;
+  margin-left: 34px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+}
+.wake-time-input:focus {
+  outline: none;
+  border-color: var(--purple);
+}
+.wake-overlay .gift-overlay-actions {
+  width: 100%;
+  max-width: 360px;
+}
+.wake-note {
+  margin: 0;
+  color: #f3ecff;
+}
+.bed-scene {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.bed-headboard {
+  fill: #b49ae6;
+  stroke: #1b1430;
+  stroke-width: 1.6;
+}
+.bed-pillow {
+  fill: #fff;
+  stroke: #1b1430;
+  stroke-width: 1.6;
+}
+.bed-blanket {
+  fill: #ffd76a;
+  stroke: #1b1430;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.bed-fold {
+  fill: #fff3c4;
+  stroke: #1b1430;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.bed-frame {
+  fill: #7b5cc4;
+  stroke: #1b1430;
+  stroke-width: 1.6;
+}
+.bed-zzz text {
+  fill: #fff;
+  font-weight: 800;
+  animation: bed-zzz 2.4s ease-in-out infinite;
+}
+.bed-zzz text:nth-child(2) {
+  animation-delay: 0.4s;
+}
+.bed-zzz text:nth-child(3) {
+  animation-delay: 0.8s;
+}
+@keyframes bed-zzz {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bed-zzz text {
+    animation: none;
+  }
+}
