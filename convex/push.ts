@@ -176,8 +176,10 @@ export const sendJournalReminders = internalAction({
   },
 })
 
-/** Today's date (YYYY-MM-DD) and minutes after midnight in a time zone. */
-function localDateAndMinute(timeZone: string | null, now: Date) {
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** Today's date (YYYY-MM-DD), weekday (0 = Sunday) and minutes after midnight in a time zone. */
+function localDateAndMinute(timeZone: string | null, now: Date): { date: string; weekday: number; minute: number } {
   let parts: Intl.DateTimeFormatPart[]
   try {
     parts = new Intl.DateTimeFormat('en-CA', {
@@ -188,18 +190,23 @@ function localDateAndMinute(timeZone: string | null, now: Date) {
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23',
+      weekday: 'short',
     }).formatToParts(now)
   } catch {
     return localDateAndMinute('UTC', now)
   }
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00'
-  return { date: `${get('year')}-${get('month')}-${get('day')}`, minute: Number(get('hour')) * 60 + Number(get('minute')) }
+  return {
+    date: `${get('year')}-${get('month')}-${get('day')}`,
+    weekday: Math.max(0, WEEKDAYS.indexOf(get('weekday'))),
+    minute: Number(get('hour')) * 60 + Number(get('minute')),
+  }
 }
 
 /** Ask within this long after the wake time, so a late or skipped run still asks (once). */
 const WAKE_WINDOW_MINUTES = 30
 
-/** Every 5 minutes: ask "Did you wake up?" at each person's wake time, and again after "Not yet". */
+/** Every 5 minutes: ask "Did you wake up?" at each person's wake time for today's weekday, and again after "Not yet". */
 export const sendWakeUps = internalAction({
   args: {},
   returns: v.null(),
@@ -215,9 +222,11 @@ export const sendWakeUps = internalAction({
       })
     await Promise.all(
       targets.map(async (t) => {
-        const { date, minute } = localDateAndMinute(t.timeZone, now)
-        const since = minute - t.wakeMinute
-        if (t.lastDate === date || since < 0 || since >= WAKE_WINDOW_MINUTES) return
+        const { date, weekday, minute } = localDateAndMinute(t.timeZone, now)
+        const wakeMinute = t.times[weekday]
+        if (wakeMinute === null || wakeMinute === undefined || t.lastDate === date) return
+        const since = minute - wakeMinute
+        if (since < 0 || since >= WAKE_WINDOW_MINUTES) return
         if (await ctx.runMutation(internal.wakeUp.startMorning, { userId: t.userId, date })) await ask(t.userId)
       }),
     )

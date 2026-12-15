@@ -3,7 +3,7 @@ import { v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import { type MutationCtx, type QueryCtx, mutation, query } from './_generated/server'
 import { giftAt, hasUnlocked, isAccessory } from './boardSquares'
-import { dayOf, dayStart, offsetMsOf } from './days'
+import { DAY_MS, dayOf, dayStart, offsetMsOf } from './days'
 import { characterOf } from './lib'
 
 /** A check-in at this score or lower makes the whole day a hard day: then one ticked goal is enough. */
@@ -69,8 +69,10 @@ export const state = query({
       character: v.number(),
       accessory: v.union(v.string(), v.null()),
       steppedToday: v.boolean(),
-      // Oldest first, from the day the account was made at most.
-      recentDays: v.array(v.object({ day: v.number(), stepped: v.boolean(), today: v.boolean() })),
+      // Oldest first, from the day the account was made at most. wokeOnTime: answered "Yes, on time" that morning.
+      recentDays: v.array(
+        v.object({ day: v.number(), stepped: v.boolean(), today: v.boolean(), wokeOnTime: v.boolean() }),
+      ),
     }),
   ),
   handler: async (ctx, args) => {
@@ -86,8 +88,17 @@ export const state = query({
       .withIndex('by_user_and_day', (q) => q.eq('userId', userId).gte('day', first))
       .take(RECENT_DAYS + 1)
     const steppedDays = new Set(steps.map((s) => s.day))
+    // Wake-up mornings are kept by local date (YYYY-MM-DD); a local day number gives the same date in UTC.
+    const dateOf = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10)
+    const mornings = await ctx.db
+      .query('wakeDays')
+      .withIndex('by_user_and_date', (q) => q.eq('userId', userId).gte('date', dateOf(first)))
+      .take(RECENT_DAYS + 1)
+    const onTime = new Set(mornings.filter((m) => m.answer === 'on_time').map((m) => m.date))
     const recentDays = []
-    for (let d = first; d <= today; d++) recentDays.push({ day: d, stepped: steppedDays.has(d), today: d === today })
+    for (let d = first; d <= today; d++) {
+      recentDays.push({ day: d, stepped: steppedDays.has(d), today: d === today, wokeOnTime: onTime.has(dateOf(d)) })
+    }
     return {
       square: user.boardSquare ?? 0,
       character: await characterOf(ctx, userId),

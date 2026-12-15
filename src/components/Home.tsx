@@ -1,12 +1,29 @@
 import { useQuery } from 'convex/react'
+import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
 import { URGENT_EMOTIONS } from '../emotions'
 import type { Saved } from './CheckIn'
 import { MoodChart } from './MoodChart'
 import { MyMoodPortrait } from './MoodPortrait'
-import { TodayGoals } from './TodayGoals'
+import { tzOffset } from '../lib/tzOffset'
 
 export type Path = 'self' | 'give'
+
+type Goals = FunctionReturnType<typeof api.goals.today>
+
+/** One line under "Your Corn Path": the square, today's goals, and a sun for waking up on time. */
+function cornPathLine(goals: Goals | undefined, wokeOnTime: boolean) {
+  const parts: string[] = []
+  if (goals) {
+    const done = goals.goals.filter((g) => g.done).length
+    parts.push(`Square ${goals.square}`)
+    if (goals.steppedToday) parts.push('done for today 🌽')
+    else if (goals.goals.length === 0) parts.push("set today's goals")
+    else parts.push(`${Math.min(done, goals.needed)} of ${goals.needed} goals today`)
+  }
+  if (wokeOnTime) parts.push('up on time ☀️')
+  return parts.length > 0 ? parts.join(' · ') : 'Your goals, your character and your wake-up time'
+}
 
 /** After the check-in: pick getting support or supporting someone. */
 export function Home({
@@ -24,6 +41,8 @@ export function Home({
   const unopenedVideos = useQuery(api.videoMessages.unopenedCount) ?? 0
   const wrappedGifts = useQuery(api.gifts.unopenedCount) ?? 0
   const unopened = unopenedPostcards + unopenedVideos + wrappedGifts
+  const goals = useQuery(api.goals.today, { tzOffset: tzOffset() })
+  const morning = useQuery(api.wakeUp.myToday)
   const needsSupport =
     saved !== null && (saved.score < 20 || saved.emotions.some((e) => URGENT_EMOTIONS.has(e)))
 
@@ -61,7 +80,13 @@ export function Home({
         </section>
       )}
 
-      <TodayGoals onOpenBoard={onOpenBoard} />
+      <button type="button" className="path-card path-corn" onClick={onOpenBoard}>
+        <span className="path-emoji" aria-hidden="true">🌽</span>
+        <span>
+          <strong>Your Corn Path</strong>
+          <span className="path-sub">{cornPathLine(goals, morning?.answer === 'on_time')}</span>
+        </span>
+      </button>
 
       <h2 className="section-title">What do you need right now?</h2>
       <button type="button" className="path-card path-self" onClick={() => onPick('self')}>
