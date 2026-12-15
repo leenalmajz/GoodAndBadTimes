@@ -18,7 +18,7 @@ export function KernelShape({ empty = false }: { empty?: boolean }) {
         <>
           {/* The germ: the lighter teardrop on a kernel's face. */}
           <path className="kernel-germ" d="M0 0.6 C2.4 2.6 3 6 0 9 C-3 6 -2.4 2.6 0 0.6 Z" />
-          <path className="kernel-shine" d="M-6.6 1 C-7.4 3.6 -7 6.4 -5.6 8.4" />
+          <path className="kernel-shine" d="M-6.8 2.4 C-7.3 4.2 -7 6 -6.1 7.4" />
         </>
       )}
       <path className="kernel-outline" d={OUTLINE} />

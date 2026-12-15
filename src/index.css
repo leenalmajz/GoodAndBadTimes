@@ -6333,12 +6333,12 @@ p.wake-status.muted {
   fill: #ffd54a;
 }
 .kernel-germ {
-  fill: #b9a0fb;
+  fill: #a385f9;
 }
 .kernel-shine {
   fill: none;
-  stroke: rgb(255 255 255 / 60%);
-  stroke-width: 1.6;
+  stroke: rgb(255 255 255 / 28%);
+  stroke-width: 1.2;
   stroke-linecap: round;
 }
 .kernel-outline {
