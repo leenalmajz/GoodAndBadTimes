@@ -7,12 +7,33 @@ import { dayOf, offsetMsOf } from './days'
 
 export const MAX_GOALS_PER_DAY = 3
 export const MAX_GOAL_LENGTH = 80
+/** How many of my own goals are remembered to offer again. */
+const MAX_SAVED_GOALS = 12
+
+const sameGoal = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase()
 
 async function goalsOn(ctx: QueryCtx, userId: Id<'users'>, day: number) {
   return await ctx.db
     .query('goals')
     .withIndex('by_user_and_day', (q) => q.eq('userId', userId).eq('day', day))
     .take(20)
+}
+
+/** My saved goals. Before goals were saved, they come from the goals I wrote recently. */
+async function savedGoalsOf(ctx: QueryCtx, userId: Id<'users'>): Promise<string[]> {
+  const user = await ctx.db.get('users', userId)
+  if (user?.savedGoals) return user.savedGoals
+  const recent = await ctx.db
+    .query('goals')
+    .withIndex('by_user_and_day', (q) => q.eq('userId', userId))
+    .order('desc')
+    .take(60)
+  const out: string[] = []
+  for (const g of recent) {
+    if (out.length >= MAX_SAVED_GOALS) break
+    if (!out.some((t) => sameGoal(t, g.text))) out.push(g.text)
+  }
+  return out
 }
 
 /** Today's goals, how many need ticking (one on a hard day), and whether the character already moved. */
@@ -28,6 +49,8 @@ export const today = query({
       square: v.number(),
       // Yesterday's goals, offered as "Same as yesterday" while today has none.
       yesterday: v.array(v.string()),
+      // Goals I've written before and haven't added today: one tap adds them.
+      saved: v.array(v.string()),
     }),
   ),
   handler: async (ctx, args) => {
@@ -50,6 +73,7 @@ export const today = query({
       steppedToday: step !== null,
       square: user?.boardSquare ?? 0,
       yesterday: yesterday.slice(0, MAX_GOALS_PER_DAY),
+      saved: (await savedGoalsOf(ctx, userId)).filter((t) => !goals.some((g) => sameGoal(g.text, t))),
     }
   },
 })
@@ -72,7 +96,24 @@ export const add = mutation({
     const day = dayOf(Date.now(), offsetMsOf(args.tzOffset))
     const goals = await goalsOn(ctx, userId, day)
     if (goals.length >= MAX_GOALS_PER_DAY) throw new Error(`Up to ${MAX_GOALS_PER_DAY} goals a day`)
+    if (goals.some((g) => sameGoal(g.text, text))) throw new Error("That's already on today's list")
+    // Remember it (most recent first) to offer on later days.
+    const saved = [text, ...(await savedGoalsOf(ctx, userId)).filter((t) => !sameGoal(t, text))].slice(0, MAX_SAVED_GOALS)
+    await ctx.db.patch('users', userId, { savedGoals: saved })
     return await ctx.db.insert('goals', { userId, day, text })
+  },
+})
+
+/** Stop offering one of my saved goals. */
+export const forgetSaved = mutation({
+  args: { text: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) throw new Error('Not signed in')
+    const saved = await savedGoalsOf(ctx, userId)
+    await ctx.db.patch('users', userId, { savedGoals: saved.filter((t) => !sameGoal(t, args.text)) })
+    return null
   },
 })
 

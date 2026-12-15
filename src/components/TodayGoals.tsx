@@ -2,12 +2,11 @@ import { useMutation, useQuery } from 'convex/react'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { nextGift } from '../../convex/boardSquares'
+import { MAP_DAYS, mapOf } from '../lib/cornMaps'
 import { tzOffset } from '../lib/tzOffset'
 
 const MAX_GOALS = 3
 const MAX_LENGTH = 80
-/** Ideas for days when nothing comes to mind. */
-const SUGGESTIONS = ['Drink a glass of water', 'Get some fresh air', 'Tidy one small thing', 'Message someone I like']
 
 function errorText(e: unknown) {
   const message = e instanceof Error ? e.message : ''
@@ -23,12 +22,13 @@ export function TodayGoals() {
   const toggle = useMutation(api.goals.toggle)
   const remove = useMutation(api.goals.remove)
   const copyYesterday = useMutation(api.goals.copyYesterday)
+  const forgetSaved = useMutation(api.goals.forgetSaved)
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   if (today === undefined || today === null) return null
-  const { goals, hardDay, needed, steppedToday, square, yesterday } = today
+  const { goals, hardDay, needed, steppedToday, square, yesterday, saved } = today
   const done = goals.filter((g) => g.done).length
   const gift = nextGift(square)
 
@@ -105,39 +105,52 @@ export function TodayGoals() {
         </form>
       )}
 
-      {goals.length === 0 && (
-        <>
-          {yesterday.length > 0 && (
-            <button
-              type="button"
-              className="secondary goal-yesterday"
-              disabled={busy}
-              onClick={() => void run(() => copyYesterday({ tzOffset: offset }))}
-            >
-              Same as yesterday
-              <span className="muted small">{yesterday.join(' · ')}</span>
-            </button>
-          )}
-          <div className="chips goal-ideas">
-            {SUGGESTIONS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                className="chip"
-                disabled={busy}
-                onClick={() => void run(() => add({ text: s, tzOffset: offset }))}
-              >
-                {s}
-              </button>
+      {goals.length === 0 && yesterday.length > 0 && (
+        <button
+          type="button"
+          className="secondary goal-yesterday"
+          disabled={busy}
+          onClick={() => void run(() => copyYesterday({ tzOffset: offset }))}
+        >
+          Same as yesterday
+          <span className="muted small">{yesterday.join(' · ')}</span>
+        </button>
+      )}
+
+      {goals.length < MAX_GOALS && !steppedToday && saved.length > 0 && (
+        <div className="saved-goals">
+          <p className="muted small">Your goals</p>
+          <ul className="chips goal-ideas">
+            {saved.map((t) => (
+              <li key={t} className="saved-goal">
+                <button
+                  type="button"
+                  className="chip"
+                  disabled={busy}
+                  onClick={() => void run(() => add({ text: t, tzOffset: offset }))}
+                >
+                  + {t}
+                </button>
+                <button
+                  type="button"
+                  className="saved-goal-forget"
+                  aria-label={`Stop suggesting “${t}”`}
+                  onClick={() => void run(() => forgetSaved({ text: t }))}
+                >
+                  ×
+                </button>
+              </li>
             ))}
-          </div>
-        </>
+          </ul>
+        </div>
       )}
 
       {error && <p className="error small">{error}</p>}
 
       {steppedToday ? (
-        <p className="goals-status">Done for today 🌽 You're on square {square}.</p>
+        <p className="goals-status">
+          Done for today 🌽 Day {mapOf(square).day} of {MAP_DAYS} on {mapOf(square).name.toLowerCase()}.
+        </p>
       ) : (
         goals.length > 0 && (
           <p className="goals-status muted small">

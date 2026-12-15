@@ -33,8 +33,8 @@ const isUp = (m: Doc<'wakeDays'>) => m.answer === 'on_time' || m.answer === 'lat
 
 /** A wake-up time per weekday (Sunday first), null = none that day. */
 export type WakeTimes = (number | null)[]
-/** What a new schedule starts as: 7:30 on weekdays, 9:00 at the weekend. */
-export const DEFAULT_WAKE_TIMES: WakeTimes = [540, 450, 450, 450, 450, 450, 540]
+/** What a new schedule starts as: 7:30 every day. */
+export const DEFAULT_WAKE_TIMES: WakeTimes = [450, 450, 450, 450, 450, 450, 450]
 
 /** Someone's wake-up times while switched on, else null. Reads the older one-time-for-every-day field too. */
 export function wakeTimesOf(user: Doc<'users'> | null): WakeTimes | null {

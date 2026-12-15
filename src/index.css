@@ -5722,14 +5722,6 @@ button.gift-stage .giftbox:not(.opening) {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: linear-gradient(180deg, #f2fbe9, #fff8e1);
-}
-.board-path {
-  display: block;
-  width: 100%;
-  max-width: 340px;
-  margin: 0 auto;
-  overflow: visible;
 }
 .board-road-edge {
   fill: none;
@@ -5818,40 +5810,6 @@ button.gift-stage .giftbox:not(.opening) {
   color: var(--muted);
   font-size: 0.7rem;
 }
-.accessory-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-.accessory-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 6px;
-  border: 1.5px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
-  color: var(--ink);
-  font-size: 0.8rem;
-  line-height: 1.2;
-}
-.accessory-tile[aria-pressed='true'] {
-  border-color: var(--purple);
-  background: var(--purple-soft);
-}
-.accessory-tile:disabled {
-  color: var(--muted);
-  cursor: default;
-}
-.accessory-tile:disabled .accessory-emoji {
-  filter: grayscale(1);
-  opacity: 0.5;
-}
-.accessory-emoji {
-  font-size: 1.6rem;
-}
-
 /* Accessories (drawn over the character's head) */
 .acc path,
 .acc ellipse,
@@ -6092,7 +6050,7 @@ p.wake-status.muted {
   padding: 0;
   list-style: none;
 }
-.wake-days li {
+.wake-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6118,4 +6076,262 @@ p.wake-status.muted {
   min-height: 1em;
   font-size: 0.7rem;
   line-height: 1;
+}
+
+.wake-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.wake-head h2 {
+  margin: 0 0 2px;
+}
+.wake-head > span:first-child {
+  display: flex;
+  flex-direction: column;
+}
+.wake-chevron {
+  font-size: 1.6rem;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+.wake-head[aria-expanded='true'] .wake-chevron {
+  transform: rotate(90deg);
+}
+.wake-switch {
+  align-self: flex-start;
+}
+
+/* Corn Path maps: 21 days each, with their own scenery */
+.map-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.map-title h2 {
+  margin: 0;
+}
+.corn-map {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.map-corn .map-ground {
+  fill: #e4f3c6;
+}
+.map-forest .map-ground {
+  fill: #cfe8c7;
+}
+.map-seaside .map-ground {
+  fill: #fbecc4;
+}
+.map-mountains .map-ground {
+  fill: #e6eef6;
+}
+.map-mountains .board-road {
+  stroke: #ffffff;
+}
+.map-mountains .board-road-edge {
+  stroke: #c3cfdc;
+}
+.map-road-dash {
+  fill: none;
+  stroke: rgb(255 255 255 / 70%);
+  stroke-width: 2;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+}
+.board-square.finish circle {
+  fill: #fff;
+  stroke: var(--purple);
+  stroke-width: 3;
+}
+.board-square.finish.passed circle {
+  fill: #ffe68a;
+}
+/* Scenery: flat shapes with the characters' dark-plum outline. */
+.corn-map g path,
+.corn-map g rect,
+.corn-map g circle,
+.corn-map g ellipse {
+  stroke-linejoin: round;
+}
+.sc-stem {
+  fill: none;
+  stroke: #4f9a3a;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.sc-stem.thin {
+  stroke-width: 1.6;
+}
+.sc-leaf {
+  fill: #6cbf4a;
+  stroke: #3f7d2e;
+  stroke-width: 1;
+}
+.sc-cob {
+  fill: #ffd23f;
+  stroke: #c79a12;
+  stroke-width: 1;
+}
+.sc-petal-yellow {
+  fill: #ffcf33;
+  stroke: #d9a514;
+  stroke-width: 0.8;
+}
+.sc-seed {
+  fill: #7a4a1e;
+}
+.sc-hay {
+  fill: #ecc45b;
+  stroke: #b58b22;
+  stroke-width: 1.2;
+}
+.sc-line {
+  fill: none;
+  stroke: rgb(27 20 48 / 45%);
+  stroke-width: 1.2;
+}
+.sc-petal-pink {
+  fill: #ff9ec7;
+}
+.sc-petal-middle {
+  fill: #ffd54a;
+}
+.sc-tuft {
+  fill: none;
+  stroke: #6aa84f;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.sc-trunk {
+  fill: #8a5a32;
+}
+.sc-pine {
+  fill: #3f8f5a;
+  stroke: #2b6b41;
+  stroke-width: 1.2;
+}
+.sc-tree {
+  fill: #5fb86a;
+  stroke: #3b8a47;
+  stroke-width: 1.2;
+}
+.sc-tree-light {
+  fill: #8fd694;
+}
+.sc-mush-stem {
+  fill: #fff6e6;
+  stroke: #c9b59a;
+  stroke-width: 0.8;
+}
+.sc-mush-cap {
+  fill: #e8574f;
+  stroke: #a8322c;
+  stroke-width: 1;
+}
+.sc-dot {
+  fill: #fff;
+}
+.sc-palm-trunk {
+  fill: #b98a52;
+  stroke: #7d5a2f;
+  stroke-width: 1;
+}
+.sc-shell {
+  fill: #ffc2cf;
+  stroke: #d98798;
+  stroke-width: 1;
+}
+.sc-star {
+  fill: #ff9a4d;
+  stroke: #d96d22;
+  stroke-width: 1;
+}
+.sc-water {
+  fill: #8fd3ea;
+  stroke: #5bb3cf;
+  stroke-width: 1.2;
+}
+.sc-wave {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.sc-mountain {
+  fill: #9aa8bf;
+  stroke: #6f7d96;
+  stroke-width: 1.2;
+}
+.sc-snow {
+  fill: #fff;
+}
+.sc-rock {
+  fill: #b7bfca;
+  stroke: #808a98;
+  stroke-width: 1;
+}
+/* Landmarks at the end of each map */
+.lm-red {
+  fill: #d9483b;
+  stroke: #1b1430;
+  stroke-width: 1.6;
+}
+.lm-roof {
+  fill: #7b3a2e;
+  stroke: #1b1430;
+  stroke-width: 1.6;
+}
+.lm-roof-dark {
+  fill: #4d3527;
+  stroke: #1b1430;
+  stroke-width: 1.6;
+}
+.lm-white {
+  fill: #fff;
+  stroke: #1b1430;
+  stroke-width: 1.6;
+}
+.lm-line {
+  fill: none;
+  stroke: #1b1430;
+  stroke-width: 1.6;
+}
+.lm-wood {
+  fill: #a8703f;
+  stroke: #1b1430;
+  stroke-width: 1.6;
+}
+.lm-window {
+  fill: #ffe68a;
+  stroke: #1b1430;
+  stroke-width: 1.2;
+}
+.lm-door {
+  fill: #6b4423;
+  stroke: #1b1430;
+  stroke-width: 1.2;
+}
+.lm-light {
+  fill: #ffe066;
+  stroke: #1b1430;
+  stroke-width: 1.6;
+}
+.lm-flag {
+  fill: var(--purple);
+  stroke: #1b1430;
+  stroke-width: 1.2;
 }

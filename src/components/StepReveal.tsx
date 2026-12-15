@@ -3,6 +3,7 @@ import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { finishesMap, mapOf } from '../lib/cornMaps'
 import { CharacterFigure } from './Characters'
 
 type Step = NonNullable<FunctionReturnType<typeof api.board.unseenStep>>
@@ -48,7 +49,11 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
   return (
     <div className="gift-overlay step-overlay" role="dialog" aria-label={`You moved to square ${step.square}`}>
       <p className="gift-overlay-title">
-        {step.hardDay ? 'You did it, even on a hard day 💜' : 'You moved forward! 🌽'}
+        {finishesMap(step.square)
+          ? `You finished ${mapOf(step.square).name.toLowerCase()}! 🎉`
+          : step.hardDay
+            ? 'You did it, even on a hard day 💜'
+            : 'You moved forward! 🌽'}
       </p>
 
       {showGift ? (
@@ -70,8 +75,8 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
           {[step.square - 1, step.square].map((s, i) => (
             <g key={s} className={`board-square ${i === 0 ? 'passed' : gift ? 'gift' : 'ahead'}`} transform={`translate(${70 + i * 160} 120)`}>
               <circle r="21" />
-              <text className={i === 1 && gift ? 'board-emoji' : 'board-number'} dy="0.35em">
-                {s === 0 ? 'Start' : i === 1 && gift ? '🎁' : s}
+              <text className={(i === 1 && gift) || finishesMap(s) ? 'board-emoji' : 'board-number'} dy="0.35em">
+                {s === 0 ? 'Start' : i === 1 && gift ? '🎁' : finishesMap(s) ? '🏁' : mapOf(s).day}
               </text>
             </g>
           ))}
@@ -85,7 +90,9 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
         </svg>
       )}
 
-      <p className="step-square">Square {step.square}</p>
+      <p className="step-square">
+        {finishesMap(step.square) ? `Tomorrow: ${mapOf(step.square + 1).name.toLowerCase()}` : `Day ${mapOf(step.square).day}`}
+      </p>
 
       <div className="gift-overlay-actions">
         {/* After "Wear it" the overlay closes on its own. */}

@@ -18,5 +18,6 @@
       ]
     }
   ],
-  "buildCommand": "if [ -z \"$CONVEX_DEPLOY_KEY\" ]; then npm run build; elif [ \"$VERCEL_ENV\" = \"preview\" ]; then npx convex deploy --preview-name pr-preview --cmd \"npm run build\"; else npx convex deploy --cmd \"npm run build\"; fi"
+  "buildCommand": "if [ -z \"$CONVEX_DEPLOY_KEY\" ]; then npm run build; else npx convex deploy --cmd \"npm run build\"; fi",
+  "ignoreCommand": "[ \"$VERCEL_ENV\" != \"production\" ]"
 }
