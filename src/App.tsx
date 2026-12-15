@@ -37,12 +37,15 @@ import { WritePostcard } from './components/WritePostcard'
 
 // The puzzle engines are only downloaded when someone opens Mini games.
 const MiniGames = lazy(() => import('./components/MiniGames').then((m) => ({ default: m.MiniGames })))
+// The study room's 3D rooms are large, so they too load only when opened.
+const StudyRoom = lazy(() => import('./components/StudyRoom').then((m) => ({ default: m.StudyRoom })))
 
 type View =
   | { name: 'checkin' }
   | { name: 'home' }
   | { name: 'board' }
   | { name: 'shop' }
+  | { name: 'study' }
   | { name: 'toolkit'; path: Path }
   | { name: 'funny-videos' }
   | { name: 'share-video' }
@@ -206,7 +209,15 @@ function SignedIn() {
           onBack={() => go({ name: 'home' })}
           onShop={() => go({ name: 'shop' })}
           onSupport={(name: SupportScreen) => go({ name, back: { name: 'board' } })}
+          onStudy={() => go({ name: 'study' })}
         />
+      )
+      break
+    case 'study':
+      screen = (
+        <Suspense fallback={<div className="screen center muted">Opening the study room…</div>}>
+          <StudyRoom onBack={() => go({ name: 'board' })} />
+        </Suspense>
       )
       break
     case 'shop':

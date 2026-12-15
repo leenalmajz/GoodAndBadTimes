@@ -6626,3 +6626,433 @@ p.wake-status.muted {
     animation: none;
   }
 }
+
+/* ---- Study room: pomodoro in the 3D library or café ---- */
+.study {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  background: #140e22;
+  color: #f5f0ff;
+}
+.study-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.study-frame:active {
+  cursor: grabbing;
+}
+.study-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1200px;
+  height: 800px;
+}
+.study-perspective {
+  position: absolute;
+  inset: 0;
+}
+.study-world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+.study-stage[data-rain='false'] .sr-rain {
+  display: none;
+}
+.study-stage .rain {
+  animation: study-rain 0.55s linear infinite;
+}
+@keyframes study-rain {
+  to {
+    background-position: -16px 60px;
+  }
+}
+.study-stage .steam {
+  animation: study-steam 3s ease-in-out infinite;
+}
+@keyframes study-steam {
+  50% {
+    opacity: 0.2;
+    transform: translateY(-4px);
+  }
+}
+.study-stage .sr-me svg {
+  transform-origin: 50% 100%;
+}
+.study-stage[data-mode='focus'] .sr-me svg {
+  animation: study-breathe 4s ease-in-out infinite;
+}
+@keyframes study-breathe {
+  50% {
+    transform: scaleY(1.015) translateY(-1px);
+  }
+}
+.study-stage[data-mode='break'] .sr-me svg {
+  animation: study-stretch 1.6s ease-in-out infinite;
+}
+@keyframes study-stretch {
+  50% {
+    transform: translateY(-16px) rotate(-3deg);
+  }
+}
+.study-stage .flame1,
+.study-stage .flame2 {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: study-flick 0.9s ease-in-out infinite alternate;
+}
+.study-stage .flame2 {
+  animation-duration: 1.3s;
+}
+@keyframes study-flick {
+  to {
+    transform: scale(1.06, 0.86);
+  }
+}
+.study-stage .fireglow {
+  animation: study-glow 1.7s ease-in-out infinite alternate;
+}
+@keyframes study-glow {
+  35% {
+    opacity: 0.72;
+  }
+  60% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0.8;
+  }
+}
+.study-stage .spark {
+  position: absolute;
+  bottom: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffcf6a;
+  box-shadow: 0 0 6px #ff9a3c;
+  opacity: 0;
+  animation: study-spark 2.8s ease-out infinite;
+}
+@keyframes study-spark {
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -80px);
+  }
+}
+.study-stage .fan {
+  animation: study-fan 3s linear infinite;
+}
+@keyframes study-fan {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-stage .rain,
+  .study-stage .steam,
+  .study-stage .sr-me svg,
+  .study-stage .flame1,
+  .study-stage .flame2,
+  .study-stage .fireglow,
+  .study-stage .spark,
+  .study-stage .fan {
+    animation: none !important;
+  }
+}
+
+.study-top {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+.study-top > * {
+  pointer-events: auto;
+}
+.study-title {
+  flex: 1;
+  min-width: 0;
+  text-shadow: 0 1px 8px #0009;
+  pointer-events: none;
+}
+.study-title h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: #f5f0ff;
+}
+.study-title p {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: #d6ccf5;
+}
+.study-chip,
+.study-segment button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid #ffffff40;
+  background: #1e1533cc;
+  color: #f5f0ff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.study-chip.round {
+  width: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+}
+.study-chip[aria-pressed='true'] {
+  background: #8b5cf6;
+  border-color: #8b5cf6;
+}
+.study-chip:focus-visible,
+.study-segment button:focus-visible,
+.study-start:focus-visible,
+.study-reset:focus-visible {
+  outline: 3px solid #ffd54a;
+  outline-offset: 2px;
+}
+.study-controls {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 58px);
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 8px;
+  padding: 0 12px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.study-segment {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #1e1533cc;
+  border: 1.5px solid #ffffff40;
+}
+.study-segment button {
+  min-height: 34px;
+  border: none;
+  background: transparent;
+  color: #d6ccf5;
+}
+.study-segment button[aria-pressed='true'] {
+  background: #f5f0ff;
+  color: #2a1f45;
+}
+.study-timer {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(440px, calc(100% - 24px));
+  box-sizing: border-box;
+  padding: 14px 18px 16px;
+  border-radius: 28px;
+  background: #1e1533e6;
+  border: 1.5px solid #ffffff26;
+  box-shadow: 0 18px 50px #00000080;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.study-timer .study-segment {
+  background: #ffffff12;
+  border: none;
+}
+.study-timer .study-segment button {
+  padding: 0 12px;
+  font-size: 0.85rem;
+}
+.study-clock-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.study-clock {
+  font-size: 3.6rem;
+  line-height: 1;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.study-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.study-start,
+.study-reset {
+  min-height: 44px;
+  min-width: 108px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.study-start {
+  border: none;
+  background: #8b5cf6;
+  color: #fff;
+  font-size: 1.05rem;
+}
+.study-reset {
+  min-height: 34px;
+  border: 1.5px solid #ffffff40;
+  background: transparent;
+  color: #e4dcff;
+  font-size: 0.85rem;
+}
+.study-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: #d6ccf5;
+  text-align: center;
+}
+.study-dots {
+  display: flex;
+  gap: 5px;
+}
+.study-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #ffd54a;
+  box-sizing: border-box;
+}
+.study-dots i.done {
+  background: #ffd54a;
+}
+.study-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: end center;
+  background: #0b0716aa;
+}
+.study-sheet {
+  width: min(460px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 22px 22px max(22px, env(safe-area-inset-bottom));
+  border-radius: 26px 26px 0 0;
+  background: var(--card, #fff);
+  color: var(--ink, #2a1f45);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.study-sheet h2 {
+  margin: 0;
+}
+.study-sheet h3 {
+  margin: 8px 0 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.study-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.study-stepper > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.study-stepper button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: var(--purple-soft);
+  color: var(--purple-dark);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.study-stepper button:disabled {
+  opacity: 0.4;
+}
+.study-stepper output {
+  min-width: 64px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.study-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.study-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--purple);
+}
+.study-range {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.study-range input {
+  flex: 1;
+  accent-color: var(--purple);
+}
+.study-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #2a1f45, #4b3f86);
+  color: #f5f0ff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.study-button strong {
+  display: block;
+  font-size: 1.05rem;
+}
+.study-button span.small {
+  color: #d6ccf5;
+}
+.study-button .arrow {
+  margin-left: auto;
+  font-size: 1.3rem;
+}
