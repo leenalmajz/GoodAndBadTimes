@@ -1,36 +1,39 @@
 /**
- * The Corn Path's gift squares: landing on one unlocks an accessory for your character.
- * Shared by the server (what you may wear) and the app (what the board shows).
- * Drawings are in src/components/Accessory.tsx.
+ * Kernels on the Corn Path, shared by the server and the app:
+ * - every 5th square is a bonus square with a bag of kernels;
+ * - the corn shop sells outfits for kernels (drawings in src/components/Accessory.tsx).
  */
+
+/** Kernels in the bag on a bonus square. */
+export const BONUS_KERNELS = 5
+/** Every this many squares is a bonus square. */
+const BONUS_EVERY = 5
+
+export function isBonusSquare(square: number) {
+  return square > 0 && square % BONUS_EVERY === 0
+}
+
+/** The next bonus square after this one. */
+export function nextBonusSquare(square: number) {
+  return (Math.floor(square / BONUS_EVERY) + 1) * BONUS_EVERY
+}
+
+/** Kernels for a finished weekly goal. */
+export const WEEKLY_GOAL_KERNELS = 5
+
 export type AccessoryId = 'flower' | 'scarf' | 'glasses' | 'headphones' | 'sun-hat' | 'corn-crown'
 
-export type Gift = { id: AccessoryId; square: number; emoji: string; name: string }
+export type ShopItem = { id: AccessoryId; emoji: string; name: string; price: number }
 
-export const GIFTS: Gift[] = [
-  { id: 'flower', square: 5, emoji: '🌸', name: 'Flower in your hair' },
-  { id: 'scarf', square: 10, emoji: '🧣', name: 'Scarf' },
-  { id: 'glasses', square: 15, emoji: '👓', name: 'Round glasses' },
-  { id: 'headphones', square: 20, emoji: '🎧', name: 'Headphones' },
-  { id: 'sun-hat', square: 25, emoji: '👒', name: 'Sun hat' },
-  { id: 'corn-crown', square: 30, emoji: '👑', name: 'Corn crown' },
+export const SHOP: ShopItem[] = [
+  { id: 'flower', emoji: '🌸', name: 'Flower in your hair', price: 10 },
+  { id: 'glasses', emoji: '👓', name: 'Round glasses', price: 15 },
+  { id: 'scarf', emoji: '🧣', name: 'Scarf', price: 20 },
+  { id: 'headphones', emoji: '🎧', name: 'Headphones', price: 25 },
+  { id: 'sun-hat', emoji: '👒', name: 'Sun hat', price: 30 },
+  { id: 'corn-crown', emoji: '👑', name: 'Corn crown', price: 50 },
 ]
 
-/** The gift on this square, if it is a gift square. */
-export function giftAt(square: number): Gift | null {
-  return GIFTS.find((g) => g.square === square) ?? null
-}
-
-/** The next gift square after this one, or null when every gift is unlocked. */
-export function nextGift(square: number): Gift | null {
-  return GIFTS.find((g) => g.square > square) ?? null
-}
-
-export function isAccessory(id: string): id is AccessoryId {
-  return GIFTS.some((g) => g.id === id)
-}
-
-/** Whether someone on this square has unlocked this accessory. */
-export function hasUnlocked(square: number, id: string): boolean {
-  return GIFTS.some((g) => g.id === id && g.square <= square)
+export function shopItem(id: string): ShopItem | null {
+  return SHOP.find((i) => i.id === id) ?? null
 }

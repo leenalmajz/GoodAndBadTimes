@@ -28,6 +28,7 @@ import { SleepyBuddy, WakePrompt } from './components/WakeUp'
 import { Songs } from './components/Songs'
 import { SendVoiceMessage } from './components/SendVoiceMessage'
 import { ShareVideo } from './components/ShareVideo'
+import { Shop } from './components/Shop'
 import { SignIn } from './components/SignIn'
 import { Toolkit } from './components/Toolkit'
 import { WritePostcard } from './components/WritePostcard'
@@ -39,6 +40,7 @@ type View =
   | { name: 'checkin' }
   | { name: 'home' }
   | { name: 'board' }
+  | { name: 'shop' }
   | { name: 'toolkit'; path: Path }
   | { name: 'funny-videos' }
   | { name: 'share-video' }
@@ -196,7 +198,10 @@ function SignedIn() {
       )
       break
     case 'board':
-      screen = <Board onBack={() => go({ name: 'home' })} />
+      screen = <Board onBack={() => go({ name: 'home' })} onShop={() => go({ name: 'shop' })} />
+      break
+    case 'shop':
+      screen = <Shop onBack={() => go({ name: 'board' })} />
       break
     case 'toolkit':
       screen = (

@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from 'convex/react'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../convex/_generated/api'
-import { nextGift } from '../../convex/boardSquares'
+import { BONUS_KERNELS, nextBonusSquare } from '../../convex/boardSquares'
 import { MAP_DAYS, mapOf } from '../lib/cornMaps'
 import { tzOffset } from '../lib/tzOffset'
 
@@ -30,7 +30,7 @@ export function TodayGoals() {
   if (today === undefined || today === null) return null
   const { goals, hardDay, needed, steppedToday, square, yesterday, saved } = today
   const done = goals.filter((g) => g.done).length
-  const gift = nextGift(square)
+  const bonusIn = nextBonusSquare(square) - square
 
   const run = async (action: () => Promise<unknown>) => {
     setError('')
@@ -155,7 +155,7 @@ export function TodayGoals() {
         goals.length > 0 && (
           <p className="goals-status muted small">
             {Math.min(done, needed)} of {needed}
-            {gift && ` · next gift in ${gift.square - square} 🎁`}
+            {` · ${BONUS_KERNELS} kernels in ${bonusIn} ${bonusIn === 1 ? 'day' : 'days'} 🎁`}
           </p>
         )
       )}

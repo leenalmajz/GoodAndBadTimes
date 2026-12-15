@@ -5737,22 +5737,22 @@ button.gift-stage .giftbox:not(.opening) {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.board-square circle {
+.board-square > circle {
   fill: #fff;
   stroke: #d9cdf3;
   stroke-width: 2.5;
 }
-.board-square.passed circle,
-.board-square.start circle {
+.board-square.passed > circle,
+.board-square.start > circle {
   fill: #ffe68a;
   stroke: #e0b83a;
 }
-.board-square.gift circle {
+.board-square.gift > circle {
   fill: #ece4ff;
   stroke: var(--purple);
   stroke-dasharray: 4 3;
 }
-.board-square.gift.open circle {
+.board-square.gift.open > circle {
   fill: #ffe68a;
   stroke: #e0b83a;
   stroke-dasharray: none;
@@ -5799,12 +5799,6 @@ button.gift-stage .giftbox:not(.opening) {
   gap: 2px;
   min-height: 38px;
   font-size: 0.85rem;
-}
-.day-row li.waiting span:first-child {
-  width: 18px;
-  height: 18px;
-  border: 2px dashed var(--purple);
-  border-radius: 50%;
 }
 .day-letter {
   color: var(--muted);
@@ -6072,11 +6066,6 @@ p.wake-status.muted {
   margin-left: 0;
   align-self: center;
 }
-.day-sun {
-  min-height: 1em;
-  font-size: 0.7rem;
-  line-height: 1;
-}
 
 .wake-head {
   display: flex;
@@ -6152,12 +6141,12 @@ p.wake-status.muted {
   stroke-dasharray: 2 9;
   stroke-linecap: round;
 }
-.board-square.finish circle {
+.board-square.finish > circle {
   fill: #fff;
   stroke: var(--purple);
   stroke-width: 3;
 }
-.board-square.finish.passed circle {
+.board-square.finish.passed > circle {
   fill: #ffe68a;
 }
 /* Scenery: flat shapes with the characters' dark-plum outline. */
@@ -6334,4 +6323,208 @@ p.wake-status.muted {
   fill: var(--purple);
   stroke: #1b1430;
   stroke-width: 1.2;
+}
+
+/* Purple corn kernels: the currency */
+.kernel-body {
+  fill: #8b5cf6;
+  stroke: #1b1430;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.kernel-shine {
+  fill: none;
+  stroke: rgb(255 255 255 / 55%);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.kernel-glint {
+  fill: rgb(255 255 255 / 75%);
+}
+.kernel-germ {
+  fill: #b9a0fb;
+}
+.kernel-tip {
+  fill: #f3e3c3;
+  stroke: #1b1430;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.kernel.empty .kernel-tip {
+  fill: #f6f2fb;
+  stroke: #cbbfe9;
+}
+.kernel.empty .kernel-body {
+  fill: #efe9fb;
+  stroke: #cbbfe9;
+  stroke-width: 1.2;
+}
+.kernel-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.2em;
+}
+.kernel-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+  color: var(--purple-dark);
+}
+
+/* Corn Path header: the kernels and the way to the shop */
+.board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.board-head h1 {
+  margin: 0;
+}
+.board-intro {
+  margin: 0;
+}
+.shop-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--purple-soft);
+  color: var(--purple-dark);
+  font-weight: 700;
+}
+.today-kernels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 0.85rem;
+}
+.today-kernels > span:not(.muted) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+.today-kernels .earned {
+  color: var(--purple-dark) !important;
+  font-weight: 700;
+}
+.day-kernels {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.day-row li.today .day-letter {
+  color: var(--purple-dark);
+  font-weight: 800;
+}
+
+/* Weekly goals */
+.weekly-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.goal-auto {
+  cursor: default;
+}
+.goal-auto[data-done='true'] .goal-box {
+  border-color: var(--purple);
+  background: var(--purple);
+}
+.goal-sub {
+  display: block;
+}
+
+/* Corn shop */
+.shop-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.shop-head p {
+  margin: 0;
+}
+.shop-balance {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--purple-soft);
+  font-size: 1.1rem;
+}
+.shop-earn ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+}
+.shop-earn li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.shop-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  text-align: center;
+}
+.shop-item.wearing {
+  outline: 2.5px solid var(--purple);
+}
+.shop-item .primary,
+.shop-item .secondary {
+  min-height: 44px;
+  padding: 8px;
+  font-size: 0.95rem;
+}
+.shop-buy {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.shop-buy .kernel-count {
+  color: #fff;
+}
+
+/* Bonus bag in the hop overlay */
+.step-kernels {
+  display: flex;
+  gap: 6px;
+}
+.step-kernels > span {
+  animation: kernel-drop 0.5s ease-out both;
+}
+@keyframes kernel-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) rotate(-20deg);
+  }
+}
+.step-earned {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-kernels > span {
+    animation: none;
+  }
 }
