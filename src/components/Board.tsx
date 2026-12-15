@@ -15,10 +15,12 @@ export function Board({
   onBack,
   onShop,
   onSupport,
+  onStudy,
 }: {
   onBack: () => void
   onShop: () => void
   onSupport: (screen: SupportScreen) => void
+  onStudy: () => void
 }) {
   const offset = tzOffset()
   const state = useQuery(api.board.state, { tzOffset: offset })
@@ -85,6 +87,19 @@ export function Board({
               </div>
             )}
           </section>
+
+          <button type="button" className="study-button" onClick={onStudy}>
+            <span aria-hidden="true" style={{ fontSize: '1.8rem' }}>
+              🍅
+            </span>
+            <span>
+              <strong>Pomodoro</strong>
+              <span className="small">Focus in the library or the café, with your character beside you</span>
+            </span>
+            <span className="arrow" aria-hidden="true">
+              ›
+            </span>
+          </button>
 
           <TodayGoals />
 
