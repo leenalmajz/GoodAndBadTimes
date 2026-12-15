@@ -3,8 +3,6 @@ import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import { type MutationCtx, mutation, query } from './_generated/server'
 import { getAuthUserId } from '@convex-dev/auth/server'
-import { maybeStep } from './board'
-import { dayOf, offsetMsOf } from './days'
 import { lowAlertContacts, usernameOf } from './lib'
 
 const MAX_EMOTIONS = 30
@@ -59,10 +57,6 @@ export const log = mutation({
       note: note || undefined,
     })
     await maybeAlertHardDays(ctx, userId, args.tzOffset ?? 0)
-    // A low check-in makes one ticked goal enough, which can move the character forward now.
-    const offsetMs = offsetMsOf(args.tzOffset)
-    const day = dayOf(Date.now(), offsetMs)
-    await maybeStep(ctx, userId, day, offsetMs)
     return id
   },
 })

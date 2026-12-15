@@ -1,65 +1,38 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
-import { type MutationCtx, type QueryCtx, mutation, query } from './_generated/server'
+import { type MutationCtx, mutation, query } from './_generated/server'
 import { BONUS_KERNELS, isBonusSquare } from './boardSquares'
-import { dayOf, dayStart, offsetMsOf } from './days'
+import { dayOf, offsetMsOf } from './days'
 import { award, ownedOf } from './kernels'
 import { characterOf } from './lib'
 
-/** A check-in at this score or lower makes the whole day a hard day: then one ticked goal is enough. */
-export const HARD_DAY_AT_OR_BELOW = 30
-/** How many days the board's row of 🌽 and 💤 shows. */
-const RECENT_DAYS = 14
+/** How many of the latest squares the map can show a day's kernels for (one map, start to finish). */
+const MAP_STEPS = 22
 
-/** Whether any check-in on this local day was at "Not doing well" or lower. */
-export async function isHardDay(ctx: QueryCtx, userId: Id<'users'>, day: number, offsetMs: number) {
-  const logs = await ctx.db
-    .query('moodLogs')
-    .withIndex('by_user', (q) =>
-      q
-        .eq('userId', userId)
-        .gte('_creationTime', dayStart(day, offsetMs))
-        .lt('_creationTime', dayStart(day + 1, offsetMs)),
-    )
-    .take(200)
-  return logs.some((l) => l.score <= HARD_DAY_AT_OR_BELOW)
-}
-
-/** How many ticked goals a day needs: all of them, or one on a hard day. */
-export function goalsNeeded(goalCount: number, hardDay: boolean) {
-  return hardDay ? Math.min(1, goalCount) : goalCount
-}
-
-/**
- * Move the character one square forward if this day has enough goals ticked and hasn't stepped yet.
- * Called after ticking a goal and after a check-in (a low check-in can make one goal enough).
- */
-export async function maybeStep(ctx: MutationCtx, userId: Id<'users'>, day: number, offsetMs: number) {
-  const stepped = await ctx.db
-    .query('boardSteps')
-    .withIndex('by_user_and_day', (q) => q.eq('userId', userId).eq('day', day))
-    .first()
-  if (stepped) return
-
-  const goals = await ctx.db
-    .query('goals')
-    .withIndex('by_user_and_day', (q) => q.eq('userId', userId).eq('day', day))
-    .take(20)
-  if (goals.length === 0) return
-  const done = goals.filter((g) => g.doneAt !== undefined).length
-  // Only ask about the mood when all goals aren't done: that is when the gentler rule matters.
-  const hardDay = done < goals.length && (await isHardDay(ctx, userId, day, offsetMs))
-  if (done < goalsNeeded(goals.length, hardDay)) return
-
-  const user = await ctx.db.get('users', userId)
-  const square = (user?.boardSquare ?? 0) + 1
-  await ctx.db.patch('users', userId, { boardSquare: square })
-  await ctx.db.insert('boardSteps', { userId, day, square, hardDay })
-  // A bag of kernels on a bonus square. (The day's own kernels come with its result: see settleDay.)
-  await award(ctx, userId, { key: `goals:${day}`, reason: 'goals', amount: 1, day })
-  if (isBonusSquare(square)) await award(ctx, userId, { key: `bonus:${square}`, reason: 'bonus', amount: BONUS_KERNELS })
-}
+/** Step forward one square: once a day, the first time the Corn Path is opened that day. */
+export const visit = mutation({
+  args: { tzOffset: v.number() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return null
+    const day = dayOf(Date.now(), offsetMsOf(args.tzOffset))
+    const stepped = await ctx.db
+      .query('boardSteps')
+      .withIndex('by_user_and_day', (q) => q.eq('userId', userId).eq('day', day))
+      .first()
+    if (stepped) return null
+    const user = await ctx.db.get('users', userId)
+    if (!user) return null
+    const square = (user.boardSquare ?? 0) + 1
+    await ctx.db.patch('users', userId, { boardSquare: square })
+    await ctx.db.insert('boardSteps', { userId, day, square, hardDay: false })
+    // A bag of kernels on a bonus square. (The day's own kernels come with its result: see settleDay.)
+    if (isBonusSquare(square)) await award(ctx, userId, { key: `bonus:${square}`, reason: 'bonus', amount: BONUS_KERNELS })
+    return null
+  },
+})
 
 /** Kernels for a day's goals: 1 for half of them done, 2 for three quarters. */
 export function goalKernelsFor(done: number, total: number) {
@@ -84,7 +57,7 @@ export async function settleDay(ctx: MutationCtx, userId: Id<'users'>, day: numb
   const goals = await ctx.db
     .query('goals')
     .withIndex('by_user_and_day', (q) => q.eq('userId', userId).eq('day', day))
-    .take(20)
+    .take(200)
   if (goals.length === 0) return
   const done = goals.filter((g) => g.doneAt !== undefined).length
   const kernels = goalKernelsFor(done, goals.length)
@@ -189,7 +162,7 @@ export const start = mutation({
   },
 })
 
-/** The board: where my character stands, what it wears, and the last two weeks of steps and rests. */
+/** The board: where my character stands, what it wears, and the kernels of each day on this map. */
 export const state = query({
   args: { tzOffset: v.number() },
   returns: v.union(
@@ -202,16 +175,10 @@ export const state = query({
       kernels: v.number(),
       // First time here: write weekly and daily goals before seeing the board.
       needsSetup: v.boolean(),
-      // Oldest first, from the day the account was made at most. Each day's three kernels: up to 2
-      // for its goals (today: so far) and one for waking up on time.
-      recentDays: v.array(
-        v.object({
-          day: v.number(),
-          today: v.boolean(),
-          goals: v.number(),
-          wake: v.boolean(),
-        }),
-      ),
+      // A day's three kernels: up to 2 for its goals and one for waking up on time. Today: so far.
+      today: v.object({ goals: v.number(), wake: v.boolean() }),
+      // The latest squares stepped on, each with its day's kernels (shown when its square is tapped).
+      steps: v.array(v.object({ square: v.number(), goals: v.number(), wake: v.boolean() })),
     }),
   ),
   handler: async (ctx, args) => {
@@ -221,30 +188,29 @@ export const state = query({
     if (!user) return null
     const offsetMs = offsetMsOf(args.tzOffset)
     const today = dayOf(Date.now(), offsetMs)
-    const first = Math.max(today - RECENT_DAYS + 1, dayOf(user._creationTime, offsetMs))
     const steps = await ctx.db
       .query('boardSteps')
-      .withIndex('by_user_and_day', (q) => q.eq('userId', userId).gte('day', first))
-      .take(RECENT_DAYS + 1)
-    const steppedDays = new Set(steps.map((s) => s.day))
+      .withIndex('by_user_and_day', (q) => q.eq('userId', userId))
+      .order('desc')
+      .take(MAP_STEPS)
+    const first = Math.min(today, ...steps.map((s) => s.day))
     const earned = await ctx.db
       .query('kernelLedger')
       .withIndex('by_user_and_day', (q) => q.eq('userId', userId).gte('day', first))
-      .take(RECENT_DAYS * 4 + 10)
+      .take(500)
     const goalsEarned = (day: number) =>
-      earned.filter((k) => k.day === day && k.reason === 'goals').reduce((sum, k) => sum + k.amount, 0)
+      Math.min(2, earned.filter((k) => k.day === day && k.reason === 'goals').reduce((sum, k) => sum + k.amount, 0))
     const woke = (day: number) => earned.some((k) => k.day === day && k.reason === 'wake')
     // Today before its result: what the goals ticked so far would give.
     const todayGoals = await ctx.db
       .query('goals')
       .withIndex('by_user_and_day', (q) => q.eq('userId', userId).eq('day', today))
-      .take(20)
+      .take(200)
     const todayLive = goalKernelsFor(todayGoals.filter((g) => g.doneAt !== undefined).length, todayGoals.length)
-    const recentDays = []
-    for (let d = first; d <= today; d++) {
-      const goals = d === today ? Math.max(goalsEarned(d), todayLive) : goalsEarned(d)
-      recentDays.push({ day: d, today: d === today, goals: Math.min(2, goals), wake: woke(d) })
-    }
+    const kernelsOf = (day: number) => ({
+      goals: day === today ? Math.max(goalsEarned(day), todayLive) : goalsEarned(day),
+      wake: woke(day),
+    })
     let needsSetup = false
     if (user.cornPathStarted !== true) {
       const anyGoal = await ctx.db
@@ -261,10 +227,11 @@ export const state = query({
       square: user.boardSquare ?? 0,
       character: await characterOf(ctx, userId),
       accessory: user.accessory ?? null,
-      steppedToday: steppedDays.has(today),
+      steppedToday: steps.some((s) => s.day === today),
       kernels: user.kernels ?? 0,
       needsSetup,
-      recentDays,
+      today: kernelsOf(today),
+      steps: steps.map((s) => ({ square: s.square, ...kernelsOf(s.day) })),
     }
   },
 })

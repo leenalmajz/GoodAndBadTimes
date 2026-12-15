@@ -2,6 +2,7 @@ import { useMutation, useQuery } from 'convex/react'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { DAILY } from '../lib/dayKernels'
 import { tzOffset } from '../lib/tzOffset'
 import { Kernel } from './Kernel'
 
@@ -37,11 +38,8 @@ export function DayResult() {
     void markSeen({ resultId: result._id }).catch(() => {})
   }
 
-  const kernels = [
-    { label: 'Half your goals', earned: result.kernels >= 1 },
-    { label: '¾ of your goals', earned: result.kernels >= 2 },
-    { label: 'Up on time', earned: result.wake },
-  ]
+  const day = { goals: result.kernels, wake: result.wake }
+  const kernels = DAILY.map(({ label, earned }) => ({ label, earned: earned(day) }))
   const total = kernels.filter((k) => k.earned).length
   const allDone = result.done === result.total
 

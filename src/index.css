@@ -5774,6 +5774,38 @@ button.gift-stage .giftbox:not(.opening) {
 .board-emoji {
   font-size: 19px;
 }
+.board-square.tappable {
+  cursor: pointer;
+}
+.board-square.tappable:focus-visible > circle {
+  outline: none;
+  stroke: var(--purple-dark);
+  stroke-width: 3;
+}
+.square-pop {
+  pointer-events: none;
+  animation: overlay-in 0.2s ease-out;
+}
+.square-pop rect {
+  fill: #fff;
+  stroke: var(--purple);
+  stroke-width: 1.5;
+}
+.square-pop-point {
+  fill: #fff;
+}
+.square-pop-edge {
+  fill: none;
+  stroke: var(--purple);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.square-pop-title {
+  fill: var(--purple-dark);
+  font-size: 12px;
+  font-weight: 800;
+  text-anchor: middle;
+}
 .board-zzz {
   font-size: 18px;
   animation: board-zzz 3s ease-in-out infinite;
@@ -5783,26 +5815,6 @@ button.gift-stage .giftbox:not(.opening) {
     opacity: 0.4;
     transform: translateY(-4px);
   }
-}
-.day-row {
-  display: grid;
-  grid-template-columns: repeat(14, 1fr);
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.day-row li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-height: 38px;
-  font-size: 0.85rem;
-}
-.day-letter {
-  color: var(--muted);
-  font-size: 0.7rem;
 }
 /* Accessories (drawn over the character's head) */
 .acc path,
@@ -6411,16 +6423,6 @@ p.wake-status.muted {
 .today-kernels .earned {
   color: var(--purple-dark) !important;
   font-weight: 700;
-}
-.day-kernels {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-}
-.day-row li.today .day-letter {
-  color: var(--purple-dark);
-  font-weight: 800;
 }
 
 /* First time on the Corn Path */

@@ -2,11 +2,12 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import { v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import { type MutationCtx, type QueryCtx, mutation, query } from './_generated/server'
-import { goalsNeeded, isHardDay, maybeStep, settleDay } from './board'
+import { settleDay } from './board'
 import { dayOf, offsetMsOf, weekOf } from './days'
 import { recountWeekly, weeklyProgress } from './weeklyGoals'
 
-export const MAX_GOALS_PER_DAY = 5
+/** As many goals as they like: this only stops runaway lists. */
+export const MAX_GOALS_PER_DAY = 50
 export const MAX_GOAL_LENGTH = 80
 /** How many of my own goals are remembered to offer again. */
 const MAX_SAVED_GOALS = 12
@@ -17,7 +18,7 @@ async function goalsOn(ctx: QueryCtx, userId: Id<'users'>, day: number) {
   return await ctx.db
     .query('goals')
     .withIndex('by_user_and_day', (q) => q.eq('userId', userId).eq('day', day))
-    .take(20)
+    .take(MAX_GOALS_PER_DAY)
 }
 
 /** My saved goals. Before goals were saved, they come from the goals I wrote recently. */
@@ -37,7 +38,7 @@ async function savedGoalsOf(ctx: QueryCtx, userId: Id<'users'>): Promise<string[
   return out
 }
 
-/** Today's goals, how many need ticking (one on a hard day), and whether the character already moved. */
+/** Today's goals, with the ones picked from this week, and goals to offer. */
 export const today = query({
   args: { tzOffset: v.number() },
   returns: v.union(
@@ -56,9 +57,6 @@ export const today = query({
       fromWeek: v.array(
         v.object({ _id: v.id('weeklyGoals'), text: v.string(), count: v.number(), target: v.number() }),
       ),
-      hardDay: v.boolean(),
-      needed: v.number(),
-      steppedToday: v.boolean(),
       square: v.number(),
       // Yesterday's goals, offered as "Same as yesterday" while today has none.
       yesterday: v.array(v.string()),
@@ -72,11 +70,6 @@ export const today = query({
     const offsetMs = offsetMsOf(args.tzOffset)
     const day = dayOf(Date.now(), offsetMs)
     const goals = await goalsOn(ctx, userId, day)
-    const hardDay = await isHardDay(ctx, userId, day, offsetMs)
-    const step = await ctx.db
-      .query('boardSteps')
-      .withIndex('by_user_and_day', (q) => q.eq('userId', userId).eq('day', day))
-      .first()
     const user = await ctx.db.get('users', userId)
     const yesterday =
       goals.length === 0 ? (await goalsOn(ctx, userId, day - 1)).filter((g) => !g.weeklyGoalId).map((g) => g.text) : []
@@ -95,9 +88,6 @@ export const today = query({
       fromWeek: week
         .filter((w) => !w.done && !goals.some((g) => g.weeklyGoalId === w._id))
         .map(({ _id, text, count, target }) => ({ _id, text, count, target })),
-      hardDay,
-      needed: goalsNeeded(goals.length, hardDay),
-      steppedToday: step !== null,
       square: user?.boardSquare ?? 0,
       yesterday: yesterday.slice(0, MAX_GOALS_PER_DAY),
       saved: (await savedGoalsOf(ctx, userId)).filter((t) => !goals.some((g) => sameGoal(g.text, t))),
@@ -112,7 +102,7 @@ function cleanText(text: string) {
   return t
 }
 
-/** Add a goal for today (up to five). */
+/** Add a goal for today. */
 export const add = mutation({
   args: { text: v.string(), tzOffset: v.number() },
   returns: v.id('goals'),
@@ -158,10 +148,15 @@ export const addFromWeek = mutation({
  * After a change to one of today's goals: count its weekly goal again, and if every goal
  * today is ticked, the day is done: write its result (shown right away) and give its kernels.
  */
-async function afterChange(ctx: MutationCtx, userId: Id<'users'>, day: number, offsetMs: number, weeklyGoalId?: Id<'weeklyGoals'>) {
+async function afterChange(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  day: number,
+  offsetMs: number,
+  weeklyGoalId?: Id<'weeklyGoals'>,
+) {
   if (weeklyGoalId) await recountWeekly(ctx, weeklyGoalId)
   if (day !== dayOf(Date.now(), offsetMs)) return
-  await maybeStep(ctx, userId, day, offsetMs)
   const goals = await goalsOn(ctx, userId, day)
   if (goals.length > 0 && goals.every((g) => g.doneAt !== undefined)) await settleDay(ctx, userId, day)
 }
@@ -198,7 +193,7 @@ export const copyYesterday = mutation({
   },
 })
 
-/** Tick or untick a goal. Ticking can move the character forward; unticking never moves it back. */
+/** Tick or untick a goal. Ticking the last one finishes the day (its result and kernels). */
 export const toggle = mutation({
   args: { goalId: v.id('goals'), tzOffset: v.number() },
   returns: v.null(),
@@ -209,7 +204,6 @@ export const toggle = mutation({
     if (!goal || goal.userId !== userId) throw new Error('Goal not found')
     const done = goal.doneAt === undefined
     await ctx.db.patch('goals', goal._id, { doneAt: done ? Date.now() : undefined })
-    // Only today's goals move the character, so an old list can't be ticked for extra steps.
     await afterChange(ctx, userId, goal.day, offsetMsOf(args.tzOffset), goal.weeklyGoalId)
     return null
   },

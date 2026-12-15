@@ -19,9 +19,9 @@ function cornPathLine(goals: Goals | undefined, wokeOnTime: boolean) {
   if (goals) {
     const done = goals.goals.filter((g) => g.done).length
     parts.push(`Day ${mapOf(goals.square).day} of ${MAP_DAYS}`)
-    if (goals.steppedToday) parts.push('done for today 🌽')
-    else if (goals.goals.length === 0) parts.push("set today's goals")
-    else parts.push(`${Math.min(done, goals.needed)} of ${goals.needed} goals today`)
+    if (goals.goals.length === 0) parts.push("set today's goals")
+    else if (done === goals.goals.length) parts.push('all goals done 🌽')
+    else parts.push(`${done} of ${goals.goals.length} goals today`)
   }
   if (wokeOnTime) parts.push('up on time ☀️')
   return parts.length > 0 ? parts.join(' · ') : 'Your goals, your character and your wake-up time'

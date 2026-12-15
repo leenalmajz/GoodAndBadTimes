@@ -6,7 +6,10 @@ import { WEEKLY_GOAL_KERNELS } from './boardSquares'
 import { dayOf, dayStart, offsetMsOf, weekOf } from './days'
 import { award } from './kernels'
 
-const MAX_WEEKLY_GOALS = 3
+/** As many weekly goals as they like: this only stops runaway lists. */
+const MAX_WEEKLY_GOALS = 30
+/** Weekly goals that pay kernels, each week (so adding many small ones can't earn more). */
+const PAID_WEEKLY_GOALS = 3
 const MAX_GOAL_LENGTH = 80
 export const MAX_TIMES_A_WEEK = 7
 
@@ -53,7 +56,7 @@ async function timesDone(ctx: QueryCtx, goal: Doc<'weeklyGoals'>) {
   const days = await ctx.db
     .query('goals')
     .withIndex('by_user_and_day', (q) => q.eq('userId', goal.userId).gte('day', goal.week).lt('day', goal.week + 7))
-    .take(100)
+    .take(500)
   return days.filter((d) => d.weeklyGoalId === goal._id && d.doneAt !== undefined).length
 }
 
@@ -68,8 +71,7 @@ async function progressOf(ctx: QueryCtx, goal: Doc<'weeklyGoals'>) {
 
 /**
  * After ticking or unticking a day's goal picked from this weekly goal: count it again, and give
- * the weekly kernels the first time it's reached (at most three paid weekly goals a week, so deleting
- * and re-adding goals can't earn more).
+ * the weekly kernels the first time it's reached (at most three paid weekly goals a week).
  */
 export async function recountWeekly(ctx: MutationCtx, weeklyGoalId: Id<'weeklyGoals'>) {
   const goal = await ctx.db.get('weeklyGoals', weeklyGoalId)
@@ -83,8 +85,8 @@ export async function recountWeekly(ctx: MutationCtx, weeklyGoalId: Id<'weeklyGo
   const paid = await ctx.db
     .query('kernelLedger')
     .withIndex('by_user_and_key', (q) => q.eq('userId', goal.userId).gte('key', prefix).lt('key', `${prefix}~`))
-    .take(MAX_WEEKLY_GOALS + 1)
-  if (paid.length < MAX_WEEKLY_GOALS) {
+    .take(PAID_WEEKLY_GOALS + 1)
+  if (paid.length < PAID_WEEKLY_GOALS) {
     await award(ctx, goal.userId, { key: `${prefix}${goal._id}`, reason: 'weekly', amount: WEEKLY_GOAL_KERNELS })
   }
 }
@@ -93,7 +95,7 @@ export async function weeklyGoalsOf(ctx: QueryCtx, userId: Id<'users'>, week: nu
   return await ctx.db
     .query('weeklyGoals')
     .withIndex('by_user_and_week', (q) => q.eq('userId', userId).eq('week', week))
-    .take(10)
+    .take(MAX_WEEKLY_GOALS)
 }
 
 /** Count the week's goals: for the weekly list, and for picking one into today. */
@@ -104,7 +106,7 @@ export async function weeklyProgress(ctx: QueryCtx, userId: Id<'users'>, week: n
   )
 }
 
-/** This week's goals: "Support a buddy" (done by itself) and up to three of my own, with their counts. */
+/** This week's goals: "Support a buddy" (done by itself) and my own, with their counts. */
 export const week = query({
   args: { tzOffset: v.number() },
   returns: v.union(
@@ -151,7 +153,7 @@ export const add = mutation({
     }
     const { week } = thisWeek(args.tzOffset)
     const goals = await weeklyGoalsOf(ctx, userId, week)
-    if (goals.length >= MAX_WEEKLY_GOALS) throw new Error(`Up to ${MAX_WEEKLY_GOALS} of your own goals a week`)
+    if (goals.length >= MAX_WEEKLY_GOALS) throw new Error(`Up to ${MAX_WEEKLY_GOALS} goals a week`)
     return await ctx.db.insert('weeklyGoals', { userId, week, text, target: args.times })
   },
 })
@@ -168,7 +170,7 @@ export const remove = mutation({
     const picked = await ctx.db
       .query('goals')
       .withIndex('by_user_and_day', (q) => q.eq('userId', userId).gte('day', goal.week).lt('day', goal.week + 7))
-      .take(100)
+      .take(500)
     for (const g of picked) {
       if (g.weeklyGoalId === goal._id) await ctx.db.patch('goals', g._id, { weeklyGoalId: undefined })
     }

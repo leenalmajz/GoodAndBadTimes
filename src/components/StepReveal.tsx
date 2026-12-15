@@ -43,9 +43,7 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
       <p className="gift-overlay-title">
         {finishesMap(step.square)
           ? `You finished ${mapOf(step.square).name.toLowerCase()}! 🎉`
-          : step.hardDay
-            ? 'You did it, even on a hard day 💜'
-            : 'You moved forward! 🌽'}
+          : 'You came by: one more square! 🌽'}
       </p>
 
       {showBag ? (

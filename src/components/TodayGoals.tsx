@@ -5,7 +5,6 @@ import { BONUS_KERNELS, nextBonusSquare } from '../../convex/boardSquares'
 import { MAP_DAYS, mapOf } from '../lib/cornMaps'
 import { tzOffset } from '../lib/tzOffset'
 
-const MAX_GOALS = 5
 const MAX_LENGTH = 80
 
 function errorText(e: unknown) {
@@ -14,7 +13,7 @@ function errorText(e: unknown) {
   return message.match(/Uncaught Error: (.*?)(?:\n|$)/)?.[1] ?? 'Something went wrong. Try again.'
 }
 
-/** Today's 1–5 goals, some picked from this week's. Ticking enough of them (all, or one on a hard day) moves the character on the Corn Path. */
+/** Today's goals, some picked from this week's. Half of them done is a kernel, three quarters two. */
 export function TodayGoals() {
   const offset = tzOffset()
   const today = useQuery(api.goals.today, { tzOffset: offset })
@@ -29,8 +28,9 @@ export function TodayGoals() {
   const [busy, setBusy] = useState(false)
 
   if (today === undefined || today === null) return null
-  const { goals, hardDay, needed, steppedToday, square, yesterday, saved, fromWeek } = today
+  const { goals, square, yesterday, saved, fromWeek } = today
   const done = goals.filter((g) => g.done).length
+  const allDone = goals.length > 0 && done === goals.length
   const bonusIn = nextBonusSquare(square) - square
 
   const run = async (action: () => Promise<unknown>) => {
@@ -57,10 +57,6 @@ export function TodayGoals() {
   return (
     <section className="card goals-card">
       <h2>Today's goals</h2>
-
-      {hardDay && !steppedToday && goals.length > 1 && (
-        <p className="goals-gentle">Today's a hard day. One thing is enough 💜</p>
-      )}
 
       {goals.length > 0 && (
         <ul className="goal-list">
@@ -97,7 +93,7 @@ export function TodayGoals() {
         </ul>
       )}
 
-      {goals.length < MAX_GOALS && fromWeek.length > 0 && (
+      {fromWeek.length > 0 && (
         <div className="saved-goals from-week">
           <p className="muted small">From this week</p>
           <ul className="chips goal-ideas">
@@ -117,21 +113,19 @@ export function TodayGoals() {
         </div>
       )}
 
-      {goals.length < MAX_GOALS && !steppedToday && (
-        <form className="goal-add" onSubmit={submit}>
-          <input
-            type="text"
-            value={text}
-            maxLength={MAX_LENGTH}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={goals.length === 0 ? 'What would make today a good day?' : 'Add another (optional)'}
-            aria-label="New goal"
-          />
-          <button type="submit" className="goal-add-button" disabled={busy || !text.trim()}>
-            Add
-          </button>
-        </form>
-      )}
+      <form className="goal-add" onSubmit={submit}>
+        <input
+          type="text"
+          value={text}
+          maxLength={MAX_LENGTH}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={goals.length === 0 ? 'What would make today a good day?' : 'Add another (optional)'}
+          aria-label="New goal"
+        />
+        <button type="submit" className="goal-add-button" disabled={busy || !text.trim()}>
+          Add
+        </button>
+      </form>
 
       {goals.length === 0 && yesterday.length > 0 && (
         <button
@@ -145,7 +139,7 @@ export function TodayGoals() {
         </button>
       )}
 
-      {goals.length < MAX_GOALS && !steppedToday && saved.length > 0 && (
+      {saved.length > 0 && (
         <div className="saved-goals">
           <p className="muted small">Your goals</p>
           <ul className="chips goal-ideas">
@@ -175,14 +169,14 @@ export function TodayGoals() {
 
       {error && <p className="error small">{error}</p>}
 
-      {steppedToday ? (
+      {allDone ? (
         <p className="goals-status">
-          Done for today 🌽 Day {mapOf(square).day} of {MAP_DAYS} on {mapOf(square).name.toLowerCase()}.
+          All done for today 🌽 Day {mapOf(square).day} of {MAP_DAYS} on {mapOf(square).name.toLowerCase()}.
         </p>
       ) : (
         goals.length > 0 && (
           <p className="goals-status muted small">
-            {Math.min(done, needed)} of {needed}
+            {done} of {goals.length} done · half for 1 kernel, ¾ for 2
             {` · ${BONUS_KERNELS} kernels in ${bonusIn} ${bonusIn === 1 ? 'day' : 'days'} 🎁`}
           </p>
         )

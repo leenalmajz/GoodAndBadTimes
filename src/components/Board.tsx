@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from 'convex/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { MAP_DAYS, mapOf } from '../lib/cornMaps'
+import { DAILY } from '../lib/dayKernels'
 import { tzOffset } from '../lib/tzOffset'
 import { CornMap } from './CornMap'
 import { Kernel, KernelCount } from './Kernel'
@@ -9,23 +10,7 @@ import { TodayGoals } from './TodayGoals'
 import { WakeUpCard } from './WakeUpCard'
 import { type SupportScreen, WeeklyGoals } from './WeeklyGoals'
 
-const DAY_MS = 24 * 60 * 60 * 1000
-
-type DayKernels = { goals: number; wake: boolean }
-
-/** The day's three kernels: half the goals done, three quarters of them, and waking up on time. */
-const DAILY = [
-  { label: 'Half your goals', earned: (d: DayKernels) => d.goals >= 1 },
-  { label: '¾ of your goals', earned: (d: DayKernels) => d.goals >= 2 },
-  { label: 'Up on time', earned: (d: DayKernels) => d.wake },
-]
-
-/** Weekday letter for a local day number. */
-function weekday(day: number) {
-  return new Date(day * DAY_MS).toLocaleDateString(undefined, { weekday: 'narrow', timeZone: 'UTC' })
-}
-
-/** The Corn Path: this map with your character on it, the last two weeks, today's goals and wake-up time. */
+/** The Corn Path: this map with your character on it, today's and this week's goals, and wake-up time. */
 export function Board({
   onBack,
   onShop,
@@ -35,9 +20,18 @@ export function Board({
   onShop: () => void
   onSupport: (screen: SupportScreen) => void
 }) {
-  const state = useQuery(api.board.state, { tzOffset: tzOffset() })
+  const offset = tzOffset()
+  const state = useQuery(api.board.state, { tzOffset: offset })
+  const visit = useMutation(api.board.visit)
   const map = state ? mapOf(state.square) : null
-  const today = state?.recentDays[state.recentDays.length - 1]
+  const today = state?.today
+
+  // Opening the Corn Path is what moves the character: one square, once a day.
+  const ready = state !== undefined && state !== null && !state.needsSetup
+  const steppedToday = state?.steppedToday ?? true
+  useEffect(() => {
+    if (ready && !steppedToday) void visit({ tzOffset: offset }).catch(() => {})
+  }, [ready, steppedToday, visit, offset])
 
   return (
     <main className="screen checkin">
@@ -61,8 +55,8 @@ export function Board({
         <>
           <section>
             <p className="muted board-intro">
-              Do what you set out to do today and your character moves one square. On a hard day, one thing is
-              enough. Each map is {MAP_DAYS} days.
+              Come by each day and your character moves one square. Tap a square to see that day's kernels. Each
+              map is {MAP_DAYS} days.
             </p>
           </section>
 
@@ -77,7 +71,7 @@ export function Board({
               square={state.square}
               character={state.character}
               accessory={state.accessory}
-              resting={!state.steppedToday}
+              steps={state.steps}
             />
             {today && (
               <div className="today-kernels">
@@ -90,25 +84,6 @@ export function Board({
                 ))}
               </div>
             )}
-            <ol className="day-row" aria-label="Kernels each day, the last two weeks">
-              {state.recentDays.map((d) => {
-                const score = DAILY.filter(({ earned }) => earned(d)).length
-                return (
-                  <li key={d.day} className={d.today ? 'today' : undefined}>
-                    <span className="day-kernels" aria-hidden="true">
-                      {DAILY.map(({ label, earned }) => (
-                        <Kernel key={label} size={9} empty={!earned(d)} />
-                      ))}
-                    </span>
-                    <span className="day-letter">{weekday(d.day)}</span>
-                    <span className="sr-only">
-                      {d.today ? 'today, ' : ''}
-                      {score} of 3 kernels
-                    </span>
-                  </li>
-                )
-              })}
-            </ol>
           </section>
 
           <TodayGoals />
