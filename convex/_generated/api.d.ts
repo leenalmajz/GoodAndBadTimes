@@ -22,6 +22,7 @@ import type * as groundingTasks from "../groundingTasks.js";
 import type * as hugs from "../hugs.js";
 import type * as ideas from "../ideas.js";
 import type * as journal from "../journal.js";
+import type * as kernels from "../kernels.js";
 import type * as lib from "../lib.js";
 import type * as moodLogs from "../moodLogs.js";
 import type * as postcards from "../postcards.js";
@@ -34,6 +35,7 @@ import type * as users from "../users.js";
 import type * as videoMessages from "../videoMessages.js";
 import type * as videos from "../videos.js";
 import type * as wakeUp from "../wakeUp.js";
+import type * as weeklyGoals from "../weeklyGoals.js";
 import type * as youtube from "../youtube.js";
 
 import type {
@@ -57,6 +59,7 @@ declare const fullApi: ApiFromModules<{
   hugs: typeof hugs;
   ideas: typeof ideas;
   journal: typeof journal;
+  kernels: typeof kernels;
   lib: typeof lib;
   moodLogs: typeof moodLogs;
   postcards: typeof postcards;
@@ -69,6 +72,7 @@ declare const fullApi: ApiFromModules<{
   videoMessages: typeof videoMessages;
   videos: typeof videos;
   wakeUp: typeof wakeUp;
+  weeklyGoals: typeof weeklyGoals;
   youtube: typeof youtube;
 }>;
 

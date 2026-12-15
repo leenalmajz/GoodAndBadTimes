@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
-import { giftAt } from '../../convex/boardSquares'
+import { isBonusSquare } from '../../convex/boardSquares'
 import { MAP_DAYS, type Theme, mapOf } from '../lib/cornMaps'
 import { CharacterFigure } from './Characters'
+import { KernelShape } from './Kernel'
 
 /*
  * One 21-day map of the Corn Path: a board-game road of rows of four squares, winding back and forth upward,
@@ -327,22 +328,27 @@ export function CornMap({
       {Array.from({ length: MAP_DAYS + 1 }, (_, i) => {
         const abs = map.first + i
         const p = spot(i)
-        const gift = i === 0 ? null : giftAt(abs)
+        const bonus = i > 0 && i < MAP_DAYS && isBonusSquare(abs)
         const passed = abs <= square
         const isFinish = i === MAP_DAYS
         const kind =
-          i === 0 ? 'start' : isFinish ? 'finish' : gift ? (passed ? 'gift open' : 'gift') : passed ? 'passed' : 'ahead'
-        const label = i === 0 ? 'Start' : isFinish ? '🏁' : gift ? (passed ? gift.emoji : '🎁') : String(i)
+          i === 0 ? 'start' : isFinish ? 'finish' : bonus ? (passed ? 'gift open' : 'gift') : passed ? 'passed' : 'ahead'
         return (
           <g key={i} className={`board-square ${kind}${passed && isFinish ? ' passed' : ''}`} transform={`translate(${p.x} ${p.y})`}>
             <circle r={isFinish ? 24 : 20} />
-            <text className={i === 0 || /^\d+$/.test(label) ? 'board-number' : 'board-emoji'} dy="0.35em">
-              {label}
-            </text>
+            {bonus && passed ? (
+              // An emptied bag: a kernel where the gift was.
+              <g transform="scale(1.05)">
+                <KernelShape />
+              </g>
+            ) : (
+              <text className={i === 0 || !(bonus || isFinish) ? 'board-number' : 'board-emoji'} dy="0.35em">
+                {i === 0 ? 'Start' : isFinish ? '🏁' : bonus ? '🎁' : i}
+              </text>
+            )}
           </g>
         )
       })}
-      {/* Standing just above the square, so its number still shows. */}
       <g className="board-me" transform={`translate(${me.x} ${me.y - 58}) scale(0.4)`}>
         <CharacterFigure character={character} accessory={accessory} />
       </g>

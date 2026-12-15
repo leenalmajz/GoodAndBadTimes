@@ -2,8 +2,9 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import { v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import { type MutationCtx, type QueryCtx, mutation, query } from './_generated/server'
-import { giftAt, hasUnlocked, isAccessory } from './boardSquares'
-import { DAY_MS, dayOf, dayStart, offsetMsOf } from './days'
+import { BONUS_KERNELS, isBonusSquare } from './boardSquares'
+import { dayOf, dayStart, offsetMsOf } from './days'
+import { DAILY_REASONS, award, ownedOf } from './kernels'
 import { characterOf } from './lib'
 
 /** A check-in at this score or lower makes the whole day a hard day: then one ticked goal is enough. */
@@ -55,9 +56,10 @@ export async function maybeStep(ctx: MutationCtx, userId: Id<'users'>, day: numb
   const square = (user?.boardSquare ?? 0) + 1
   await ctx.db.patch('users', userId, { boardSquare: square })
   await ctx.db.insert('boardSteps', { userId, day, square, hardDay })
+  // One of the day's three kernels, and a bag of kernels on a bonus square.
+  await award(ctx, userId, { key: `goals:${day}`, reason: 'goals', amount: 1, day })
+  if (isBonusSquare(square)) await award(ctx, userId, { key: `bonus:${square}`, reason: 'bonus', amount: BONUS_KERNELS })
 }
-
-const giftValidator = v.object({ id: v.string(), square: v.number(), emoji: v.string(), name: v.string() })
 
 /** The board: where my character stands, what it wears, and the last two weeks of steps and rests. */
 export const state = query({
@@ -69,9 +71,17 @@ export const state = query({
       character: v.number(),
       accessory: v.union(v.string(), v.null()),
       steppedToday: v.boolean(),
-      // Oldest first, from the day the account was made at most. wokeOnTime: answered "Yes, on time" that morning.
+      kernels: v.number(),
+      // Oldest first, from the day the account was made at most. Each day's kernels: one each for
+      // doing the goals, waking up on time and checking in.
       recentDays: v.array(
-        v.object({ day: v.number(), stepped: v.boolean(), today: v.boolean(), wokeOnTime: v.boolean() }),
+        v.object({
+          day: v.number(),
+          today: v.boolean(),
+          goals: v.boolean(),
+          wake: v.boolean(),
+          checkin: v.boolean(),
+        }),
       ),
     }),
   ),
@@ -88,28 +98,27 @@ export const state = query({
       .withIndex('by_user_and_day', (q) => q.eq('userId', userId).gte('day', first))
       .take(RECENT_DAYS + 1)
     const steppedDays = new Set(steps.map((s) => s.day))
-    // Wake-up mornings are kept by local date (YYYY-MM-DD); a local day number gives the same date in UTC.
-    const dateOf = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10)
-    const mornings = await ctx.db
-      .query('wakeDays')
-      .withIndex('by_user_and_date', (q) => q.eq('userId', userId).gte('date', dateOf(first)))
-      .take(RECENT_DAYS + 1)
-    const onTime = new Set(mornings.filter((m) => m.answer === 'on_time').map((m) => m.date))
+    const earned = await ctx.db
+      .query('kernelLedger')
+      .withIndex('by_user_and_day', (q) => q.eq('userId', userId).gte('day', first))
+      .take(RECENT_DAYS * DAILY_REASONS.length + 10)
+    const has = (day: number, reason: string) => earned.some((k) => k.day === day && k.reason === reason)
     const recentDays = []
     for (let d = first; d <= today; d++) {
-      recentDays.push({ day: d, stepped: steppedDays.has(d), today: d === today, wokeOnTime: onTime.has(dateOf(d)) })
+      recentDays.push({ day: d, today: d === today, goals: has(d, 'goals'), wake: has(d, 'wake'), checkin: has(d, 'checkin') })
     }
     return {
       square: user.boardSquare ?? 0,
       character: await characterOf(ctx, userId),
       accessory: user.accessory ?? null,
       steppedToday: steppedDays.has(today),
+      kernels: user.kernels ?? 0,
       recentDays,
     }
   },
 })
 
-/** A step not shown yet (oldest first): the app plays the hop, and opens the gift if it landed on one. */
+/** A step not shown yet (oldest first): the app plays the hop, and opens the bag of kernels on a bonus square. */
 export const unseenStep = query({
   args: {},
   returns: v.union(
@@ -118,7 +127,8 @@ export const unseenStep = query({
       _id: v.id('boardSteps'),
       square: v.number(),
       hardDay: v.boolean(),
-      gift: v.union(v.null(), giftValidator),
+      // Kernels in the bag when it landed on a bonus square, else 0.
+      bonus: v.number(),
       character: v.number(),
       accessory: v.union(v.string(), v.null()),
     }),
@@ -136,7 +146,7 @@ export const unseenStep = query({
       _id: step._id,
       square: step.square,
       hardDay: step.hardDay,
-      gift: giftAt(step.square),
+      bonus: isBonusSquare(step.square) ? BONUS_KERNELS : 0,
       character: await characterOf(ctx, userId),
       accessory: user?.accessory ?? null,
     }
@@ -156,7 +166,7 @@ export const markSeen = mutation({
   },
 })
 
-/** Wear an unlocked accessory, or none (null). */
+/** Wear an outfit I own, or none (null). */
 export const wear = mutation({
   args: { accessory: v.union(v.string(), v.null()) },
   returns: v.null(),
@@ -168,9 +178,7 @@ export const wear = mutation({
       return null
     }
     const user = await ctx.db.get('users', userId)
-    if (!isAccessory(args.accessory) || !hasUnlocked(user?.boardSquare ?? 0, args.accessory)) {
-      throw new Error('Not unlocked yet')
-    }
+    if (!ownedOf(user).includes(args.accessory)) throw new Error("You don't have that yet")
     await ctx.db.patch('users', userId, { accessory: args.accessory })
     return null
   },

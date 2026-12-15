@@ -5,13 +5,14 @@ import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { finishesMap, mapOf } from '../lib/cornMaps'
 import { CharacterFigure } from './Characters'
+import { Kernel } from './Kernel'
 
 type Step = NonNullable<FunctionReturnType<typeof api.board.unseenStep>>
 
-/** How long the hop takes before the buttons (or the gift) show. Matches .step-hop in index.css. */
+/** How long the hop takes before the buttons (or the bag of kernels) show. Matches .step-hop in index.css. */
 const HOP_MS = 1500
 
-/** Full screen when the character moves forward: it hops to the new square, and opens a gift on a gift square. */
+/** Full screen when the character moves forward: it hops to the new square, and opens the bag on a bonus square. */
 export function StepReveal() {
   const step = useQuery(api.board.unseenStep)
   // Hide a step right away on tap, without waiting for the server.
@@ -22,9 +23,7 @@ export function StepReveal() {
 
 function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
   const markSeen = useMutation(api.board.markSeen)
-  const wear = useMutation(api.board.wear)
   const [hopped, setHopped] = useState(false)
-  const [wearing, setWearing] = useState(step.accessory)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setHopped(true), HOP_MS)
@@ -35,19 +34,12 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
     onDone()
     void markSeen({ stepId: step._id }).catch(() => {})
   }
-  const wearIt = () => {
-    if (!step.gift) return
-    setWearing(step.gift.id)
-    void wear({ accessory: step.gift.id }).catch(() => {})
-    window.setTimeout(finish, 1200)
-  }
 
-  const { gift } = step
-  const showGift = hopped && gift !== null
-  const justWore = wearing !== step.accessory
+  const bonus = step.bonus > 0
+  const showBag = hopped && bonus
 
   return (
-    <div className="gift-overlay step-overlay" role="dialog" aria-label={`You moved to square ${step.square}`}>
+    <div className="gift-overlay step-overlay" role="dialog" aria-label={`You moved to day ${mapOf(step.square).day}`}>
       <p className="gift-overlay-title">
         {finishesMap(step.square)
           ? `You finished ${mapOf(step.square).name.toLowerCase()}! 🎉`
@@ -56,16 +48,17 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
             : 'You moved forward! 🌽'}
       </p>
 
-      {showGift ? (
+      {showBag ? (
         <div className="step-gift">
-          <svg className="step-gift-portrait" viewBox="-52 -42 104 104" aria-hidden="true">
-            <CharacterFigure character={step.character} accessory={wearing} />
-          </svg>
+          <div className="step-kernels" aria-hidden="true">
+            {Array.from({ length: step.bonus }, (_, i) => (
+              <span key={i} style={{ animationDelay: `${i * 0.12}s` }}>
+                <Kernel size={34} />
+              </span>
+            ))}
+          </div>
           <p>
-            <span className="step-gift-emoji" aria-hidden="true">
-              {gift.emoji}
-            </span>
-            You unlocked: <strong>{gift.name}</strong>
+            You found a bag of <strong>{step.bonus} kernels</strong>!
           </p>
         </div>
       ) : (
@@ -73,10 +66,14 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
           <path className="board-road-edge" d="M20 120 L280 120" />
           <path className="board-road" d="M20 120 L280 120" />
           {[step.square - 1, step.square].map((s, i) => (
-            <g key={s} className={`board-square ${i === 0 ? 'passed' : gift ? 'gift' : 'ahead'}`} transform={`translate(${70 + i * 160} 120)`}>
+            <g
+              key={s}
+              className={`board-square ${i === 0 ? 'passed' : bonus ? 'gift' : 'ahead'}`}
+              transform={`translate(${70 + i * 160} 120)`}
+            >
               <circle r="21" />
-              <text className={(i === 1 && gift) || finishesMap(s) ? 'board-emoji' : 'board-number'} dy="0.35em">
-                {s === 0 ? 'Start' : i === 1 && gift ? '🎁' : finishesMap(s) ? '🏁' : mapOf(s).day}
+              <text className={(i === 1 && bonus) || finishesMap(s) ? 'board-emoji' : 'board-number'} dy="0.35em">
+                {s === 0 ? 'Start' : i === 1 && bonus ? '🎁' : finishesMap(s) ? '🏁' : mapOf(s).day}
               </text>
             </g>
           ))}
@@ -91,22 +88,20 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
       )}
 
       <p className="step-square">
-        {finishesMap(step.square) ? `Tomorrow: ${mapOf(step.square + 1).name.toLowerCase()}` : `Day ${mapOf(step.square).day}`}
+        {finishesMap(step.square) ? (
+          `Tomorrow: ${mapOf(step.square + 1).name.toLowerCase()}`
+        ) : (
+          <span className="step-earned">
+            +1 <Kernel size={16} /> for today's goals
+          </span>
+        )}
       </p>
 
       <div className="gift-overlay-actions">
-        {/* After "Wear it" the overlay closes on its own. */}
-        {hopped && !justWore && (
-          <>
-            {showGift && wearing !== gift.id && (
-              <button type="button" className="primary" onClick={wearIt}>
-                Wear it
-              </button>
-            )}
-            <button type="button" className="secondary" onClick={finish}>
-              Lovely 💜
-            </button>
-          </>
+        {hopped && (
+          <button type="button" className="secondary" onClick={finish}>
+            Lovely 💜
+          </button>
         )}
       </div>
     </div>

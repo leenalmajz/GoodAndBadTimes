@@ -4,6 +4,7 @@ import { api } from '../../convex/_generated/api'
 import { URGENT_EMOTIONS } from '../emotions'
 import type { Saved } from './CheckIn'
 import { MoodChart } from './MoodChart'
+import { KernelCount } from './Kernel'
 import { MyMoodPortrait } from './MoodPortrait'
 import { MAP_DAYS, mapOf } from '../lib/cornMaps'
 import { tzOffset } from '../lib/tzOffset'
@@ -44,6 +45,7 @@ export function Home({
   const unopened = unopenedPostcards + unopenedVideos + wrappedGifts
   const goals = useQuery(api.goals.today, { tzOffset: tzOffset() })
   const morning = useQuery(api.wakeUp.myToday)
+  const shop = useQuery(api.kernels.shop)
   const needsSupport =
     saved !== null && (saved.score < 20 || saved.emotions.some((e) => URGENT_EMOTIONS.has(e)))
 
@@ -85,7 +87,15 @@ export function Home({
         <span className="path-emoji" aria-hidden="true">🌽</span>
         <span>
           <strong>Your Corn Path</strong>
-          <span className="path-sub">{cornPathLine(goals, morning?.answer === 'on_time')}</span>
+          <span className="path-sub">
+            {cornPathLine(goals, morning?.answer === 'on_time')}
+            {shop && (
+              <>
+                {' · '}
+                <KernelCount count={shop.kernels} size={13} />
+              </>
+            )}
+          </span>
         </span>
       </button>
 

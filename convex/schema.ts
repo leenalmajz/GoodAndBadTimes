@@ -14,9 +14,12 @@ export default defineSchema({
     journalReminder: v.optional(v.boolean()),
     timeZone: v.optional(v.string()),
     // The Corn Path: the square this person's character stands on (missing = 0, the start)
-    // and the accessory it wears (an id from convex/boardSquares.ts; missing = none).
+    // and the outfit it wears (an id from the shop in convex/boardSquares.ts; missing = none).
     boardSquare: v.optional(v.number()),
     accessory: v.optional(v.string()),
+    // Purple corn kernels: the game's currency (missing = 0), and the outfits bought with them.
+    kernels: v.optional(v.number()),
+    ownedAccessories: v.optional(v.array(v.string())),
     // Goals this person has written, most recent first: offered as one-tap goals on later days.
     savedGoals: v.optional(v.array(v.string())),
     // Wake-up times: one per weekday, Sunday first (JS getDay order), in minutes after local midnight
@@ -243,6 +246,34 @@ export default defineSchema({
   })
     .index('by_user_and_day', ['userId', 'day'])
     .index('by_user_and_seen', ['userId', 'seenAt']),
+
+  // Every kernel earned or spent. key makes each reward happen once (e.g. "goals:20437", "bonus:15").
+  // day: the local day it was earned for, for the day's 3-kernel score (goals, wake, check-in).
+  kernelLedger: defineTable({
+    userId: v.id('users'),
+    key: v.string(),
+    reason: v.union(
+      v.literal('goals'),
+      v.literal('wake'),
+      v.literal('checkin'),
+      v.literal('bonus'),
+      v.literal('weekly'),
+      v.literal('support'),
+      v.literal('buy'),
+    ),
+    amount: v.number(),
+    day: v.optional(v.number()),
+  })
+    .index('by_user_and_key', ['userId', 'key'])
+    .index('by_user_and_day', ['userId', 'day']),
+
+  // Goals for a week. week = the local day number of its Monday (see convex/days.ts).
+  weeklyGoals: defineTable({
+    userId: v.id('users'),
+    week: v.number(),
+    text: v.string(),
+    doneAt: v.optional(v.number()),
+  }).index('by_user_and_week', ['userId', 'week']),
 
   // One morning of someone with a wake-up time: asked at their wake time, answered by them.
   // date = their local date, YYYY-MM-DD. remindAt: when to ask again after "Not yet".

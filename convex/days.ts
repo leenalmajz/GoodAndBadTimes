@@ -19,3 +19,13 @@ export function dayOf(t: number, offsetMs: number): number {
 export function dayStart(day: number, offsetMs: number): number {
   return day * DAY_MS + offsetMs
 }
+
+/** The local day number of the Monday that starts this day's week. (Day 0, 1 January 1970, was a Thursday.) */
+export function weekOf(day: number): number {
+  return day - ((day + 3) % 7)
+}
+
+/** The local day number of a YYYY-MM-DD date. */
+export function dayOfDate(date: string): number {
+  return Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY_MS)
+}

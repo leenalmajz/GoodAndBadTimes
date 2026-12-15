@@ -3,6 +3,8 @@ import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import { type QueryCtx, internalMutation, internalQuery, mutation, query } from './_generated/server'
+import { dayOfDate } from './days'
+import { award } from './kernels'
 import { characterOf, linksOf, usernameOf } from './lib'
 
 const MINUTE = 60 * 1000
@@ -139,6 +141,10 @@ export const answer = mutation({
       answeredAt: now,
       remindAt: args.answer === 'not_yet' ? now + ASK_AGAIN_MS : undefined,
     })
+    // Waking up on time is one of the day's three kernels.
+    if (args.answer === 'on_time') {
+      await award(ctx, userId, { key: `wake:${morning.date}`, reason: 'wake', amount: 1, day: dayOfDate(morning.date) })
+    }
     return null
   },
 })
