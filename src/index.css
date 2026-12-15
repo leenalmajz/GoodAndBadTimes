@@ -5774,6 +5774,38 @@ button.gift-stage .giftbox:not(.opening) {
 .board-emoji {
   font-size: 19px;
 }
+.board-square.tappable {
+  cursor: pointer;
+}
+.board-square.tappable:focus-visible > circle {
+  outline: none;
+  stroke: var(--purple-dark);
+  stroke-width: 3;
+}
+.square-pop {
+  pointer-events: none;
+  animation: overlay-in 0.2s ease-out;
+}
+.square-pop rect {
+  fill: #fff;
+  stroke: var(--purple);
+  stroke-width: 1.5;
+}
+.square-pop-point {
+  fill: #fff;
+}
+.square-pop-edge {
+  fill: none;
+  stroke: var(--purple);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.square-pop-title {
+  fill: var(--purple-dark);
+  font-size: 12px;
+  font-weight: 800;
+  text-anchor: middle;
+}
 .board-zzz {
   font-size: 18px;
   animation: board-zzz 3s ease-in-out infinite;
@@ -5783,26 +5815,6 @@ button.gift-stage .giftbox:not(.opening) {
     opacity: 0.4;
     transform: translateY(-4px);
   }
-}
-.day-row {
-  display: grid;
-  grid-template-columns: repeat(14, 1fr);
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.day-row li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-height: 38px;
-  font-size: 0.85rem;
-}
-.day-letter {
-  color: var(--muted);
-  font-size: 0.7rem;
 }
 /* Accessories (drawn over the character's head) */
 .acc path,
@@ -6412,15 +6424,20 @@ p.wake-status.muted {
   color: var(--purple-dark) !important;
   font-weight: 700;
 }
-.day-kernels {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
+
+/* First time on the Corn Path */
+.board-setup-intro h2 {
+  margin: 4px 0 6px;
 }
-.day-row li.today .day-letter {
-  color: var(--purple-dark);
-  font-weight: 800;
+.board-setup-intro p {
+  margin: 0;
+}
+.board-setup-actions {
+  display: flex;
+  gap: 10px;
+}
+.board-setup-actions > button {
+  flex: 1;
 }
 
 /* Weekly goals */
@@ -6439,8 +6456,72 @@ p.wake-status.muted {
 .goal-sub {
   display: block;
 }
+.weekly-support {
+  flex-wrap: wrap;
+}
+.support-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  padding-left: 42px;
+}
+.weekly-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.weekly-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.weekly-dots > span {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--purple);
+  border-radius: 50%;
+}
+.weekly-dots > span.filled {
+  background: var(--purple);
+}
+.weekly-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.times-stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.92rem;
+}
+.times-stepper button {
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--purple);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--purple-dark);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.times-stepper button:disabled {
+  opacity: 0.4;
+}
+.weekly-hint {
+  margin: 0;
+}
+.goal-weekly-tag {
+  display: block;
+  color: var(--purple-dark);
+  font-size: 0.8rem;
+}
+.from-week .chip {
+  border-color: var(--purple);
+}
 
-/* Corn shop */
+/* Corn store */
 .shop-head {
   display: flex;
   align-items: flex-start;
@@ -6455,20 +6536,6 @@ p.wake-status.muted {
   border-radius: 999px;
   background: var(--purple-soft);
   font-size: 1.1rem;
-}
-.shop-earn ul {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.92rem;
-}
-.shop-earn li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 .shop-grid {
   display: grid;
@@ -6501,6 +6568,11 @@ p.wake-status.muted {
 .shop-buy .kernel-count {
   color: #fff;
 }
+.shop-too-few {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.85rem;
+}
 
 /* Bonus bag in the hop overlay */
 .step-kernels {
@@ -6521,8 +6593,36 @@ p.wake-status.muted {
   align-items: center;
   gap: 4px;
 }
+
+/* A day's result */
+.day-result-goals {
+  margin: -8px 0 0;
+  font-size: 1.05rem;
+}
+.day-result-kernels {
+  display: flex;
+  gap: 14px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.day-result-kernels li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 84px;
+  font-size: 0.8rem;
+  text-align: center;
+  opacity: 0.45;
+}
+.day-result-kernels li.earned {
+  opacity: 1;
+  animation: kernel-drop 0.5s ease-out both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .step-kernels > span {
+  .step-kernels > span,
+  .day-result-kernels li.earned {
     animation: none;
   }
 }

@@ -1,25 +1,28 @@
 import { useMutation, useQuery } from 'convex/react'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
-import { BONUS_KERNELS, SHOP, WEEKLY_GOAL_KERNELS } from '../../convex/boardSquares'
+import { SHOP } from '../../convex/boardSquares'
 import { CharacterPortrait } from './Characters'
-import { Kernel, KernelCount } from './Kernel'
+import { KernelCount } from './Kernel'
 
 function errorText(e: unknown) {
   const message = e instanceof Error ? e.message : ''
   return message.match(/Uncaught Error: (.*?)(?:\n|$)/)?.[1] ?? 'Something went wrong. Try again.'
 }
 
-/** The corn shop: outfits for your character, bought with purple corn kernels. */
+/** The corn store: outfits for your character, bought with purple corn kernels. */
 export function Shop({ onBack }: { onBack: () => void }) {
   const shop = useQuery(api.kernels.shop)
   const buy = useMutation(api.kernels.buy)
   const wear = useMutation(api.board.wear)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // The outfit tapped without enough kernels: it says so under it.
+  const [tooFew, setTooFew] = useState<string | null>(null)
 
   const run = (action: () => Promise<unknown>) => {
     setError('')
+    setTooFew(null)
     setBusy(true)
     action()
       .catch((e: unknown) => setError(errorText(e)))
@@ -33,7 +36,7 @@ export function Shop({ onBack }: { onBack: () => void }) {
       </button>
       <section className="shop-head">
         <div>
-          <h1>Corn shop</h1>
+          <h1>Corn store</h1>
           <p className="muted">Outfits for your character, paid in purple corn kernels.</p>
         </div>
         {shop && (
@@ -41,21 +44,6 @@ export function Shop({ onBack }: { onBack: () => void }) {
             <KernelCount count={shop.kernels} size={22} />
           </span>
         )}
-      </section>
-
-      <section className="card shop-earn">
-        <h2>How to earn kernels</h2>
-        <ul>
-          <li>
-            <Kernel size={14} /> Up to 3 a day: do your goals, wake up on time, check in
-          </li>
-          <li>
-            <Kernel size={14} /> A bag of {BONUS_KERNELS} on every 🎁 square
-          </li>
-          <li>
-            <Kernel size={14} /> {WEEKLY_GOAL_KERNELS} for each weekly goal, including supporting a buddy
-          </li>
-        </ul>
       </section>
 
       {error && <p className="error">{error}</p>}
@@ -85,12 +73,16 @@ export function Shop({ onBack }: { onBack: () => void }) {
                   <button
                     type="button"
                     className="primary shop-buy"
-                    disabled={busy || short > 0}
-                    onClick={() => run(() => buy({ id: item.id }))}
+                    disabled={busy}
+                    onClick={() => (short > 0 ? setTooFew(item.id) : run(() => buy({ id: item.id })))}
                   >
                     <KernelCount count={item.price} size={16} />
-                    <span>{short > 0 ? `${short} more` : 'Buy'}</span>
                   </button>
+                )}
+                {tooFew === item.id && !owned && (
+                  <p className="shop-too-few" role="status">
+                    Not enough kernels
+                  </p>
                 )}
               </div>
             )

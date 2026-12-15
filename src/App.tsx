@@ -24,6 +24,8 @@ import { SendHug } from './components/SendHug'
 import { SendSong } from './components/SendSong'
 import { SongReveal } from './components/SongReveal'
 import { StepReveal } from './components/StepReveal'
+import { DayResult } from './components/DayResult'
+import type { SupportScreen } from './components/WeeklyGoals'
 import { SleepyBuddy, WakePrompt } from './components/WakeUp'
 import { Songs } from './components/Songs'
 import { SendVoiceMessage } from './components/SendVoiceMessage'
@@ -45,15 +47,15 @@ type View =
   | { name: 'funny-videos' }
   | { name: 'share-video' }
   | { name: 'open-post' }
-  | { name: 'write-postcard' }
+  | { name: 'write-postcard'; back?: View }
   | { name: 'open-voices' }
-  | { name: 'voice-message' }
+  | { name: 'voice-message'; back?: View }
   | { name: 'journal' }
   | { name: 'breathing' }
   | { name: 'grounding' }
   | { name: 'mini-games' }
   | { name: 'gifts' }
-  | { name: 'send-gift' }
+  | { name: 'send-gift'; back?: View }
   | { name: 'send-hug' }
   | { name: 'send-song' }
   | { name: 'songs' }
@@ -157,6 +159,7 @@ function SignedIn() {
       <SongReveal songs={songs ?? []} />
       <HugReveal hugs={hugs ?? []} />
       <StepReveal />
+      <DayResult />
       <SleepyBuddy />
       <WakePrompt forced={wakeForced} onClose={() => setWakeForced(false)} />
       <AppPrompts />
@@ -198,7 +201,13 @@ function SignedIn() {
       )
       break
     case 'board':
-      screen = <Board onBack={() => go({ name: 'home' })} onShop={() => go({ name: 'shop' })} />
+      screen = (
+        <Board
+          onBack={() => go({ name: 'home' })}
+          onShop={() => go({ name: 'shop' })}
+          onSupport={(name: SupportScreen) => go({ name, back: { name: 'board' } })}
+        />
+      )
       break
     case 'shop':
       screen = <Shop onBack={() => go({ name: 'board' })} />
@@ -223,13 +232,13 @@ function SignedIn() {
       screen = <OpenPost onBack={() => go({ name: 'toolkit', path: 'self' })} />
       break
     case 'write-postcard':
-      screen = <WritePostcard onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
+      screen = <WritePostcard onBack={() => go(view.back ?? { name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
       break
     case 'open-voices':
       screen = <OpenVoices onBack={() => go({ name: 'toolkit', path: 'self' })} />
       break
     case 'voice-message':
-      screen = <SendVoiceMessage onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
+      screen = <SendVoiceMessage onBack={() => go(view.back ?? { name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
       break
     case 'journal':
       screen = <Journal onBack={() => go({ name: 'toolkit', path: 'self' })} />
@@ -266,7 +275,7 @@ function SignedIn() {
       screen = <Songs onBack={() => go({ name: 'toolkit', path: 'self' })} />
       break
     case 'send-gift':
-      screen = <SendGift onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
+      screen = <SendGift onBack={() => go(view.back ?? { name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
       break
     case 'write-idea': {
       const { path } = view

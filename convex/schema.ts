@@ -22,6 +22,10 @@ export default defineSchema({
     ownedAccessories: v.optional(v.array(v.string())),
     // Goals this person has written, most recent first: offered as one-tap goals on later days.
     savedGoals: v.optional(v.array(v.string())),
+    // The app's last Date.getTimezoneOffset() (minutes), for server-side "this week" (e.g. supporting a buddy).
+    tzOffset: v.optional(v.number()),
+    // Set once they've written their first weekly and daily goals on the Corn Path.
+    cornPathStarted: v.optional(v.literal(true)),
     // Wake-up times: one per weekday, Sunday first (JS getDay order), in minutes after local midnight
     // (450 = 7:30); null = no wake-up that day. Kept when switched off, so they come back.
     wakeTimes: v.optional(v.array(v.union(v.number(), v.null()))),
@@ -233,7 +237,22 @@ export default defineSchema({
     day: v.number(),
     text: v.string(),
     doneAt: v.optional(v.number()),
+    // Picked from a weekly goal: ticking it counts one time toward that goal.
+    weeklyGoalId: v.optional(v.id('weeklyGoals')),
   }).index('by_user_and_day', ['userId', 'day']),
+
+  // How a day went, written once: when its last goal is ticked, or on a later day. seenAt: shown to them.
+  // kernels: 1 for half the goals done, 2 for three quarters.
+  dayResults: defineTable({
+    userId: v.id('users'),
+    day: v.number(),
+    done: v.number(),
+    total: v.number(),
+    kernels: v.number(),
+    seenAt: v.optional(v.number()),
+  })
+    .index('by_user_and_day', ['userId', 'day'])
+    .index('by_user_and_seen', ['userId', 'seenAt']),
 
   // One row per day the character moved forward on the Corn Path. Never deleted: nobody goes backward.
   // seenAt: when the hop was shown to them (missing = still to show).
@@ -248,7 +267,8 @@ export default defineSchema({
     .index('by_user_and_seen', ['userId', 'seenAt']),
 
   // Every kernel earned or spent. key makes each reward happen once (e.g. "goals:20437", "bonus:15").
-  // day: the local day it was earned for, for the day's 3-kernel score (goals, wake, check-in).
+  // day: the local day it was earned for, for the day's 3-kernel score (2 for goals, 1 for waking on time).
+  // 'checkin' is from before: check-ins no longer pay.
   kernelLedger: defineTable({
     userId: v.id('users'),
     key: v.string(),
@@ -272,6 +292,9 @@ export default defineSchema({
     userId: v.id('users'),
     week: v.number(),
     text: v.string(),
+    // Times a week (missing = 1). Counted from today's goals picked from it and ticked.
+    target: v.optional(v.number()),
+    // When the count reached the target.
     doneAt: v.optional(v.number()),
   }).index('by_user_and_week', ['userId', 'week']),
 

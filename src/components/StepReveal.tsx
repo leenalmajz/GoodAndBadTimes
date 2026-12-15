@@ -3,7 +3,7 @@ import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
-import { finishesMap, mapOf } from '../lib/cornMaps'
+import { MAP_DAYS, finishesMap, mapOf } from '../lib/cornMaps'
 import { CharacterFigure } from './Characters'
 import { Kernel } from './Kernel'
 
@@ -43,9 +43,7 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
       <p className="gift-overlay-title">
         {finishesMap(step.square)
           ? `You finished ${mapOf(step.square).name.toLowerCase()}! 🎉`
-          : step.hardDay
-            ? 'You did it, even on a hard day 💜'
-            : 'You moved forward! 🌽'}
+          : 'You came by: one more square! 🌽'}
       </p>
 
       {showBag ? (
@@ -91,9 +89,7 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
         {finishesMap(step.square) ? (
           `Tomorrow: ${mapOf(step.square + 1).name.toLowerCase()}`
         ) : (
-          <span className="step-earned">
-            +1 <Kernel size={16} /> for today's goals
-          </span>
+          `Day ${mapOf(step.square).day} of ${MAP_DAYS} on ${mapOf(step.square).name.toLowerCase()}`
         )}
       </p>
 
