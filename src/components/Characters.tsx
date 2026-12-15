@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { type HairStyle, type Look, lookOf } from '../lib/characters'
+import { Accessory } from './Accessory'
 
 /**
  * The Purple Corn characters, head and shoulders, shared by the hug and the song scenes.
@@ -189,14 +190,32 @@ export function ShortBody({ side = 'left' }: { side?: 'left' | 'right' }) {
   return <path className={`hug-body ${side}`} d="M-26 35 Q0 19 26 35 L38 90 L-38 90 Z" />
 }
 
-/** One person's character on their own, head and shoulders, eyes open: for lists and profiles. */
-export function CharacterPortrait({ character, size = 48 }: { character?: number; size?: number }) {
+/** A character's head and shoulders as an SVG group (head centred on 0, 0), wearing an accessory if given. */
+export function CharacterFigure({ character, accessory }: { character?: number; accessory?: string | null }) {
   const look = lookOf(character)
   return (
-    <svg className="character-portrait" width={size} height={size} viewBox="-52 -42 104 104" aria-hidden="true">
+    <>
       <BackHair look={look} />
       {look.tall ? <TallBody /> : <ShortBody />}
       <HeadArt look={look} />
+      <Accessory id={accessory} />
+    </>
+  )
+}
+
+/** One person's character on their own, head and shoulders, eyes open: for lists and profiles. */
+export function CharacterPortrait({
+  character,
+  accessory,
+  size = 48,
+}: {
+  character?: number
+  accessory?: string | null
+  size?: number
+}) {
+  return (
+    <svg className="character-portrait" width={size} height={size} viewBox="-52 -42 104 104" aria-hidden="true">
+      <CharacterFigure character={character} accessory={accessory} />
     </svg>
   )
 }

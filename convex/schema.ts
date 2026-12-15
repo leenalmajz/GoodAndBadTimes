@@ -13,6 +13,10 @@ export default defineSchema({
     // A reminder to journal at 21:00 local time.
     journalReminder: v.optional(v.boolean()),
     timeZone: v.optional(v.string()),
+    // The Corn Path: the square this person's character stands on (missing = 0, the start)
+    // and the accessory it wears (an id from convex/boardSquares.ts; missing = none).
+    boardSquare: v.optional(v.number()),
+    accessory: v.optional(v.string()),
   })
     .index('by_role', ['role'])
     .index('by_check_in_reminders', ['checkInReminders'])
@@ -209,6 +213,26 @@ export default defineSchema({
     taskId: v.string(),
     rating: v.union(v.literal('yes'), v.literal('bit'), v.literal('no')),
   }).index('by_user_and_situation', ['userId', 'situation']),
+
+  // Small goals for one day. day = whole days since 1970 in the user's own time zone (see convex/days.ts).
+  goals: defineTable({
+    userId: v.id('users'),
+    day: v.number(),
+    text: v.string(),
+    doneAt: v.optional(v.number()),
+  }).index('by_user_and_day', ['userId', 'day']),
+
+  // One row per day the character moved forward on the Corn Path. Never deleted: nobody goes backward.
+  // seenAt: when the hop was shown to them (missing = still to show).
+  boardSteps: defineTable({
+    userId: v.id('users'),
+    day: v.number(),
+    square: v.number(), // the square they landed on (1, 2, 3, …)
+    hardDay: v.boolean(), // counted with the gentler hard-day rule (one goal is enough)
+    seenAt: v.optional(v.number()),
+  })
+    .index('by_user_and_day', ['userId', 'day'])
+    .index('by_user_and_seen', ['userId', 'seenAt']),
 
   pushSubscriptions: defineTable({
     userId: v.id('users'),

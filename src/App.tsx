@@ -1,6 +1,7 @@
 import { Authenticated, AuthLoading, Unauthenticated, useMutation, useQuery } from 'convex/react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { api } from '../convex/_generated/api'
+import { Board } from './components/Board'
 import { Breathing } from './components/Breathing'
 import { AppPrompts } from './components/AppPrompts'
 import { BuddyAlerts } from './components/BuddyAlerts'
@@ -22,6 +23,7 @@ import { SendGift } from './components/SendGift'
 import { SendHug } from './components/SendHug'
 import { SendSong } from './components/SendSong'
 import { SongReveal } from './components/SongReveal'
+import { StepReveal } from './components/StepReveal'
 import { Songs } from './components/Songs'
 import { SendVoiceMessage } from './components/SendVoiceMessage'
 import { ShareVideo } from './components/ShareVideo'
@@ -35,6 +37,7 @@ const MiniGames = lazy(() => import('./components/MiniGames').then((m) => ({ def
 type View =
   | { name: 'checkin' }
   | { name: 'home' }
+  | { name: 'board' }
   | { name: 'toolkit'; path: Path }
   | { name: 'funny-videos' }
   | { name: 'share-video' }
@@ -140,6 +143,7 @@ function SignedIn() {
       <GiftReveal gifts={gifts ?? []} hidden={giftsLater} onLater={() => setGiftsLater(true)} />
       <SongReveal songs={songs ?? []} />
       <HugReveal hugs={hugs ?? []} />
+      <StepReveal />
       <AppPrompts />
     </>
   )
@@ -169,7 +173,17 @@ function SignedIn() {
       )
       break
     case 'home':
-      screen = <Home saved={saved} onPick={(path) => go({ name: 'toolkit', path })} onCheckIn={() => go({ name: 'checkin' })} />
+      screen = (
+        <Home
+          saved={saved}
+          onPick={(path) => go({ name: 'toolkit', path })}
+          onCheckIn={() => go({ name: 'checkin' })}
+          onOpenBoard={() => go({ name: 'board' })}
+        />
+      )
+      break
+    case 'board':
+      screen = <Board onBack={() => go({ name: 'home' })} />
       break
     case 'toolkit':
       screen = (

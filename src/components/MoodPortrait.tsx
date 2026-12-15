@@ -4,6 +4,7 @@ import { api } from '../../convex/_generated/api'
 import { MOOD_LEVELS, moodLevel } from '../emotions'
 import { lookOf } from '../lib/characters'
 import { moodColor } from '../lib/moodColor'
+import { Accessory } from './Accessory'
 import { BackHair, HeadArt, ShortBody, TallBody } from './Characters'
 
 /*
@@ -115,7 +116,17 @@ const EXPRESSIONS = [
 ]
 
 /** A character's head and shoulders wearing the face for this mood, on the mood's colour. */
-export function MoodPortrait({ character, score, size = 48 }: { character?: number; score: number; size?: number }) {
+export function MoodPortrait({
+  character,
+  accessory,
+  score,
+  size = 48,
+}: {
+  character?: number
+  accessory?: string | null
+  score: number
+  size?: number
+}) {
   const look = lookOf(character)
   const level = moodLevel(score)
   // When the level changes, the old face fades out while the new one fades in.
@@ -151,12 +162,13 @@ export function MoodPortrait({ character, score, size = 48 }: { character?: numb
       <BackHair look={look} />
       {look.tall ? <TallBody /> : <ShortBody />}
       <HeadArt look={look} face={face} />
+      <Accessory id={accessory} />
     </svg>
   )
 }
 
-/** My own character with the face for this mood. */
+/** My own character with the face for this mood, wearing my Corn Path accessory. */
 export function MyMoodPortrait({ score, size }: { score: number; size?: number }) {
   const me = useQuery(api.users.me)
-  return <MoodPortrait character={me?.character} score={score} size={size} />
+  return <MoodPortrait character={me?.character} accessory={me?.accessory} score={score} size={size} />
 }

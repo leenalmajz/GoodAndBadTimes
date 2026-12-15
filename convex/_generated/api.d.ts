@@ -9,10 +9,14 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as board from "../board.js";
+import type * as boardSquares from "../boardSquares.js";
 import type * as buddies from "../buddies.js";
 import type * as crons from "../crons.js";
+import type * as days from "../days.js";
 import type * as giftShops from "../giftShops.js";
 import type * as gifts from "../gifts.js";
+import type * as goals from "../goals.js";
 import type * as grounding from "../grounding.js";
 import type * as groundingTasks from "../groundingTasks.js";
 import type * as hugs from "../hugs.js";
@@ -39,10 +43,14 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  board: typeof board;
+  boardSquares: typeof boardSquares;
   buddies: typeof buddies;
   crons: typeof crons;
+  days: typeof days;
   giftShops: typeof giftShops;
   gifts: typeof gifts;
+  goals: typeof goals;
   grounding: typeof grounding;
   groundingTasks: typeof groundingTasks;
   hugs: typeof hugs;
