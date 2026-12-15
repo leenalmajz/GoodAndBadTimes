@@ -24,6 +24,7 @@ import { SendHug } from './components/SendHug'
 import { SendSong } from './components/SendSong'
 import { SongReveal } from './components/SongReveal'
 import { StepReveal } from './components/StepReveal'
+import { SleepyBuddy, WakePrompt } from './components/WakeUp'
 import { Songs } from './components/Songs'
 import { SendVoiceMessage } from './components/SendVoiceMessage'
 import { ShareVideo } from './components/ShareVideo'
@@ -106,6 +107,14 @@ function readOpenJournal(): boolean {
 }
 const openJournal = readOpenJournal()
 
+/** The wake-up notification (and a buddy's nudge) opens /wake-up. Read it once at launch, then put the address back to /. */
+function readWakeUp(): boolean {
+  if (typeof window === 'undefined' || window.location.pathname !== '/wake-up') return false
+  window.history.replaceState(null, '', '/')
+  return true
+}
+const openWakeUp = readWakeUp()
+
 function SignedIn() {
   const [view, setView] = useState<View>(
     sharedSong !== null ? { name: 'send-song' } : openJournal ? { name: 'journal' } : { name: 'checkin' },
@@ -138,12 +147,16 @@ function SignedIn() {
   const hugs = useQuery(api.hugs.unseen)
   // Songs too, after hugs.
   const songs = useQuery(api.songs.unseen)
+  // Opened from the wake-up notification: ask right away.
+  const [wakeForced, setWakeForced] = useState(openWakeUp)
   const giftReveal = (
     <>
       <GiftReveal gifts={gifts ?? []} hidden={giftsLater} onLater={() => setGiftsLater(true)} />
       <SongReveal songs={songs ?? []} />
       <HugReveal hugs={hugs ?? []} />
       <StepReveal />
+      <SleepyBuddy />
+      <WakePrompt forced={wakeForced} onClose={() => setWakeForced(false)} />
       <AppPrompts />
     </>
   )

@@ -9,4 +9,7 @@ crons.hourly('check-in reminders', {}, internal.push.sendCheckInReminders)
 // The journal reminder at 21:00 local time.
 crons.hourly('journal reminders', {}, internal.push.sendJournalReminders)
 
+// "Did you wake up?" at each person's own wake time (kept to 5-minute steps).
+crons.interval('wake-ups', { minutes: 5 }, internal.push.sendWakeUps)
+
 export default crons

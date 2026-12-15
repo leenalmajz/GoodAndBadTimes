@@ -33,6 +33,7 @@ import type * as stickers from "../stickers.js";
 import type * as users from "../users.js";
 import type * as videoMessages from "../videoMessages.js";
 import type * as videos from "../videos.js";
+import type * as wakeUp from "../wakeUp.js";
 import type * as youtube from "../youtube.js";
 
 import type {
@@ -67,6 +68,7 @@ declare const fullApi: ApiFromModules<{
   users: typeof users;
   videoMessages: typeof videoMessages;
   videos: typeof videos;
+  wakeUp: typeof wakeUp;
   youtube: typeof youtube;
 }>;
 
