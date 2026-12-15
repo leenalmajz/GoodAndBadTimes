@@ -29,6 +29,8 @@ export const me = query({
       checkInReminders: v.boolean(),
       journalReminder: v.boolean(),
       timeZone: v.union(v.string(), v.null()),
+      // What the character wears from the Corn Path (convex/boardSquares.ts), or null.
+      accessory: v.union(v.string(), v.null()),
     }),
   ),
   handler: async (ctx) => {
@@ -43,6 +45,7 @@ export const me = query({
       checkInReminders: user?.checkInReminders === true,
       journalReminder: user?.journalReminder === true,
       timeZone: user?.timeZone ?? null,
+      accessory: user?.accessory ?? null,
     }
   },
 })

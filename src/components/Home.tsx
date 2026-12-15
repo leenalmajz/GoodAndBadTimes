@@ -4,6 +4,7 @@ import { URGENT_EMOTIONS } from '../emotions'
 import type { Saved } from './CheckIn'
 import { MoodChart } from './MoodChart'
 import { MyMoodPortrait } from './MoodPortrait'
+import { TodayGoals } from './TodayGoals'
 
 export type Path = 'self' | 'give'
 
@@ -12,10 +13,12 @@ export function Home({
   saved,
   onPick,
   onCheckIn,
+  onOpenBoard,
 }: {
   saved: Saved | null
   onPick: (path: Path) => void
   onCheckIn: () => void
+  onOpenBoard: () => void
 }) {
   const unopenedPostcards = useQuery(api.postcards.unopenedCount) ?? 0
   const unopenedVideos = useQuery(api.videoMessages.unopenedCount) ?? 0
@@ -57,6 +60,8 @@ export function Home({
           </a>
         </section>
       )}
+
+      <TodayGoals onOpenBoard={onOpenBoard} />
 
       <h2 className="section-title">What do you need right now?</h2>
       <button type="button" className="path-card path-self" onClick={() => onPick('self')}>
