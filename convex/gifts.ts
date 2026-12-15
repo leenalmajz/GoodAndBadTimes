@@ -3,6 +3,7 @@ import { internal } from './_generated/api'
 import { mutation, query } from './_generated/server'
 import { giftShop } from './giftShops'
 import { areLinked, requireUser, usernameOf } from './lib'
+import { creditSupport } from './weeklyGoals'
 
 const MAX_NOTE = 300
 const MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -56,6 +57,8 @@ export const send = mutation({
       fileId: args.fileId,
       fileKind,
     })
+    // "Support a buddy" is done for this week, wherever it was sent from.
+    await creditSupport(ctx, me)
     const from = await usernameOf(ctx, me)
     await ctx.scheduler.runAfter(0, internal.push.sendUserPush, {
       userId: args.toId,

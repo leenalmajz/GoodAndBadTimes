@@ -5,7 +5,7 @@ import { BONUS_KERNELS, nextBonusSquare } from '../../convex/boardSquares'
 import { MAP_DAYS, mapOf } from '../lib/cornMaps'
 import { tzOffset } from '../lib/tzOffset'
 
-const MAX_GOALS = 3
+const MAX_GOALS = 5
 const MAX_LENGTH = 80
 
 function errorText(e: unknown) {
@@ -14,7 +14,7 @@ function errorText(e: unknown) {
   return message.match(/Uncaught Error: (.*?)(?:\n|$)/)?.[1] ?? 'Something went wrong. Try again.'
 }
 
-/** Today's 1–3 goals. Ticking enough of them (all, or one on a hard day) moves the character on the Corn Path. */
+/** Today's 1–5 goals, some picked from this week's. Ticking enough of them (all, or one on a hard day) moves the character on the Corn Path. */
 export function TodayGoals() {
   const offset = tzOffset()
   const today = useQuery(api.goals.today, { tzOffset: offset })
@@ -23,12 +23,13 @@ export function TodayGoals() {
   const remove = useMutation(api.goals.remove)
   const copyYesterday = useMutation(api.goals.copyYesterday)
   const forgetSaved = useMutation(api.goals.forgetSaved)
+  const addFromWeek = useMutation(api.goals.addFromWeek)
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   if (today === undefined || today === null) return null
-  const { goals, hardDay, needed, steppedToday, square, yesterday, saved } = today
+  const { goals, hardDay, needed, steppedToday, square, yesterday, saved, fromWeek } = today
   const done = goals.filter((g) => g.done).length
   const bonusIn = nextBonusSquare(square) - square
 
@@ -74,7 +75,14 @@ export function TodayGoals() {
                 <span className="goal-box" aria-hidden="true">
                   {g.done ? '✓' : ''}
                 </span>
-                <span className="goal-text">{g.text}</span>
+                <span className="goal-text">
+                  {g.text}
+                  {g.weekly && (
+                    <span className="goal-weekly-tag">
+                      This week: {Math.min(g.weekly.count, g.weekly.target)} of {g.weekly.target}
+                    </span>
+                  )}
+                </span>
               </button>
               <button
                 type="button"
@@ -87,6 +95,26 @@ export function TodayGoals() {
             </li>
           ))}
         </ul>
+      )}
+
+      {goals.length < MAX_GOALS && fromWeek.length > 0 && (
+        <div className="saved-goals from-week">
+          <p className="muted small">From this week</p>
+          <ul className="chips goal-ideas">
+            {fromWeek.map((w) => (
+              <li key={w._id}>
+                <button
+                  type="button"
+                  className="chip"
+                  disabled={busy}
+                  onClick={() => void run(() => addFromWeek({ weeklyGoalId: w._id, tzOffset: offset }))}
+                >
+                  + {w.text} ({w.count}/{w.target})
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {goals.length < MAX_GOALS && !steppedToday && (

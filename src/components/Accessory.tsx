@@ -1,5 +1,5 @@
 /**
- * Outfits from the corn shop (convex/boardSquares.ts), drawn over a character's head.
+ * Outfits from the corn store (convex/boardSquares.ts), drawn over a character's head.
  * Same local units as Characters.tsx: head centred on (0, 0), radius 24, eyes at x = ±7, y = 1.
  * None reaches higher than y = -37, so they fit the round mood portrait. The scarf sits at the neck, over the top.
  */

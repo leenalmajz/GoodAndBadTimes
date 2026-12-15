@@ -1,6 +1,7 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
 import { areLinked, openState, requireUser, usernameOf } from './lib'
+import { creditSupport } from './weeklyGoals'
 
 // Voice messages (older messages are videos; the table keeps its original name).
 
@@ -48,6 +49,8 @@ export const send = mutation({
 
     const prompt = args.prompt?.trim().slice(0, MAX_PROMPT) || undefined
     await ctx.db.insert('videoMessages', { fromId: me, toId: args.toId, videoId: args.audioId, kind: 'audio', prompt })
+    // "Support a buddy" is done for this week, wherever it was sent from.
+    await creditSupport(ctx, me)
     return null
   },
 })

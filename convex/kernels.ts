@@ -5,10 +5,6 @@ import { type MutationCtx, mutation, query } from './_generated/server'
 import { shopItem } from './boardSquares'
 import { characterOf } from './lib'
 
-/** The three kernels a day can score, one each. */
-export const DAILY_REASONS = ['goals', 'wake', 'checkin'] as const
-export type DailyReason = (typeof DAILY_REASONS)[number]
-
 type Reason = Doc<'kernelLedger'>['reason']
 
 /**
@@ -31,7 +27,7 @@ export async function award(
   return true
 }
 
-/** The corn shop: my kernels, what I own and what I'm wearing. */
+/** The corn store: my kernels, what I own and what I'm wearing. */
 export const shop = query({
   args: {},
   returns: v.union(
@@ -70,12 +66,12 @@ export const buy = mutation({
     const userId = await getAuthUserId(ctx)
     if (userId === null) throw new Error('Not signed in')
     const item = shopItem(args.id)
-    if (!item) throw new Error('Not in the shop')
+    if (!item) throw new Error('Not in the store')
     const user = await ctx.db.get('users', userId)
     const owned = ownedOf(user)
     if (owned.includes(item.id)) throw new Error('You already have it')
     const kernels = user?.kernels ?? 0
-    if (kernels < item.price) throw new Error(`You need ${item.price - kernels} more kernels`)
+    if (kernels < item.price) throw new Error('Not enough kernels')
     await ctx.db.insert('kernelLedger', { userId, key: `buy:${item.id}`, reason: 'buy', amount: -item.price })
     await ctx.db.patch('users', userId, {
       kernels: kernels - item.price,

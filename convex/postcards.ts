@@ -2,6 +2,7 @@ import { v } from 'convex/values'
 import type { Id } from './_generated/dataModel'
 import { mutation, query } from './_generated/server'
 import { areLinked, characterOf, openState, requireUser, usernameOf } from './lib'
+import { creditSupport } from './weeklyGoals'
 import { MAX_STICKERS as MAX_CARD_STICKERS, isValidPlacement } from './stickers'
 
 /** Postcards are for hard days: they open when the latest check-in is "Not doing well" or lower. */
@@ -93,6 +94,8 @@ export const send = mutation({
       drawingId: args.drawingId,
       stickers: stickers.length > 0 ? stickers : undefined,
     })
+    // "Support a buddy" is done for this week, wherever it was sent from.
+    await creditSupport(ctx, me)
     return null
   },
 })

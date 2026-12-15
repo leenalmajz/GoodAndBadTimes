@@ -1,18 +1,19 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { v } from 'convex/values'
-import type { Id } from './_generated/dataModel'
-import { type QueryCtx, mutation, query } from './_generated/server'
+import type { Doc, Id } from './_generated/dataModel'
+import { type MutationCtx, type QueryCtx, mutation, query } from './_generated/server'
 import { WEEKLY_GOAL_KERNELS } from './boardSquares'
 import { dayOf, dayStart, offsetMsOf, weekOf } from './days'
 import { award } from './kernels'
 
 const MAX_WEEKLY_GOALS = 3
 const MAX_GOAL_LENGTH = 80
+export const MAX_TIMES_A_WEEK = 7
 
 type SupportVia = 'gift' | 'voice' | 'postcard'
 
 /** This week (Monday first) for the user's own day. */
-function thisWeek(tzOffset: number) {
+function thisWeek(tzOffset: number | undefined) {
   const offsetMs = offsetMsOf(tzOffset)
   const week = weekOf(dayOf(Date.now(), offsetMs))
   return { week, since: dayStart(week, offsetMs) }
@@ -37,7 +38,73 @@ async function supportedVia(ctx: QueryCtx, userId: Id<'users'>, since: number): 
   return postcard ? 'postcard' : null
 }
 
-/** This week's goals: "Support a buddy" (done by itself) and up to three of my own. */
+/**
+ * Called after sending a gift, a voice message or a postcard, from anywhere in the app:
+ * "Support a buddy" is done for this week and its kernels are given (once a week).
+ */
+export async function creditSupport(ctx: MutationCtx, userId: Id<'users'>) {
+  const user = await ctx.db.get('users', userId)
+  const { week } = thisWeek(user?.tzOffset)
+  await award(ctx, userId, { key: `support:${week}`, reason: 'support', amount: WEEKLY_GOAL_KERNELS })
+}
+
+/** Times a weekly goal was done: today's goals picked from it and ticked, on any day of its week. */
+async function timesDone(ctx: QueryCtx, goal: Doc<'weeklyGoals'>) {
+  const days = await ctx.db
+    .query('goals')
+    .withIndex('by_user_and_day', (q) => q.eq('userId', goal.userId).gte('day', goal.week).lt('day', goal.week + 7))
+    .take(100)
+  return days.filter((d) => d.weeklyGoalId === goal._id && d.doneAt !== undefined).length
+}
+
+const targetOf = (goal: Doc<'weeklyGoals'>) => goal.target ?? 1
+
+/** Whether a weekly goal is done: its count reached its target (or it was ticked before goals had counts). */
+async function progressOf(ctx: QueryCtx, goal: Doc<'weeklyGoals'>) {
+  const count = await timesDone(ctx, goal)
+  const target = targetOf(goal)
+  return { count, target, done: count >= target || (goal.target === undefined && goal.doneAt !== undefined) }
+}
+
+/**
+ * After ticking or unticking a day's goal picked from this weekly goal: count it again, and give
+ * the weekly kernels the first time it's reached (at most three paid weekly goals a week, so deleting
+ * and re-adding goals can't earn more).
+ */
+export async function recountWeekly(ctx: MutationCtx, weeklyGoalId: Id<'weeklyGoals'>) {
+  const goal = await ctx.db.get('weeklyGoals', weeklyGoalId)
+  if (!goal) return
+  const count = await timesDone(ctx, goal)
+  const reached = count >= targetOf(goal)
+  if (reached && goal.doneAt === undefined) await ctx.db.patch('weeklyGoals', goal._id, { doneAt: Date.now() })
+  if (!reached && goal.doneAt !== undefined) await ctx.db.patch('weeklyGoals', goal._id, { doneAt: undefined })
+  if (!reached) return
+  const prefix = `weekly:${goal.week}:`
+  const paid = await ctx.db
+    .query('kernelLedger')
+    .withIndex('by_user_and_key', (q) => q.eq('userId', goal.userId).gte('key', prefix).lt('key', `${prefix}~`))
+    .take(MAX_WEEKLY_GOALS + 1)
+  if (paid.length < MAX_WEEKLY_GOALS) {
+    await award(ctx, goal.userId, { key: `${prefix}${goal._id}`, reason: 'weekly', amount: WEEKLY_GOAL_KERNELS })
+  }
+}
+
+export async function weeklyGoalsOf(ctx: QueryCtx, userId: Id<'users'>, week: number) {
+  return await ctx.db
+    .query('weeklyGoals')
+    .withIndex('by_user_and_week', (q) => q.eq('userId', userId).eq('week', week))
+    .take(10)
+}
+
+/** Count the week's goals: for the weekly list, and for picking one into today. */
+export async function weeklyProgress(ctx: QueryCtx, userId: Id<'users'>, week: number) {
+  const goals = await weeklyGoalsOf(ctx, userId, week)
+  return await Promise.all(
+    goals.map(async (g) => ({ _id: g._id, text: g.text, ...(await progressOf(ctx, g)) })),
+  )
+}
+
+/** This week's goals: "Support a buddy" (done by itself) and up to three of my own, with their counts. */
 export const week = query({
   args: { tzOffset: v.number() },
   returns: v.union(
@@ -46,46 +113,32 @@ export const week = query({
       week: v.number(),
       support: v.object({
         via: v.union(v.literal('gift'), v.literal('voice'), v.literal('postcard'), v.null()),
-        claimed: v.boolean(),
       }),
-      goals: v.array(v.object({ _id: v.id('weeklyGoals'), text: v.string(), done: v.boolean() })),
+      goals: v.array(
+        v.object({
+          _id: v.id('weeklyGoals'),
+          text: v.string(),
+          count: v.number(),
+          target: v.number(),
+          done: v.boolean(),
+        }),
+      ),
     }),
   ),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx)
     if (userId === null) return null
     const { week, since } = thisWeek(args.tzOffset)
-    const goals = await ctx.db
-      .query('weeklyGoals')
-      .withIndex('by_user_and_week', (q) => q.eq('userId', userId).eq('week', week))
-      .take(10)
-    const claimed = await ctx.db
-      .query('kernelLedger')
-      .withIndex('by_user_and_key', (q) => q.eq('userId', userId).eq('key', `support:${week}`))
-      .first()
     return {
       week,
-      support: { via: await supportedVia(ctx, userId, since), claimed: claimed !== null },
-      goals: goals.map((g) => ({ _id: g._id, text: g.text, done: g.doneAt !== undefined })),
+      support: { via: await supportedVia(ctx, userId, since) },
+      goals: await weeklyProgress(ctx, userId, week),
     }
   },
 })
 
-/** Collect the kernels for supporting a buddy this week (once; the app calls it when it sees it done). */
-export const claimSupport = mutation({
-  args: { tzOffset: v.number() },
-  returns: v.boolean(),
-  handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx)
-    if (userId === null) throw new Error('Not signed in')
-    const { week, since } = thisWeek(args.tzOffset)
-    if (!(await supportedVia(ctx, userId, since))) return false
-    return await award(ctx, userId, { key: `support:${week}`, reason: 'support', amount: WEEKLY_GOAL_KERNELS })
-  },
-})
-
 export const add = mutation({
-  args: { text: v.string(), tzOffset: v.number() },
+  args: { text: v.string(), times: v.number(), tzOffset: v.number() },
   returns: v.id('weeklyGoals'),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx)
@@ -93,42 +146,17 @@ export const add = mutation({
     const text = args.text.trim().replace(/\s+/g, ' ')
     if (!text) throw new Error('Write a goal first')
     if (text.length > MAX_GOAL_LENGTH) throw new Error(`Keep it under ${MAX_GOAL_LENGTH} characters`)
-    const { week } = thisWeek(args.tzOffset)
-    const goals = await ctx.db
-      .query('weeklyGoals')
-      .withIndex('by_user_and_week', (q) => q.eq('userId', userId).eq('week', week))
-      .take(10)
-    if (goals.length >= MAX_WEEKLY_GOALS) throw new Error(`Up to ${MAX_WEEKLY_GOALS} of your own goals a week`)
-    return await ctx.db.insert('weeklyGoals', { userId, week, text })
-  },
-})
-
-/** Tick or untick a weekly goal. The first tick gives its kernels; unticking doesn't take them back. */
-export const toggle = mutation({
-  args: { goalId: v.id('weeklyGoals') },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx)
-    if (userId === null) throw new Error('Not signed in')
-    const goal = await ctx.db.get('weeklyGoals', args.goalId)
-    if (!goal || goal.userId !== userId) throw new Error('Goal not found')
-    const done = goal.doneAt === undefined
-    await ctx.db.patch('weeklyGoals', goal._id, { doneAt: done ? Date.now() : undefined })
-    if (done) {
-      // At most three paid weekly goals a week, so deleting and re-adding goals can't earn more.
-      const prefix = `weekly:${goal.week}:`
-      const paid = await ctx.db
-        .query('kernelLedger')
-        .withIndex('by_user_and_key', (q) => q.eq('userId', userId).gte('key', prefix).lt('key', `${prefix}~`))
-        .take(MAX_WEEKLY_GOALS + 1)
-      if (paid.length < MAX_WEEKLY_GOALS) {
-        await award(ctx, userId, { key: `${prefix}${goal._id}`, reason: 'weekly', amount: WEEKLY_GOAL_KERNELS })
-      }
+    if (!Number.isInteger(args.times) || args.times < 1 || args.times > MAX_TIMES_A_WEEK) {
+      throw new Error(`Between 1 and ${MAX_TIMES_A_WEEK} times a week`)
     }
-    return null
+    const { week } = thisWeek(args.tzOffset)
+    const goals = await weeklyGoalsOf(ctx, userId, week)
+    if (goals.length >= MAX_WEEKLY_GOALS) throw new Error(`Up to ${MAX_WEEKLY_GOALS} of your own goals a week`)
+    return await ctx.db.insert('weeklyGoals', { userId, week, text, target: args.times })
   },
 })
 
+/** Delete a weekly goal. Today's goals picked from it stay, as ordinary goals. */
 export const remove = mutation({
   args: { goalId: v.id('weeklyGoals') },
   returns: v.null(),
@@ -137,6 +165,13 @@ export const remove = mutation({
     if (userId === null) throw new Error('Not signed in')
     const goal = await ctx.db.get('weeklyGoals', args.goalId)
     if (!goal || goal.userId !== userId) throw new Error('Goal not found')
+    const picked = await ctx.db
+      .query('goals')
+      .withIndex('by_user_and_day', (q) => q.eq('userId', userId).gte('day', goal.week).lt('day', goal.week + 7))
+      .take(100)
+    for (const g of picked) {
+      if (g.weeklyGoalId === goal._id) await ctx.db.patch('goals', g._id, { weeklyGoalId: undefined })
+    }
     await ctx.db.delete('weeklyGoals', goal._id)
     return null
   },
