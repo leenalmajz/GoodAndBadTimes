@@ -53,7 +53,7 @@ export function wakeTimesOf(user: Doc<'users'> | null): WakeTimes | null {
   return user.wakeMinute !== undefined ? Array<number>(7).fill(user.wakeMinute) : null
 }
 
-/** My wake-up settings for the Corn Path: on or off, and the times (kept while off). */
+/** My wake-up settings for the Goals page: on or off, and the times (kept while off). */
 export const mySchedule = query({
   args: {},
   returns: v.union(v.null(), v.object({ on: v.boolean(), times: v.array(v.union(v.number(), v.null())), timeZone: v.union(v.string(), v.null()) })),
@@ -93,7 +93,7 @@ export const setSchedule = mutation({
   },
 })
 
-/** My latest morning while it is still today, answered or not: for the Corn Path. */
+/** My latest morning while it is still today, answered or not: for the Goals page. */
 export const myToday = query({
   args: {},
   returns: v.union(

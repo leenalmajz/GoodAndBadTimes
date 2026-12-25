@@ -1,15 +1,14 @@
 import { useMutation, useQuery } from 'convex/react'
+import { Check, Plus, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../convex/_generated/api'
-import { BONUS_KERNELS, nextBonusSquare } from '../../convex/boardSquares'
-import { MAP_DAYS, inSentence, mapOf } from '../lib/cornMaps'
 import { errorText } from '../lib/errorText'
 import { tzOffset } from '../lib/tzOffset'
 import { useToday } from '../lib/useToday'
 
 const MAX_LENGTH = 80
 
-/** Today's goals, some picked from this week's. Half of them done is a kernel, three quarters two. */
+/** Today's goals, some picked from this week's. Adding and removing stay folded away until asked for. */
 export function TodayGoals() {
   const offset = tzOffset()
   const today = useQuery(api.goals.today, useToday())
@@ -20,14 +19,18 @@ export function TodayGoals() {
   const forgetSaved = useMutation(api.goals.forgetSaved)
   const addFromWeek = useMutation(api.goals.addFromWeek)
   const [text, setText] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   if (today === undefined || today === null) return null
-  const { goals, square, yesterday, saved, fromWeek } = today
+  const { goals, yesterday, saved, fromWeek } = today
   const done = goals.filter((g) => g.done).length
   const allDone = goals.length > 0 && done === goals.length
-  const bonusIn = nextBonusSquare(square) - square
+  const edit = editing && goals.length > 0
+  // Nothing on the list yet: the ways to add are the list.
+  const panelOpen = adding || goals.length === 0
 
   const run = async (action: () => Promise<unknown>) => {
     setError('')
@@ -52,7 +55,19 @@ export function TodayGoals() {
 
   return (
     <section className="card goals-card">
-      <h2>Today's goals</h2>
+      <div className="goals-head">
+        <h2>Today's goals</h2>
+        {goals.length > 0 && (
+          <>
+            <span className="goals-count">
+              {done} of {goals.length} done
+            </span>
+            <button type="button" className="link-button goals-edit" onClick={() => setEditing(!edit)}>
+              {edit ? 'Done' : 'Edit'}
+            </button>
+          </>
+        )}
+      </div>
 
       {goals.length > 0 && (
         <ul className="goal-list">
@@ -65,118 +80,123 @@ export function TodayGoals() {
                 onClick={() => void run(() => toggle({ goalId: g._id, tzOffset: offset }))}
               >
                 <span className="goal-box" aria-hidden="true">
-                  {g.done ? '✓' : ''}
+                  {g.done && <Check size={17} strokeWidth={3} />}
                 </span>
-                <span className="goal-text">
-                  {g.text}
-                  {g.weekly && (
-                    <span className="goal-weekly-tag">
-                      This week: {Math.min(g.weekly.count, g.weekly.target)} of {g.weekly.target}
-                    </span>
-                  )}
-                </span>
+                <span className="goal-text">{g.text}</span>
+                {g.weekly && (
+                  <span className="goal-week-tag">
+                    {Math.min(g.weekly.count, g.weekly.target)} of {g.weekly.target} this week
+                  </span>
+                )}
               </button>
-              <button
-                type="button"
-                className="goal-remove"
-                aria-label={`Remove “${g.text}”`}
-                onClick={() => void run(() => remove({ goalId: g._id, tzOffset: offset }))}
-              >
-                ×
-              </button>
+              {edit && (
+                <button
+                  type="button"
+                  className="goal-remove"
+                  aria-label={`Remove “${g.text}”`}
+                  onClick={() => void run(() => remove({ goalId: g._id, tzOffset: offset }))}
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              )}
             </li>
           ))}
         </ul>
       )}
 
-      {fromWeek.length > 0 && (
-        <div className="saved-goals from-week">
-          <p className="muted small">From this week</p>
-          <ul className="chips goal-ideas">
-            {fromWeek.map((w) => (
-              <li key={w._id}>
-                <button
-                  type="button"
-                  className="chip"
-                  disabled={busy}
-                  onClick={() => void run(() => addFromWeek({ weeklyGoalId: w._id, tzOffset: offset }))}
-                >
-                  + {w.text} ({w.count}/{w.target})
-                </button>
-              </li>
-            ))}
-          </ul>
+      {allDone && <p className="goals-done">All done for today 🌽</p>}
+
+      {panelOpen ? (
+        <div className="goal-panel">
+          <form className="goal-add" onSubmit={submit}>
+            <input
+              type="text"
+              value={text}
+              maxLength={MAX_LENGTH}
+              autoFocus={adding}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Write a goal"
+              aria-label="New goal"
+            />
+            <button type="submit" className="goal-add-button" disabled={busy || !text.trim()}>
+              Add
+            </button>
+          </form>
+
+          {fromWeek.length > 0 && (
+            <div className="saved-goals">
+              <p className="muted small">From this week</p>
+              <ul>
+                {fromWeek.map((w) => (
+                  <li key={w._id}>
+                    <button
+                      type="button"
+                      className="chip"
+                      disabled={busy}
+                      onClick={() => void run(() => addFromWeek({ weeklyGoalId: w._id, tzOffset: offset }))}
+                    >
+                      + {w.text}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {saved.length > 0 && (
+            <div className="saved-goals">
+              <p className="muted small">Used before</p>
+              <ul>
+                {saved.map((t) => (
+                  <li key={t} className="saved-goal">
+                    <button
+                      type="button"
+                      className="chip"
+                      disabled={busy}
+                      onClick={() => void run(() => add({ text: t, tzOffset: offset }))}
+                    >
+                      + {t}
+                    </button>
+                    <button
+                      type="button"
+                      className="saved-goal-forget"
+                      aria-label={`Stop suggesting “${t}”`}
+                      onClick={() => void run(() => forgetSaved({ text: t }))}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {goals.length === 0 && yesterday.length > 0 && (
+            <button
+              type="button"
+              className="link-button"
+              disabled={busy}
+              onClick={() => void run(() => copyYesterday({ tzOffset: offset }))}
+            >
+              Same as yesterday ({yesterday.length})
+            </button>
+          )}
+
+          {goals.length > 0 && (
+            <div className="goal-panel-actions">
+              <button type="button" className="link-button" onClick={() => setAdding(false)}>
+                Close
+              </button>
+            </div>
+          )}
         </div>
-      )}
-
-      <form className="goal-add" onSubmit={submit}>
-        <input
-          type="text"
-          value={text}
-          maxLength={MAX_LENGTH}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={goals.length === 0 ? 'What would make today a good day?' : 'Add another (optional)'}
-          aria-label="New goal"
-        />
-        <button type="submit" className="goal-add-button" disabled={busy || !text.trim()}>
-          Add
+      ) : (
+        <button type="button" className="goal-new" onClick={() => setAdding(true)}>
+          <Plus size={18} aria-hidden="true" /> Add a goal
         </button>
-      </form>
-
-      {goals.length === 0 && yesterday.length > 0 && (
-        <button
-          type="button"
-          className="secondary goal-yesterday"
-          disabled={busy}
-          onClick={() => void run(() => copyYesterday({ tzOffset: offset }))}
-        >
-          Same as yesterday
-          <span className="muted small">{yesterday.join(' · ')}</span>
-        </button>
-      )}
-
-      {saved.length > 0 && (
-        <div className="saved-goals">
-          <p className="muted small">Your goals</p>
-          <ul className="chips goal-ideas">
-            {saved.map((t) => (
-              <li key={t} className="saved-goal">
-                <button
-                  type="button"
-                  className="chip"
-                  disabled={busy}
-                  onClick={() => void run(() => add({ text: t, tzOffset: offset }))}
-                >
-                  + {t}
-                </button>
-                <button
-                  type="button"
-                  className="saved-goal-forget"
-                  aria-label={`Stop suggesting “${t}”`}
-                  onClick={() => void run(() => forgetSaved({ text: t }))}
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
 
       {error && <p className="error small">{error}</p>}
-
-      {allDone ? (
-        <p className="goals-status">
-          All done for today 🌽 Day {mapOf(square).day} of {MAP_DAYS} on {inSentence(mapOf(square).name)}.
-        </p>
-      ) : (
-        goals.length > 0 && (
-          <p className="goals-status muted small">
-            {done} of {goals.length} done · half for 1 kernel, ¾ for 2
-            {` · ${BONUS_KERNELS} kernels in ${bonusIn} ${bonusIn === 1 ? 'day' : 'days'} 🎁`}
-          </p>
-        )
-      )}
     </section>
   )
 }

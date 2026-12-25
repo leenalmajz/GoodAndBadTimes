@@ -5900,7 +5900,7 @@ button.gift-stage .giftbox:not(.opening) {
   }
 }
 
-/* Today's goals (Home and the Corn Path) */
+/* Today's goals (the Goals page and the routines) */
 .goals-card {
   display: flex;
   flex-direction: column;
@@ -6001,14 +6001,6 @@ button.gift-stage .giftbox:not(.opening) {
   opacity: 0.45;
   cursor: default;
 }
-.goal-yesterday {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-height: 0;
-  padding: 10px 14px;
-  font-size: 1rem;
-}
 .goal-ideas {
   margin: 0;
 }
@@ -6017,15 +6009,126 @@ button.gift-stage .giftbox:not(.opening) {
   padding: 6px 12px;
   font-size: 0.88rem;
 }
-.goals-status {
-  margin: 0;
+.goals-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
 }
-
-/* The Corn Path */
-.board-card {
+.goals-head h2 {
+  flex: 1;
+}
+.goals-count {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.goals-edit {
+  min-height: 44px;
+  margin: -12px 0;
+  font-size: 0.9rem;
+}
+.goal-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.goal-week-tag {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--purple-soft);
+  color: var(--purple-dark);
+  font-size: 0.78rem;
+}
+.goals-done {
+  margin: 0;
+  color: var(--green);
+  font-weight: 600;
+}
+/* Adding: one quiet line until it's tapped, then a panel */
+.goal-new {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: none;
+  background: none;
+  color: var(--purple-dark);
+  font-weight: 600;
+  text-align: left;
+}
+.goal-panel {
   display: flex;
   flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--bg);
+}
+.goal-panel > .link-button {
+  align-self: flex-start;
+  min-height: 44px;
+}
+.goal-panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+}
+.goal-panel-actions > button {
+  min-height: 44px;
+}
+
+/* The Goals page: the map around the character, its name, and today's kernels */
+.board-card {
+  overflow: hidden;
+  padding: 0;
+}
+.board-place {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
+  padding: 14px 18px;
+}
+.board-place h2 {
+  margin: 0;
+}
+.board-zoom {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--purple-dark);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.day-kernels {
+  display: flex;
+  margin: 0;
+  padding: 14px 10px 16px;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.day-kernels li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.day-kernels .earned {
+  color: var(--purple-dark);
+  font-weight: 700;
 }
 .board-road-edge {
   fill: none;
@@ -6328,14 +6431,24 @@ button.gift-stage .giftbox:not(.opening) {
   }
 }
 
-/* Wake-up on the Corn Path */
+/* Wake-up time: a row that opens */
 .wake-card {
+  border-bottom: 1px solid var(--line);
+}
+.wake-card .row-go {
+  transition: transform 0.2s;
+}
+.wake-card .row[aria-expanded='true'] .row-go {
+  transform: rotate(90deg);
+}
+.wake-body .toggle-row strong {
+  display: block;
+}
+.wake-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.wake-card h2 {
-  margin: 0;
+  padding: 4px 16px 16px;
 }
 .wake-status {
   margin: 0;
@@ -6392,55 +6505,19 @@ p.wake-status.muted {
   align-self: center;
 }
 
-.wake-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--ink);
-  text-align: left;
-}
-.wake-head h2 {
-  margin: 0 0 2px;
-}
-.wake-head > span:first-child {
-  display: flex;
-  flex-direction: column;
-}
 .wake-chevron {
   font-size: 1.6rem;
   color: var(--muted);
   transition: transform 0.2s;
 }
-.wake-head[aria-expanded='true'] .wake-chevron {
-  transform: rotate(90deg);
-}
 .wake-switch {
   align-self: flex-start;
 }
 
-/* Corn Path maps: 21 days each, with their own scenery */
-.map-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.map-title h2 {
-  margin: 0;
-}
+/* The maps: 21 days each, with their own scenery */
 .corn-map {
   display: block;
   width: 100%;
-  max-width: 460px;
-  margin: 0 auto;
-  border-radius: 14px;
 }
 .map-ground {
   fill: #cfe0ea;
@@ -6505,7 +6582,7 @@ p.wake-status.muted {
   color: var(--purple-dark);
 }
 
-/* Corn Path header: the kernels and the way to the shop */
+/* The Goals page's header: the kernels and the way to the shop */
 .board-head {
   display: flex;
   align-items: center;
@@ -6515,8 +6592,10 @@ p.wake-status.muted {
 .board-head h1 {
   margin: 0;
 }
-.board-intro {
-  margin: 0;
+.board-date {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 .shop-button {
   display: inline-flex;
@@ -6530,25 +6609,7 @@ p.wake-status.muted {
   color: var(--purple-dark);
   font-weight: 700;
 }
-.today-kernels {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  font-size: 0.85rem;
-}
-.today-kernels > span:not(.muted) {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-}
-.today-kernels .earned {
-  color: var(--purple-dark) !important;
-  font-weight: 700;
-}
-
-/* First time on the Corn Path */
+/* First time on the Goals page */
 .board-setup-intro h2 {
   margin: 4px 0 6px;
 }
@@ -6564,84 +6625,127 @@ p.wake-status.muted {
 }
 
 /* Weekly goals */
-.weekly-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+.week-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.goal-auto {
-  cursor: default;
+.week-list > li + li {
+  border-top: 1px solid var(--line);
 }
-.goal-auto[data-done='true'] .goal-box {
-  border-color: var(--purple);
-  background: var(--purple);
-}
-.goal-sub {
-  display: block;
-}
-.weekly-support {
-  flex-wrap: wrap;
-}
-.support-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: 100%;
-  padding-left: 42px;
-}
-.weekly-count {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-}
-.weekly-dots {
-  display: inline-flex;
-  gap: 4px;
-}
-.weekly-dots > span {
-  width: 9px;
-  height: 9px;
-  border: 1.5px solid var(--purple);
-  border-radius: 50%;
-}
-.weekly-dots > span.filled {
-  background: var(--purple);
-}
-.weekly-add {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.times-stepper {
+.week-goal {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 0.92rem;
+  min-height: 64px;
+  padding: 8px 0;
 }
-.times-stepper button {
+.week-ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
   width: 36px;
   height: 36px;
-  border: 1.5px solid var(--purple);
-  border-radius: 50%;
-  background: #fff;
-  color: var(--purple-dark);
-  font-size: 1.1rem;
-  font-weight: 700;
+  color: #fff;
 }
-.times-stepper button:disabled {
-  opacity: 0.4;
+.week-ring > * {
+  grid-area: 1 / 1;
 }
-.weekly-hint {
-  margin: 0;
+.week-ring circle {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 4;
 }
-.goal-weekly-tag {
+.week-ring svg:first-child {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.week-ring svg + svg {
+  position: relative;
+}
+.week-ring .week-ring-fill {
+  stroke: var(--purple);
+}
+.week-ring[data-done='true'] circle {
+  fill: var(--purple);
+}
+.week-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.week-sub {
   display: block;
-  color: var(--purple-dark);
-  font-size: 0.8rem;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
-.from-week .chip {
-  border-color: var(--purple);
+.week-today {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px 0 11px;
+  border: none;
+  border-radius: 999px;
+  background: var(--purple-soft);
+  color: var(--purple-dark);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.week-support {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 12px;
+}
+.week-support button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 60px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.88rem;
+}
+.week-support svg {
+  flex: none;
+  color: var(--purple-dark);
+}
+.week-times {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.week-times legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.week-times button {
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+}
+.week-times button[aria-pressed='true'] {
+  background: var(--purple);
+  color: #fff;
+  font-weight: 700;
 }
 
 /* Corn store */

@@ -1,5 +1,5 @@
 /**
- * Kernels on the Corn Path, shared by the server and the app:
+ * Kernels on the Goals page, shared by the server and the app:
  * - every 5th square is a bonus square with a bag of kernels;
  * - the corn shop sells outfits for kernels (drawings in src/components/Accessory.tsx).
  */
@@ -11,11 +11,6 @@ const BONUS_EVERY = 5
 
 export function isBonusSquare(square: number) {
   return square > 0 && square % BONUS_EVERY === 0
-}
-
-/** The next bonus square after this one. */
-export function nextBonusSquare(square: number) {
-  return (Math.floor(square / BONUS_EVERY) + 1) * BONUS_EVERY
 }
 
 /** Kernels for a finished weekly goal. */

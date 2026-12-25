@@ -167,7 +167,7 @@ export function MoodPortrait({
   )
 }
 
-/** My own character with the face for this mood, wearing my Corn Path accessory. */
+/** My own character with the face for this mood, wearing my accessory from the store. */
 export function MyMoodPortrait({ score, size }: { score: number; size?: number }) {
   const me = useQuery(api.users.me)
   return <MoodPortrait character={me?.character} accessory={me?.accessory} score={score} size={size} />

@@ -16,7 +16,7 @@ export default defineSchema({
     timeZone: v.optional(v.string()),
     // Admin: the newest idea or reply there when the ideas inbox was last open (its _creationTime).
     ideasSeenAt: v.optional(v.number()),
-    // The Corn Path: the square this person's character stands on (missing = 0, the start)
+    // The goals map: the square this person's character stands on (missing = 0, the start)
     // and the outfit it wears (an id from the shop in convex/boardSquares.ts; missing = none).
     boardSquare: v.optional(v.number()),
     accessory: v.optional(v.string()),
@@ -27,7 +27,7 @@ export default defineSchema({
     savedGoals: v.optional(v.array(v.string())),
     // The app's last Date.getTimezoneOffset() (minutes), for server-side "this week" (e.g. supporting a buddy).
     tzOffset: v.optional(v.number()),
-    // Set once they've written their first weekly and daily goals on the Corn Path.
+    // Set once they've written their first weekly and daily goals on the Goals page.
     cornPathStarted: v.optional(v.literal(true)),
     // Wake-up times: one per weekday, Sunday first (JS getDay order), in minutes after local midnight
     // (450 = 7:30); null = no wake-up that day. Kept when switched off, so they come back.
@@ -285,7 +285,7 @@ export default defineSchema({
   }).index('by_user_and_day', ['userId', 'day']),
 
   // How a day went, written once: when its last goal is ticked, or on a later day. seenAt: shown to them.
-  // kernels: 1 for half the goals done, 2 for three quarters.
+  // kernels: 1 when three quarters of the goals were done (before December 25, 2026: 1 for half, 2 for three quarters).
   dayResults: defineTable({
     userId: v.id('users'),
     day: v.number(),
@@ -297,7 +297,7 @@ export default defineSchema({
     .index('by_user_and_day', ['userId', 'day'])
     .index('by_user_and_seen', ['userId', 'seenAt']),
 
-  // One row per day the character moved forward on the Corn Path. Never deleted: nobody goes backward.
+  // One row per day the character moved forward on the Goals page. Never deleted: nobody goes backward.
   // seenAt: when the hop was shown to them (missing = still to show).
   boardSteps: defineTable({
     userId: v.id('users'),
@@ -310,7 +310,7 @@ export default defineSchema({
     .index('by_user_and_seen', ['userId', 'seenAt']),
 
   // Every kernel earned or spent. key makes each reward happen once (e.g. "goals:20437", "bonus:15").
-  // day: the local day it was earned for, for the day's 3-kernel score (2 for goals, 1 for waking on time).
+  // day: the local day it was earned for, for the day's score (goals, waking on time, routines).
   // 'checkin' is from before: check-ins no longer pay.
   kernelLedger: defineTable({
     userId: v.id('users'),

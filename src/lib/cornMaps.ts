@@ -3,7 +3,7 @@ import halloween from '../assets/maps/halloween.webp'
 import ski from '../assets/maps/ski.webp'
 import spring from '../assets/maps/spring.webp'
 
-/** The Corn Path is a run of maps, 21 days (squares) each. Each map is a picture with a winding road. */
+/** The character walks through a run of maps, 21 days (squares) each. Each map is a picture with a winding road. */
 export const MAP_DAYS = 21
 
 /** The size the spots are measured in. The pictures are 3:4. */

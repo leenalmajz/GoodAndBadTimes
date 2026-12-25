@@ -1,10 +1,10 @@
-import { HandHeart, Heart, House, Sprout, Users } from 'lucide-react'
+import { HandHeart, Heart, House, Target, Users } from 'lucide-react'
 
 export type Tab = 'home' | 'board' | 'self' | 'give' | 'buddies'
 
 const TABS = [
   { tab: 'home', label: 'Home', Icon: House },
-  { tab: 'board', label: 'Corn Path', Icon: Sprout },
+  { tab: 'board', label: 'Goals', Icon: Target },
   { tab: 'self', label: 'Support', Icon: Heart },
   { tab: 'give', label: 'Give', Icon: HandHeart },
   { tab: 'buddies', label: 'Buddies', Icon: Users },

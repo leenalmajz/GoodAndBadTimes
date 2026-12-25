@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from 'convex/react'
-import { Timer } from 'lucide-react'
+import { Map as MapIcon, Minimize2, Timer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { MAP_DAYS, mapOf } from '../lib/cornMaps'
 import { dailyOf } from '../lib/dayKernels'
 import { tzOffset } from '../lib/tzOffset'
+import { useNow } from '../lib/useNow'
 import { useToday } from '../lib/useToday'
 import { CornMap } from './CornMap'
 import { Kernel, KernelCount } from './Kernel'
@@ -13,7 +14,7 @@ import { TodayGoals } from './TodayGoals'
 import { WakeUpCard } from './WakeUpCard'
 import { type SupportScreen, WeeklyGoals } from './WeeklyGoals'
 
-/** The Corn Path: this map with your character on it, today's and this week's goals, and wake-up time. */
+/** Goals: where your character is on the map, today's kernels, today's and this week's goals, and wake-up time. */
 export function Board({
   onBack,
   onShop,
@@ -31,9 +32,10 @@ export function Board({
   const state = useQuery(api.board.state, useToday())
   const visit = useMutation(api.board.visit)
   const map = state ? mapOf(state.square) : null
-  const today = state?.today
+  const now = useNow()
+  const [whole, setWhole] = useState(false)
 
-  // Opening the Corn Path is what moves the character: one square, once a day.
+  // Opening this page is what moves the character: one square, once a day.
   const ready = state !== undefined && state !== null && !state.needsSetup
   const steppedToday = state?.steppedToday ?? true
   useEffect(() => {
@@ -46,7 +48,12 @@ export function Board({
         ← Back
       </button>
       <section className="board-head">
-        <h1>The Corn Path</h1>
+        <div>
+          <p className="board-date">
+            {new Date(now).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+          </p>
+          <h1>Goals</h1>
+        </div>
         {state && (
           <button type="button" className="shop-button" onClick={onShop}>
             <KernelCount count={state.kernels} />
@@ -60,61 +67,60 @@ export function Board({
         <BoardSetup onSupport={onSupport} />
       ) : (
         <>
-          <section>
-            <p className="muted board-intro">
-              Come by each day and your character moves one square. Tap a square to see that day's kernels. Each
-              map is {MAP_DAYS} days.
-            </p>
-          </section>
-
           <section className="card board-card">
-            <div className="map-title">
-              <h2>{map.name}</h2>
-              <span className="muted small">
-                Map {map.index + 1} · day {map.day} of {MAP_DAYS}
-              </span>
-            </div>
             <CornMap
               square={state.square}
               character={state.character}
               accessory={state.accessory}
               steps={state.steps}
+              whole={whole}
             />
-            {today && (
-              <div className="today-kernels">
-                <span className="muted small">Today</span>
-                {dailyOf(today).map(({ label, earned }) => (
-                  <span key={label} className={earned ? 'earned' : undefined}>
-                    <Kernel size={18} empty={!earned} />
-                    {label}
-                  </span>
-                ))}
+            <div className="board-place">
+              <div>
+                <h2>{map.name}</h2>
+                <span className="muted small">
+                  Day {map.day} of {MAP_DAYS}
+                </span>
               </div>
-            )}
-          </section>
-
-          <section className="card rows">
-            <Row
-              icon={<Timer size={24} />}
-              tint="rose"
-              title="Pomodoro"
-              sub="Focus in the library or the café, with your character beside you"
-              onClick={onStudy}
-            />
+              <button type="button" className="board-zoom" aria-expanded={whole} onClick={() => setWhole(!whole)}>
+                {whole ? <Minimize2 size={16} aria-hidden="true" /> : <MapIcon size={16} aria-hidden="true" />}
+                {whole ? 'Smaller' : 'Whole map'}
+              </button>
+            </div>
+            <ul className="day-kernels" aria-label="Today's kernels">
+              {dailyOf(state.today).map(({ label, earned }) => (
+                <li key={label} className={earned ? 'earned' : undefined}>
+                  <Kernel size={26} empty={!earned} />
+                  <span>
+                    {label}
+                    <span className="sr-only">{earned ? ': earned' : ': not yet'}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </section>
 
           <TodayGoals />
 
           <WeeklyGoals onSupport={onSupport} />
 
-          <WakeUpCard onStartMorning={onStartMorning} />
+          <section className="card rows">
+            <WakeUpCard onStartMorning={onStartMorning} />
+            <Row
+              icon={<Timer size={24} />}
+              tint="rose"
+              title="Pomodoro"
+              sub="Focus in the library or the café"
+              onClick={onStudy}
+            />
+          </section>
         </>
       )}
     </main>
   )
 }
 
-/** First time on the Corn Path: write this week's goals (with how many times), then today's. */
+/** First time here: write this week's goals (with how many times), then today's. */
 function BoardSetup({ onSupport }: { onSupport: (screen: SupportScreen) => void }) {
   const start = useMutation(api.board.start)
   const [step, setStep] = useState<'week' | 'today'>('week')
@@ -142,14 +148,13 @@ function BoardSetup({ onSupport }: { onSupport: (screen: SupportScreen) => void 
           <>
             <h2>And today?</h2>
             <p className="muted">
-              What would make today a good day? Pick from this week's goals or write your own. Do half of them for a
-              kernel, three quarters for two.
+              What would make today a good day? Pick from this week's goals or write your own.
             </p>
           </>
         )}
       </section>
 
-      {step === 'week' ? <WeeklyGoals onSupport={onSupport} /> : <TodayGoals />}
+      {step === 'week' ? <WeeklyGoals setup onSupport={onSupport} /> : <TodayGoals />}
 
       <div className="board-setup-actions">
         {step === 'week' ? (
@@ -162,7 +167,7 @@ function BoardSetup({ onSupport }: { onSupport: (screen: SupportScreen) => void 
               ‹ Back
             </button>
             <button type="button" className="primary" disabled={busy} onClick={begin}>
-              Start my path 🌽
+              Start
             </button>
           </>
         )}
