@@ -1,13 +1,18 @@
 import { type KeyboardEvent, useState } from 'react'
 import { isBonusSquare } from '../../convex/boardSquares'
 import { MAP_DAYS, MAP_H, MAP_W, mapOf } from '../lib/cornMaps'
-import { DAILY, type DayKernels } from '../lib/dayKernels'
+import { type DayKernels, dailyOf } from '../lib/dayKernels'
 import { CharacterFigure } from './Characters'
 import { KernelShape } from './Kernel'
 
 /** Keep the little popup inside the map. */
-const POP_W = 112
-const popX = (x: number) => Math.max(POP_W / 2 + 6, Math.min(MAP_W - POP_W / 2 - 6, x))
+const popX = (x: number, width: number) => Math.max(width / 2 + 6, Math.min(MAP_W - width / 2 - 6, x))
+
+/** For screen readers: "2 of 3 kernels". */
+function earnedText(day: DayKernels) {
+  const kernels = dailyOf(day)
+  return `${kernels.filter((k) => k.earned).length} of ${kernels.length} kernels`
+}
 
 /**
  * One map of the Corn Path, with the character on its square. Tapping a square already stepped on
@@ -59,7 +64,7 @@ export function CornMap({
             {...(day && {
               role: 'button',
               tabIndex: 0,
-              'aria-label': `Day ${i}: ${DAILY.filter((k) => k.earned(day)).length} of 3 kernels`,
+              'aria-label': `Day ${i}: ${earnedText(day)}`,
               onClick: toggle,
               onKeyDown: (e: KeyboardEvent) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -97,23 +102,25 @@ export function CornMap({
 
 /** The popup above a tapped square: its day and the kernels earned that day. */
 function SquarePop({ x, y, day, kernels }: { x: number; y: number; day: number; kernels: DayKernels }) {
-  const left = popX(x)
+  const all = dailyOf(kernels)
+  // Wide enough for its kernels, 24 apart.
+  const width = Math.max(112, all.length * 24 + 16)
+  const left = popX(x, width)
   // Near the top of the map it opens below its square instead.
   const below = y < 90
   const tip = below ? y + 18 : y - 18
   const base = below ? tip + 10 : tip - 10
   const edge = below ? base - 0.8 : base + 0.8
-  const earned = DAILY.filter((k) => k.earned(kernels)).length
   return (
     <g className="square-pop" aria-hidden="true">
       <g transform={`translate(${left} ${below ? base + 55 : base + 7})`}>
-        <rect x={-POP_W / 2} y="-56" width={POP_W} height="50" rx="12" />
+        <rect x={-width / 2} y="-56" width={width} height="50" rx="12" />
         <text className="square-pop-title" y="-41">
-          Day {day} · {earned}/3
+          Day {day} · {all.filter((k) => k.earned).length}/{all.length}
         </text>
-        {DAILY.map((k, i) => (
-          <g key={k.label} transform={`translate(${(i - 1) * 24} -20) scale(0.62)`}>
-            <KernelShape empty={!k.earned(kernels)} />
+        {all.map((k, i) => (
+          <g key={k.label} transform={`translate(${(i - (all.length - 1) / 2) * 24} -20) scale(0.62)`}>
+            <KernelShape empty={!k.earned} />
           </g>
         ))}
       </g>

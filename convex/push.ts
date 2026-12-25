@@ -169,6 +169,8 @@ export const sendJournalReminders = internalAction({
     await Promise.all(
       targets
         .filter((t) => localHour(t.timeZone, now) === JOURNAL_HOUR)
+        // The evening routine has its own notification: not two on one evening.
+        .filter((t) => !t.eveningDays[localDateAndMinute(t.timeZone, now).weekday])
         .map((t) =>
           pushToUser(ctx, t.userId, {
             title: '📓 Time to journal',
@@ -208,6 +210,35 @@ function localDateAndMinute(timeZone: string | null, now: Date): { date: string;
     minute: Number(get('hour')) * 60 + Number(get('minute')),
   }
 }
+
+/** Send the evening notification within this long after its time, so a late or skipped run still sends it. */
+const EVENING_WINDOW_MINUTES = 30
+
+/** Every 5 minutes: "time for your evening routine", at each person's own time. */
+export const sendEveningRoutines = internalAction({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const now = new Date()
+    const targets = await ctx.runQuery(internal.routines.eveningTargets, {})
+    await Promise.all(
+      targets.map(async (t) => {
+        const { date, weekday, minute } = localDateAndMinute(t.timeZone, now)
+        const since = minute - t.minute
+        if (!t.days[weekday] || t.remindedOn === date || since < 0 || since >= EVENING_WINDOW_MINUTES) return
+        if (!(await ctx.runMutation(internal.routines.claimEvening, { userId: t.userId, date }))) return
+        await pushToUser(ctx, t.userId, {
+          title: '🌙 Time to wind down',
+          body: 'Your evening routine is ready. One small step at a time 💜',
+          tag: 'evening-routine',
+          url: '/evening-routine',
+          ttl: 3 * 60 * 60,
+        })
+      }),
+    )
+    return null
+  },
+})
 
 /** Not later than this local hour: a missed run still sends that day, but not in the night. */
 const NEW_YEAR_LAST_HOUR = 21

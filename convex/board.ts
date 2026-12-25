@@ -6,6 +6,7 @@ import { BONUS_KERNELS, isBonusSquare } from './boardSquares'
 import { dayOf, offsetMsOf } from './days'
 import { award, ownedOf } from './kernels'
 import { characterOf } from './lib'
+import { routineKernels } from './routines'
 
 /** How many of the latest squares the map can show a day's kernels for (one map, start to finish). */
 const MAP_STEPS = 22
@@ -107,6 +108,8 @@ export const unseenResult = query({
       total: v.number(),
       kernels: v.number(),
       wake: v.boolean(),
+      morning: v.optional(v.boolean()),
+      evening: v.optional(v.boolean()),
     }),
   ),
   handler: async (ctx, args) => {
@@ -133,6 +136,7 @@ export const unseenResult = query({
       total: result.total,
       kernels: result.kernels,
       wake: earned.some((k) => k.reason === 'wake'),
+      ...(await routineKernels(ctx, userId))(result.day, earned),
     }
   },
 })
@@ -162,6 +166,13 @@ export const start = mutation({
   },
 })
 
+const dayKernels = {
+  goals: v.number(),
+  wake: v.boolean(),
+  morning: v.optional(v.boolean()),
+  evening: v.optional(v.boolean()),
+}
+
 /** The board: where my character stands, what it wears, and the kernels of each day on this map. */
 export const state = query({
   args: { tzOffset: v.number() },
@@ -175,10 +186,11 @@ export const state = query({
       kernels: v.number(),
       // First time here: write weekly and daily goals before seeing the board.
       needsSetup: v.boolean(),
-      // A day's three kernels: up to 2 for its goals and one for waking up on time. Today: so far.
-      today: v.object({ goals: v.number(), wake: v.boolean() }),
+      // A day's kernels: up to 2 for its goals, one for waking up on time, and one for each routine
+      // (missing when that routine wasn't on). Today: so far.
+      today: v.object(dayKernels),
       // The latest squares stepped on, each with its day's kernels (shown when its square is tapped).
-      steps: v.array(v.object({ square: v.number(), goals: v.number(), wake: v.boolean() })),
+      steps: v.array(v.object({ square: v.number(), ...dayKernels })),
     }),
   ),
   handler: async (ctx, args) => {
@@ -207,9 +219,11 @@ export const state = query({
       .withIndex('by_user_and_day', (q) => q.eq('userId', userId).eq('day', today))
       .take(200)
     const todayLive = goalKernelsFor(todayGoals.filter((g) => g.doneAt !== undefined).length, todayGoals.length)
+    const routinesOn = await routineKernels(ctx, userId)
     const kernelsOf = (day: number) => ({
       goals: day === today ? Math.max(goalsEarned(day), todayLive) : goalsEarned(day),
       wake: woke(day),
+      ...routinesOn(day, earned),
     })
     let needsSetup = false
     if (user.cornPathStarted !== true) {

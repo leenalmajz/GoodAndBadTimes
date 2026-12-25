@@ -95,6 +95,24 @@ export const today = query({
   },
 })
 
+/** One day's goals, and my saved ones to add: for picking tomorrow's in the evening routine. */
+export const onDay = query({
+  args: { day: v.number() },
+  returns: v.union(
+    v.null(),
+    v.object({ goals: v.array(v.object({ _id: v.id('goals'), text: v.string() })), saved: v.array(v.string()) }),
+  ),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return null
+    const goals = await goalsOn(ctx, userId, args.day)
+    return {
+      goals: goals.map((g) => ({ _id: g._id, text: g.text })),
+      saved: (await savedGoalsOf(ctx, userId)).filter((t) => !goals.some((g) => sameGoal(g.text, t))),
+    }
+  },
+})
+
 function cleanText(text: string) {
   const t = text.trim().replace(/\s+/g, ' ')
   if (!t) throw new Error('Write a goal first')
@@ -102,17 +120,19 @@ function cleanText(text: string) {
   return t
 }
 
-/** Add a goal for today. */
+/** Add a goal for today, or for tomorrow (from the evening routine; day = that local day number). */
 export const add = mutation({
-  args: { text: v.string(), tzOffset: v.number() },
+  args: { text: v.string(), tzOffset: v.number(), day: v.optional(v.number()) },
   returns: v.id('goals'),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx)
     if (userId === null) throw new Error('Not signed in')
     const text = cleanText(args.text)
-    const day = dayOf(Date.now(), offsetMsOf(args.tzOffset))
+    const today = dayOf(Date.now(), offsetMsOf(args.tzOffset))
+    const day = args.day ?? today
+    if (day !== today && day !== today + 1) throw new Error('Pick today or tomorrow')
     const goals = await roomToday(ctx, userId, day)
-    if (goals.some((g) => sameGoal(g.text, text))) throw new Error("That's already on today's list")
+    if (goals.some((g) => sameGoal(g.text, text))) throw new Error("That's already on the list")
     // Remember it (most recent first) to offer on later days.
     const saved = [text, ...(await savedGoalsOf(ctx, userId)).filter((t) => !sameGoal(t, text))].slice(0, MAX_SAVED_GOALS)
     await ctx.db.patch('users', userId, { savedGoals: saved })

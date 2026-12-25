@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
+import { routineKind, routineStep } from './routineValidators'
 
 export default defineSchema({
   // Usernames and passkeys live in the Convex Auth components, not here.
@@ -305,12 +306,45 @@ export default defineSchema({
       v.literal('weekly'),
       v.literal('support'),
       v.literal('buy'),
+      // A morning or evening routine.
+      v.literal('morning'),
+      v.literal('evening'),
     ),
     amount: v.number(),
     day: v.optional(v.number()),
   })
     .index('by_user_and_key', ['userId', 'key'])
     .index('by_user_and_day', ['userId', 'day']),
+
+  // A morning or evening routine, once set up. days: which weekdays, Sunday first. minute: when the evening one
+  // starts (the morning follows the wake-up). since: the local day it was last switched on.
+  // remindedOn: the local date (YYYY-MM-DD) of the last evening notification.
+  routines: defineTable({
+    userId: v.id('users'),
+    kind: routineKind,
+    on: v.boolean(),
+    days: v.array(v.boolean()),
+    minute: v.optional(v.number()),
+    steps: v.array(routineStep),
+    since: v.optional(v.number()),
+    remindedOn: v.optional(v.string()),
+  })
+    .index('by_user_and_kind', ['userId', 'kind'])
+    .index('by_kind_and_on', ['kind', 'on']),
+
+  // A routine played on one day. steps: as they were at the start. left and done: step ids, the current one first.
+  // earned: enough was done for its kernel.
+  routineRuns: defineTable({
+    userId: v.id('users'),
+    kind: routineKind,
+    day: v.number(),
+    mode: v.union(v.literal('full'), v.literal('tiny')),
+    steps: v.array(routineStep),
+    left: v.array(v.string()),
+    done: v.array(v.string()),
+    earned: v.optional(v.boolean()),
+    finishedAt: v.optional(v.number()),
+  }).index('by_user_and_kind_and_day', ['userId', 'kind', 'day']),
 
   // Goals for a week. week = the local day number of its Monday (see convex/days.ts).
   weeklyGoals: defineTable({
