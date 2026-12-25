@@ -51,6 +51,7 @@ export const memories = query({
     const cards = await ctx.db
       .query('postcards')
       .withIndex('by_to', (q) => q.eq('toId', me))
+      .filter((q) => q.eq(q.field('deletedAt'), undefined))
       .order('desc')
       .take(30)
     const opened = cards.filter((c) => c.openedAt !== undefined && (c.message || c.drawingId))

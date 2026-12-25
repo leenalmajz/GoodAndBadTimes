@@ -2,6 +2,7 @@ import { useMutation, useQuery } from 'convex/react'
 import { useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { DeleteButton } from './DeleteButton'
 import { type Card, Envelope, OPEN_ANIMATION_MS, ReceivedPostcard } from './ReceivedPostcard'
 
 /** Envelopes to swipe between; tap one to open it and read the postcard. */
@@ -140,6 +141,7 @@ function ReadPostcard({
   onOpenGift: (giftId: Id<'gifts'>) => void
 }) {
   const { giftId } = card
+  const remove = useMutation(api.postcards.remove)
   return (
     <main className="screen checkin post-screen">
       <section className="center-text">
@@ -155,6 +157,7 @@ function ReadPostcard({
       <button type="button" className="secondary" onClick={onClose}>
         Back to envelopes
       </button>
+      <DeleteButton what="postcard" onDelete={() => remove({ postcardId: card._id })} />
     </main>
   )
 }

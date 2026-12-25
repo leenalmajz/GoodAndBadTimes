@@ -1,7 +1,8 @@
-import { useQuery } from 'convex/react'
+import { useMutation, useQuery } from 'convex/react'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { DeleteButton } from './DeleteButton'
 import { MusicScene } from './MusicScene'
 import { SongPlayer } from './SongPlayer'
 
@@ -9,6 +10,7 @@ import { SongPlayer } from './SongPlayer'
 export function Songs({ onBack }: { onBack: () => void }) {
   const songs = useQuery(api.songs.received)
   const me = useQuery(api.users.me)
+  const remove = useMutation(api.songs.remove)
   const [openId, setOpenId] = useState<Id<'songs'> | null>(null)
   const [playing, setPlaying] = useState(false)
   const open = songs?.find((s) => s._id === openId)
@@ -24,6 +26,7 @@ export function Songs({ onBack }: { onBack: () => void }) {
           <MusicScene key={open._id} size={220} dancing={playing} from={open.fromCharacter} to={me?.character} />
           {open.note && <p className="song-note">“{open.note}”</p>}
           <SongPlayer key={open._id} song={open} onPlayingChange={setPlaying} />
+          <DeleteButton what="song" onDelete={() => remove({ songId: open._id })} />
         </section>
       ) : (
         <>

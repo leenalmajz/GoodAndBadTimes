@@ -161,6 +161,8 @@ export default defineSchema({
     design: v.optional(v.literal('new-year-2027')),
     // Sent together with this gift, in one go.
     giftId: v.optional(v.id('gifts')),
+    // The receiver deleted it: its content is gone, and only this row stays (for the sender's list and limits).
+    deletedAt: v.optional(v.number()),
   })
     .index('by_to', ['toId'])
     .index('by_from', ['fromId']),
@@ -183,6 +185,8 @@ export default defineSchema({
     kind: v.optional(v.union(v.literal('video'), v.literal('audio'))),
     prompt: v.optional(v.string()),
     openedAt: v.optional(v.number()),
+    // The receiver deleted it: its content is gone, and only this row stays (for the sender's list and limits).
+    deletedAt: v.optional(v.number()),
   })
     .index('by_to', ['toId'])
     .index('by_from', ['fromId']),
@@ -211,6 +215,8 @@ export default defineSchema({
     usedAt: v.optional(v.number()),
     // Sent together with this postcard, in one go.
     postcardId: v.optional(v.id('postcards')),
+    // The receiver deleted it: its content is gone, and only this row stays (for the sender's list and limits).
+    deletedAt: v.optional(v.number()),
   })
     .index('by_to', ['toId'])
     .index('by_from', ['fromId']),
@@ -235,6 +241,8 @@ export default defineSchema({
     imageUrl: v.optional(v.string()),
     note: v.optional(v.string()),
     seenAt: v.optional(v.number()),
+    // The receiver deleted it: its content is gone, and only this row stays (for the sender's list and limits).
+    deletedAt: v.optional(v.number()),
   })
     .index('by_to_and_seen', ['toId', 'seenAt'])
     .index('by_to', ['toId'])

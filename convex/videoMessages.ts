@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
-import { areLinked, openState, requireUser, usernameOf } from './lib'
+import { areLinked, deleteFile, openState, requireUser, usernameOf } from './lib'
 import { creditSupport } from './weeklyGoals'
 
 // Voice messages (older messages are videos; the table keeps its original name).
@@ -80,6 +80,7 @@ export const inbox = query({
     const rows = await ctx.db
       .query('videoMessages')
       .withIndex('by_to', (q) => q.eq('toId', me))
+      .filter((q) => q.eq(q.field('deletedAt'), undefined))
       .order('desc')
       .take(50)
     const cards = await Promise.all(
@@ -110,6 +111,7 @@ export const unopenedCount = query({
     const rows = await ctx.db
       .query('videoMessages')
       .withIndex('by_to', (q) => q.eq('toId', me))
+      .filter((q) => q.eq(q.field('deletedAt'), undefined))
       .order('desc')
       .take(50)
     return rows.filter((m) => m.openedAt === undefined).length
@@ -122,11 +124,26 @@ export const open = mutation({
   handler: async (ctx, args) => {
     const me = await requireUser(ctx)
     const message = await ctx.db.get('videoMessages', args.messageId)
-    if (!message || message.toId !== me) throw new Error('Message not found')
+    if (!message || message.toId !== me || message.deletedAt !== undefined) throw new Error('Message not found')
     if (message.openedAt !== undefined) return null
     const state = await openState(ctx, me, OPEN_AT_OR_BELOW)
     if (!state.canOpen) throw new Error('Voice messages open at your hardest moments')
     await ctx.db.patch('videoMessages', message._id, { openedAt: Date.now() })
+    return null
+  },
+})
+
+/** Delete a message I've opened, with its recording, for good. */
+export const remove = mutation({
+  args: { messageId: v.id('videoMessages') },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const me = await requireUser(ctx)
+    const message = await ctx.db.get('videoMessages', args.messageId)
+    if (!message || message.toId !== me || message.openedAt === undefined) throw new Error('Message not found')
+    if (message.deletedAt !== undefined) return null
+    await deleteFile(ctx, message.videoId)
+    await ctx.db.patch('videoMessages', message._id, { deletedAt: Date.now(), prompt: undefined })
     return null
   },
 })

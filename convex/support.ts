@@ -18,17 +18,20 @@ export const openNow = query({
     const postcards = await ctx.db
       .query('postcards')
       .withIndex('by_to', (q) => q.eq('toId', me))
+      .filter((q) => q.eq(q.field('deletedAt'), undefined))
       .order('desc')
       .take(50)
     const gifts = await ctx.db
       .query('gifts')
       .withIndex('by_to', (q) => q.eq('toId', me))
+      .filter((q) => q.eq(q.field('deletedAt'), undefined))
       .order('desc')
       .take(100)
     const voices = (await openState(ctx, me, VOICES_OPEN_AT_OR_BELOW)).canOpen
       ? await ctx.db
           .query('videoMessages')
           .withIndex('by_to', (q) => q.eq('toId', me))
+          .filter((q) => q.eq(q.field('deletedAt'), undefined))
           .order('desc')
           .take(50)
       : []

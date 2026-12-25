@@ -145,9 +145,10 @@ export const unseen = query({
     const rows = await ctx.db
       .query('songs')
       .withIndex('by_to_and_seen', (q) => q.eq('toId', me).eq('seenAt', undefined))
+      .filter((q) => q.eq(q.field('deletedAt'), undefined))
       .take(20)
     return await Promise.all(
-      rows.map(async ({ seenAt: _seen, toId: _to, _creationTime, ...s }) => ({
+      rows.map(async ({ seenAt: _seen, deletedAt: _deleted, toId: _to, _creationTime, ...s }) => ({
         ...s,
         fromName: await usernameOf(ctx, s.fromId),
         fromCharacter: await characterOf(ctx, s.fromId),
@@ -167,10 +168,11 @@ export const received = query({
     const rows = await ctx.db
       .query('songs')
       .withIndex('by_to', (q) => q.eq('toId', me))
+      .filter((q) => q.eq(q.field('deletedAt'), undefined))
       .order('desc')
       .take(50)
     return await Promise.all(
-      rows.map(async ({ seenAt: _seen, toId: _to, _creationTime, ...s }) => ({
+      rows.map(async ({ seenAt: _seen, deletedAt: _deleted, toId: _to, _creationTime, ...s }) => ({
         ...s,
         fromName: await usernameOf(ctx, s.fromId),
         fromCharacter: await characterOf(ctx, s.fromId),
@@ -212,5 +214,19 @@ export const sent = query({
         heard: s.seenAt !== undefined,
       })),
     )
+  },
+})
+
+/** Delete a song I was sent. The sender still sees that they sent it. */
+export const remove = mutation({
+  args: { songId: v.id('songs') },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const me = await requireUser(ctx)
+    const song = await ctx.db.get('songs', args.songId)
+    if (!song || song.toId !== me) throw new Error('Song not found')
+    if (song.deletedAt !== undefined) return null
+    await ctx.db.patch('songs', song._id, { deletedAt: Date.now(), seenAt: song.seenAt ?? Date.now(), note: undefined })
+    return null
   },
 })
