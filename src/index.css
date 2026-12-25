@@ -5737,22 +5737,25 @@ button.gift-stage .giftbox:not(.opening) {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.board-square > circle {
+.square-tap {
+  fill: transparent;
+}
+.board-square > .square-disc {
   fill: #fff;
   stroke: #d9cdf3;
   stroke-width: 2.5;
 }
-.board-square.passed > circle,
-.board-square.start > circle {
+.board-square.passed > .square-disc,
+.board-square .start-sign {
   fill: #ffe68a;
   stroke: #e0b83a;
 }
-.board-square.gift > circle {
+.board-square.gift > .square-disc {
   fill: #ece4ff;
   stroke: var(--purple);
   stroke-dasharray: 4 3;
 }
-.board-square.gift.open > circle {
+.board-square.gift.open > .square-disc {
   fill: #ffe68a;
   stroke: #e0b83a;
   stroke-dasharray: none;
@@ -5774,10 +5777,16 @@ button.gift-stage .giftbox:not(.opening) {
 .board-emoji {
   font-size: 19px;
 }
+.corn-map .board-emoji {
+  font-size: 15px;
+}
+.start-sign {
+  stroke-width: 2.5;
+}
 .board-square.tappable {
   cursor: pointer;
 }
-.board-square.tappable:focus-visible > circle {
+.board-square.tappable:focus-visible > .square-disc {
   outline: none;
   stroke: var(--purple-dark);
   stroke-width: 3;
@@ -6125,216 +6134,26 @@ p.wake-status.muted {
 .corn-map {
   display: block;
   width: 100%;
-  max-width: 420px;
+  max-width: 460px;
   margin: 0 auto;
+  border-radius: 14px;
 }
-.map-corn .map-ground {
-  fill: #e4f3c6;
+.map-ground {
+  fill: #cfe0ea;
 }
-.map-forest .map-ground {
-  fill: #cfe8c7;
+.map-halloween .map-ground {
+  fill: #43335f;
 }
-.map-seaside .map-ground {
-  fill: #fbecc4;
+.map-spring .map-ground {
+  fill: #cfe6b8;
 }
-.map-mountains .map-ground {
-  fill: #e6eef6;
-}
-.map-mountains .board-road {
-  stroke: #ffffff;
-}
-.map-mountains .board-road-edge {
-  stroke: #c3cfdc;
-}
-.map-road-dash {
-  fill: none;
-  stroke: rgb(255 255 255 / 70%);
-  stroke-width: 2;
-  stroke-dasharray: 2 9;
-  stroke-linecap: round;
-}
-.board-square.finish > circle {
+.board-square.finish > .square-disc {
   fill: #fff;
   stroke: var(--purple);
   stroke-width: 3;
 }
-.board-square.finish.passed > circle {
+.board-square.finish.passed > .square-disc {
   fill: #ffe68a;
-}
-/* Scenery: flat shapes with the characters' dark-plum outline. */
-.corn-map g path,
-.corn-map g rect,
-.corn-map g circle,
-.corn-map g ellipse {
-  stroke-linejoin: round;
-}
-.sc-stem {
-  fill: none;
-  stroke: #4f9a3a;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-.sc-stem.thin {
-  stroke-width: 1.6;
-}
-.sc-leaf {
-  fill: #6cbf4a;
-  stroke: #3f7d2e;
-  stroke-width: 1;
-}
-.sc-cob {
-  fill: #ffd23f;
-  stroke: #c79a12;
-  stroke-width: 1;
-}
-.sc-petal-yellow {
-  fill: #ffcf33;
-  stroke: #d9a514;
-  stroke-width: 0.8;
-}
-.sc-seed {
-  fill: #7a4a1e;
-}
-.sc-hay {
-  fill: #ecc45b;
-  stroke: #b58b22;
-  stroke-width: 1.2;
-}
-.sc-line {
-  fill: none;
-  stroke: rgb(27 20 48 / 45%);
-  stroke-width: 1.2;
-}
-.sc-petal-pink {
-  fill: #ff9ec7;
-}
-.sc-petal-middle {
-  fill: #ffd54a;
-}
-.sc-tuft {
-  fill: none;
-  stroke: #6aa84f;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-.sc-trunk {
-  fill: #8a5a32;
-}
-.sc-pine {
-  fill: #3f8f5a;
-  stroke: #2b6b41;
-  stroke-width: 1.2;
-}
-.sc-tree {
-  fill: #5fb86a;
-  stroke: #3b8a47;
-  stroke-width: 1.2;
-}
-.sc-tree-light {
-  fill: #8fd694;
-}
-.sc-mush-stem {
-  fill: #fff6e6;
-  stroke: #c9b59a;
-  stroke-width: 0.8;
-}
-.sc-mush-cap {
-  fill: #e8574f;
-  stroke: #a8322c;
-  stroke-width: 1;
-}
-.sc-dot {
-  fill: #fff;
-}
-.sc-palm-trunk {
-  fill: #b98a52;
-  stroke: #7d5a2f;
-  stroke-width: 1;
-}
-.sc-shell {
-  fill: #ffc2cf;
-  stroke: #d98798;
-  stroke-width: 1;
-}
-.sc-star {
-  fill: #ff9a4d;
-  stroke: #d96d22;
-  stroke-width: 1;
-}
-.sc-water {
-  fill: #8fd3ea;
-  stroke: #5bb3cf;
-  stroke-width: 1.2;
-}
-.sc-wave {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-}
-.sc-mountain {
-  fill: #9aa8bf;
-  stroke: #6f7d96;
-  stroke-width: 1.2;
-}
-.sc-snow {
-  fill: #fff;
-}
-.sc-rock {
-  fill: #b7bfca;
-  stroke: #808a98;
-  stroke-width: 1;
-}
-/* Landmarks at the end of each map */
-.lm-red {
-  fill: #d9483b;
-  stroke: #1b1430;
-  stroke-width: 1.6;
-}
-.lm-roof {
-  fill: #7b3a2e;
-  stroke: #1b1430;
-  stroke-width: 1.6;
-}
-.lm-roof-dark {
-  fill: #4d3527;
-  stroke: #1b1430;
-  stroke-width: 1.6;
-}
-.lm-white {
-  fill: #fff;
-  stroke: #1b1430;
-  stroke-width: 1.6;
-}
-.lm-line {
-  fill: none;
-  stroke: #1b1430;
-  stroke-width: 1.6;
-}
-.lm-wood {
-  fill: #a8703f;
-  stroke: #1b1430;
-  stroke-width: 1.6;
-}
-.lm-window {
-  fill: #ffe68a;
-  stroke: #1b1430;
-  stroke-width: 1.2;
-}
-.lm-door {
-  fill: #6b4423;
-  stroke: #1b1430;
-  stroke-width: 1.2;
-}
-.lm-light {
-  fill: #ffe066;
-  stroke: #1b1430;
-  stroke-width: 1.6;
-}
-.lm-flag {
-  fill: var(--purple);
-  stroke: #1b1430;
-  stroke-width: 1.2;
 }
 
 /* Purple corn kernels: the currency */

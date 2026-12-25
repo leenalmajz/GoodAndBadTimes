@@ -3,7 +3,7 @@ import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
-import { MAP_DAYS, finishesMap, mapOf } from '../lib/cornMaps'
+import { MAP_DAYS, finishesMap, inSentence, mapOf } from '../lib/cornMaps'
 import { CharacterFigure } from './Characters'
 import { Kernel } from './Kernel'
 
@@ -42,7 +42,7 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
     <div className="gift-overlay step-overlay" role="dialog" aria-label={`You moved to day ${mapOf(step.square).day}`}>
       <p className="gift-overlay-title">
         {finishesMap(step.square)
-          ? `You finished ${mapOf(step.square).name.toLowerCase()}! 🎉`
+          ? `You finished ${inSentence(mapOf(step.square).name)}! 🎉`
           : 'You came by: one more square! 🌽'}
       </p>
 
@@ -69,7 +69,7 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
               className={`board-square ${i === 0 ? 'passed' : bonus ? 'gift' : 'ahead'}`}
               transform={`translate(${70 + i * 160} 120)`}
             >
-              <circle r="21" />
+              <circle className="square-disc" r="21" />
               <text className={(i === 1 && bonus) || finishesMap(s) ? 'board-emoji' : 'board-number'} dy="0.35em">
                 {s === 0 ? 'Start' : i === 1 && bonus ? '🎁' : finishesMap(s) ? '🏁' : mapOf(s).day}
               </text>
@@ -87,9 +87,9 @@ function OneStep({ step, onDone }: { step: Step; onDone: () => void }) {
 
       <p className="step-square">
         {finishesMap(step.square) ? (
-          `Tomorrow: ${mapOf(step.square + 1).name.toLowerCase()}`
+          `Tomorrow: ${inSentence(mapOf(step.square + 1).name)}`
         ) : (
-          `Day ${mapOf(step.square).day} of ${MAP_DAYS} on ${mapOf(step.square).name.toLowerCase()}`
+          `Day ${mapOf(step.square).day} of ${MAP_DAYS} on ${inSentence(mapOf(step.square).name)}`
         )}
       </p>
 
