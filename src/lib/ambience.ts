@@ -2,14 +2,14 @@ import rainUrl from '../assets/sounds/rain.m4a'
 
 /**
  * Quiet background sounds for the study room and the evening routine: a recording of rain at a window, and,
- * made in the browser, a crackling fire and a gentle chime when a round ends.
+ * made in the browser, a gentle chime when a round ends.
  */
 
 type Layer = { gain: GainNode; stop: () => void }
 
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
-const layers: Partial<Record<'rain' | 'fire', Layer>> = {}
+let rain: Layer | null = null
 
 function audio() {
   if (!ctx) {
@@ -25,22 +25,6 @@ function audio() {
 /** Call from a tap: browsers only allow sound that a tap has unlocked, and a chime may come much later. */
 export function unlockAudio() {
   audio()
-}
-
-/** A few seconds of noise to loop: white for the fire's crackles, "brown" (deeper, softer) for its roar. */
-function noiseBuffer(c: AudioContext, brown: boolean) {
-  const length = c.sampleRate * 4
-  const buffer = c.createBuffer(1, length, c.sampleRate)
-  const data = buffer.getChannelData(0)
-  let last = 0
-  for (let i = 0; i < length; i++) {
-    const white = Math.random() * 2 - 1
-    if (brown) {
-      last = (last + 0.02 * white) / 1.02
-      data[i] = last * 3.5
-    } else data[i] = white
-  }
-  return buffer
 }
 
 function loop(c: AudioContext, buffer: AudioBuffer) {
@@ -120,62 +104,15 @@ function startRain(): Layer {
   }
 }
 
-function startFire(): Layer {
-  const { ctx: c, master: out } = audio()
-  const gain = c.createGain()
-  gain.gain.value = 0
-  gain.connect(out)
-  // The low roar of the flames.
-  const roar = loop(c, noiseBuffer(c, true))
-  const low = c.createBiquadFilter()
-  low.type = 'lowpass'
-  low.frequency.value = 500
-  const roarGain = c.createGain()
-  roarGain.gain.value = 0.7
-  roar.connect(low).connect(roarGain).connect(gain)
-  roar.start()
-  // Crackles: short clicks of noise at random moments.
-  const click = noiseBuffer(c, false)
-  let timer = 0
-  const crackle = () => {
-    const at = c.currentTime
-    const src = c.createBufferSource()
-    src.buffer = click
-    const high = c.createBiquadFilter()
-    high.type = 'highpass'
-    high.frequency.value = 1800 + Math.random() * 2500
-    const env = c.createGain()
-    const peak = 0.15 + Math.random() * 0.35
-    env.gain.setValueAtTime(peak, at)
-    env.gain.exponentialRampToValueAtTime(0.001, at + 0.02 + Math.random() * 0.05)
-    src.connect(high).connect(env).connect(gain)
-    src.start(at, Math.random() * 3, 0.1)
-    timer = window.setTimeout(crackle, 60 + Math.random() * (Math.random() < 0.2 ? 1400 : 380))
-  }
-  crackle()
-  return {
-    gain,
-    stop: () => {
-      clearTimeout(timer)
-      roar.stop()
-    },
-  }
-}
-
-/** Turn the rain and fire sounds on or off, fading in and out. */
-export function setAmbience(want: { rain: boolean; fire: boolean }) {
-  for (const name of ['rain', 'fire'] as const) {
-    const on = want[name]
-    const layer = layers[name]
-    if (on && !layer) {
-      const next = name === 'rain' ? startRain() : startFire()
-      next.gain.gain.setTargetAtTime(name === 'rain' ? 1.3 : 0.5, next.gain.context.currentTime, 0.6)
-      layers[name] = next
-    } else if (!on && layer) {
-      layer.gain.gain.setTargetAtTime(0, layer.gain.context.currentTime, 0.3)
-      delete layers[name]
-      window.setTimeout(layer.stop, 1500)
-    }
+/** Turn the rain on or off, fading in and out. */
+export function setAmbience(on: boolean) {
+  if (on && !rain) {
+    rain = startRain()
+    rain.gain.gain.setTargetAtTime(1.3, rain.gain.context.currentTime, 0.6)
+  } else if (!on && rain) {
+    rain.gain.gain.setTargetAtTime(0, rain.gain.context.currentTime, 0.3)
+    window.setTimeout(rain.stop, 1500)
+    rain = null
   }
 }
 
@@ -204,5 +141,5 @@ export function chime(volume: number) {
 }
 
 export function stopAmbience() {
-  setAmbience({ rain: false, fire: false })
+  setAmbience(false)
 }

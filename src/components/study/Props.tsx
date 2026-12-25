@@ -1,99 +1,10 @@
-import { memo } from 'react'
 import { lookOf } from '../../lib/characters'
 
-/** Things that stand around in both study rooms, drawn flat. Coordinates are in the scene's 900 × 900. */
+/** Things drawn in front of the study rooms' paintings. */
 
-export const INK = '#1b1430'
-const BOOKS = ['#7a3b46', '#355c6b', '#8a6a34', '#4d5f3f', '#5b4680', '#a4553b', '#2f4d6e', '#c09a56']
-
-/** Always the same "random" numbers for a seed, so a shelf never rearranges itself. */
-function randomOf(seed: number) {
-  let t = seed
-  return () => {
-    t = (t + 0x6d2b79f5) | 0
-    let r = Math.imul(t ^ (t >>> 15), 1 | t)
-    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-/** A bookcase full of books. One path per colour keeps it light, however many books there are. */
-export const Shelf = memo(function Shelf({
-  x,
-  y,
-  w,
-  h,
-  rows,
-  seed,
-  book = 11,
-  wood = '#7d4e2b',
-}: {
-  x: number
-  y: number
-  w: number
-  h: number
-  rows: number
-  seed: number
-  /** How wide a book is, about. */
-  book?: number
-  wood?: string
-}) {
-  const random = randomOf(seed)
-  const edge = Math.max(4, book * 0.7)
-  const rowH = (h - edge) / rows
-  const paths = BOOKS.map(() => '')
-  for (let r = 0; r < rows; r++) {
-    const floor = y + edge + (r + 1) * rowH - edge
-    let at = x + edge + 1
-    while (at < x + w - edge - book * 0.7) {
-      const wide = Math.min(book * (0.7 + random() * 0.7), x + w - edge - at)
-      if (random() < 0.07) {
-        at += wide * 1.4
-        continue
-      }
-      const tall = (rowH - edge) * (0.62 + random() * 0.3)
-      paths[Math.floor(random() * BOOKS.length)] +=
-        `M${at.toFixed(1)} ${floor.toFixed(1)}v${(-tall).toFixed(1)}h${wide.toFixed(1)}v${tall.toFixed(1)}z`
-      at += wide
-    }
-  }
-  return (
-    <g strokeLinejoin="round">
-      <rect x={x} y={y} width={w} height={h} fill={wood} stroke={INK} strokeWidth="2.5" />
-      <rect x={x + edge} y={y + edge} width={w - edge * 2} height={h - edge * 2} fill="#3f2618" />
-      {paths.map((d, i) => d && <path key={i} d={d} fill={BOOKS[i]} stroke="#2a1a18" strokeWidth={book > 8 ? 1.2 : 0.6} />)}
-      {Array.from({ length: rows }, (_, r) => (
-        <rect key={r} x={x + edge / 2} y={y + edge + (r + 1) * rowH - edge} width={w - edge} height={edge} fill={wood} stroke="#4f2f1a" strokeWidth="1" />
-      ))}
-    </g>
-  )
-})
-
-/** A banker's lamp with a green shade, standing on (x, y). */
-export function DeskLamp({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} stroke={INK} strokeWidth="2.4" strokeLinejoin="round">
-      <ellipse cx="0" cy="-3" rx="19" ry="6" fill="#a97a34" />
-      <rect x="-3" y="-54" width="6" height="50" fill="#c99a4b" />
-      <path d="M-34 -52 Q-32 -80 0 -80 Q32 -80 34 -52 Z" fill="#2f7d57" />
-      <path d="M-24 -58 Q-20 -72 -4 -74" fill="none" stroke="#7cc79c" strokeWidth="3" strokeLinecap="round" />
-    </g>
-  )
-}
-
-/** A lamp hanging from (x, 0) down to y. */
-export function HangingLamp({ x, y, s = 1, shade = '#f2d49a' }: { x: number; y: number; s?: number; shade?: string }) {
-  return (
-    <g stroke={INK} strokeWidth="2.2" strokeLinejoin="round">
-      <path d={`M${x} 0V${y - 26 * s}`} fill="none" stroke="#3a2618" strokeWidth="3" />
-      <g transform={`translate(${x} ${y}) scale(${s})`}>
-        <path d="M-9 -28H9L13 -18H-13Z" fill="#8a5a2c" />
-        <path d="M-32 -2 Q-30 -20 0 -20 Q30 -20 32 -2 Z" fill="#8a5a2c" />
-        <path d="M-30 -2 Q-26 20 0 20 Q26 20 30 -2 Z" fill={shade} />
-      </g>
-    </g>
-  )
-}
+/** The brown line of the paintings, and the darker one of the characters. */
+export const INK = '#2b1712'
+const BODY_INK = '#1b1430'
 
 export function Mug({ x, y, s = 1, fill = '#f3ead8' }: { x: number; y: number; s?: number; fill?: string }) {
   return (
@@ -126,25 +37,36 @@ export function BookPile({ x, y, colors }: { x: number; y: number; colors: strin
   )
 }
 
-/** A wooden chair back, its seat at (x, y). */
-export function ChairBack({ x, y, s = 1, wood = '#8a552d' }: { x: number; y: number; s?: number; wood?: string }) {
+type ChairProps = { x: number; y: number; s?: number }
+
+/** The library's chair: a slatted wooden back, its seat at (x, y). */
+export function WoodenChair({ x, y, s = 1 }: ChairProps) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} fill={wood} stroke={INK} strokeWidth="2.6" strokeLinejoin="round">
-      <path d="M-58 0V-112Q-58 -122 -48 -122H48Q58 -122 58 -112V0H46V-88H-46V0Z" />
-      {[-30, -10, 10, 30].map((dx) => (
-        <rect key={dx} x={dx - 4} y="-90" width="8" height="90" />
+    <g transform={`translate(${x} ${y}) scale(${s})`} fill="#84491f" stroke={INK} strokeWidth="1.8" strokeLinejoin="round">
+      {[-36, -18, 0, 18, 36].map((dx) => (
+        <rect key={dx} x={dx - 5} y="-100" width="10" height="100" fill="#6f3b18" />
       ))}
+      <path d="M-62 0L-60 -116Q-59 -122 -53 -122Q-47 -122 -47 -116V0ZM62 0L60 -116Q59 -122 53 -122Q47 -122 47 -116V0Z" />
+      <path d="M-58 -114Q0 -132 58 -114V-90Q0 -106 -58 -90Z" fill="#9a5a29" />
+      <path d="M-50 -109Q0 -125 50 -109" fill="none" stroke="#c98a4e" strokeWidth="2.4" strokeLinecap="round" />
     </g>
   )
 }
 
-/** Someone else studying, seen from behind. */
-export function Guest({ x, y, s = 1, top, hair, bun = false }: { x: number; y: number; s?: number; top: string; hair: string; bun?: boolean }) {
+/** The café's chair: a round bamboo frame with a cream and green weave, its seat at (x, y). */
+export function RattanChair({ x, y, s = 1 }: ChairProps) {
+  const back = 'M-52 0V-70Q-50 -124 0 -124Q50 -124 52 -70V0'
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} stroke={INK} strokeWidth="2" strokeLinejoin="round">
-      <path d="M-30 44 Q-32 12 0 10 Q32 12 30 44 Z" fill={top} />
-      {bun && <circle cx="0" cy="-32" r="9" fill={hair} />}
-      <circle cx="0" cy="-8" r="20" fill={hair} />
+    <g transform={`translate(${x} ${y}) scale(${s})`} strokeLinejoin="round">
+      <pattern id="study-weave" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#ecdfbd" />
+        <path d="M2.5 0.6l1.9 1.9l-1.9 1.9l-1.9 -1.9zM7.5 5.6l1.9 1.9l-1.9 1.9l-1.9 -1.9z" fill="#5d6b45" />
+      </pattern>
+      <path d={`${back}Z`} fill="url(#study-weave)" />
+      <path d={back} fill="none" stroke={INK} strokeWidth="13" />
+      <path d={back} fill="none" stroke="#b98243" strokeWidth="9.4" />
+      <path d="M-54 -30V-70Q-52 -125 0 -126" fill="none" stroke="#e0b272" strokeWidth="2" strokeLinecap="round" />
+      <path d="M-57 -24h10M-57 -58h10M-44 -98l8 6M44 -98l-8 6M57 -24h-10M57 -58h-10M0 -129v10" stroke="#6b4220" strokeWidth="2.6" />
     </g>
   )
 }
@@ -159,7 +81,7 @@ export function Arm({ character, d, hand }: { character: number; d: string; hand
   return (
     <>
       {hand && <Hand character={character} at={hand} />}
-      <path d={d} fill="none" stroke={INK} strokeWidth="50" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke={BODY_INK} strokeWidth="50" strokeLinecap="round" strokeLinejoin="round" />
       <path d={d} fill="none" stroke={look.tall ? '#26b5a0' : '#8b5cf6'} strokeWidth="42" strokeLinecap="round" strokeLinejoin="round" />
     </>
   )

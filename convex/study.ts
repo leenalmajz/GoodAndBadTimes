@@ -3,7 +3,7 @@ import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import { type MutationCtx, type QueryCtx, mutation, query } from './_generated/server'
 import { areLinked, characterOf, requireUser, usernameOf } from './lib'
-import { type StudyPlan, lengthOf, nextPart, studyMode, studyPlan, studyRoom } from './studyValidators'
+import { type StudyPlan, isSeat, lengthOf, nextPart, nextSeat, studyMode, studyPlan, studyRoom } from './studyValidators'
 
 /** An invitation can be accepted this long. */
 const INVITE_MS = 30 * 60 * 1000
@@ -74,6 +74,8 @@ export const mine = query({
       /** They sit here too. False: invited, not here yet. */
       together: v.boolean(),
       room: studyRoom,
+      /** Mine: theirs is the one next to it. */
+      seat: v.number(),
       plan: studyPlan,
       mode: studyMode,
       round: v.number(),
@@ -98,6 +100,7 @@ export const mine = query({
       },
       together: t.status === 'together',
       room: t.room,
+      seat: t.hostId === me ? (t.seat ?? 0) : nextSeat(t.seat ?? 0),
       plan: t.plan,
       mode: t.mode,
       round: t.round,
@@ -146,6 +149,7 @@ export const invite = mutation({
   args: {
     toId: v.id('users'),
     room: studyRoom,
+    seat: v.optional(v.number()),
     plan: studyPlan,
     mode: studyMode,
     round: v.number(),
@@ -157,6 +161,7 @@ export const invite = mutation({
     const me = await requireUser(ctx)
     if (toId === me || !(await areLinked(ctx, me, toId))) throw new Error('You can only invite your buddies')
     checkPlan(args.plan)
+    if (args.seat !== undefined && !isSeat(args.seat)) throw new Error('Pick another seat')
     const longest = lengthOf(args.plan, args.mode)
     if (!Number.isInteger(args.round) || args.round < 1 || args.round > 100) throw new Error('Reset your timer first')
     const now = Date.now()
@@ -282,14 +287,23 @@ export const advance = mutation({
   },
 })
 
-/** Move to the other room together, or change the lengths. A running part keeps its time. */
+/** Move to the other room or another table together, or change the lengths. A running part keeps its time. */
 export const arrange = mutation({
-  args: { tableId: v.id('studyTables'), room: v.optional(studyRoom), plan: v.optional(studyPlan) },
+  args: {
+    tableId: v.id('studyTables'),
+    room: v.optional(studyRoom),
+    /** Where I go; my buddy comes along to the seat next to it. */
+    seat: v.optional(v.number()),
+    plan: v.optional(studyPlan),
+  },
   returns: v.null(),
   handler: async (ctx, args) => {
     const t = await requireTable(ctx, args.tableId)
     if (args.plan) checkPlan(args.plan)
+    if (args.seat !== undefined && !isSeat(args.seat)) throw new Error('Pick another seat')
+    const isHost = t.hostId === (await requireUser(ctx))
     await ctx.db.patch('studyTables', t._id, {
+      ...(args.seat !== undefined && { seat: isHost ? args.seat : nextSeat(args.seat) }),
       room: args.room ?? t.room,
       plan: args.plan ?? t.plan,
       activeAt: Date.now(),

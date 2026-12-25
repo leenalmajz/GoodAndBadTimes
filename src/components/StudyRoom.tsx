@@ -5,7 +5,8 @@ import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { type StudyMode, type StudyPlan, lengthOf, nextPart } from '../../convex/studyValidators'
 import { chime, setAmbience, setVolume, stopAmbience } from '../lib/ambience'
-import { type StudyRoomName, StudyScene, type StudyView } from './study/Scenes'
+import { SeatPicker, type StudyRoomName, StudyScene, type StudyView } from './study/Scenes'
+import { isOnTheRight } from './study/seats'
 import { Sheet, type Table, TogetherSheet } from './study/Together'
 
 /*
@@ -16,12 +17,13 @@ import { Sheet, type Table, TogetherSheet } from './study/Together'
 type Settings = StudyPlan & {
   room: StudyRoomName
   view: StudyView
+  /** Where I sit (study/seats.ts). */
+  seat: number
   /** Go from view to view by itself while the timer runs. */
   tour: boolean
   night: boolean
   rain: boolean
   lamps: boolean
-  fire: boolean
   sound: boolean
   volume: number
   chime: boolean
@@ -32,11 +34,11 @@ type Timer = { mode: StudyMode; round: number; endsAt: number | null; left: numb
 const DEFAULTS: Settings = {
   room: 'library',
   view: 'me',
+  seat: 0,
   tour: false,
   night: true,
   rain: true,
   lamps: true,
-  fire: true,
   sound: false,
   volume: 0.5,
   focus: 25,
@@ -79,6 +81,10 @@ export function StudyRoom({ onBack }: { onBack: () => void }) {
   const [now, setNow] = useState(() => Date.now())
   const [sheet, setSheet] = useState<'settings' | 'together' | null>(null)
   const [notice, setNotice] = useState('')
+  // Choosing a seat: when I come in, unless my timer is already going, and with the button.
+  const [picking, setPicking] = useState<'arriving' | 'changing' | null>(() =>
+    own.left === null && (own.endsAt === null || own.endsAt <= Date.now()) ? 'arriving' : null,
+  )
 
   const set = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }))
   useEffect(() => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)), [settings])
@@ -108,7 +114,7 @@ export function StudyRoom({ onBack }: { onBack: () => void }) {
     if (!before || found === undefined) return
     last.current = null
     setOwn({ mode: before.mode, round: before.round, endsAt: before.endsAt, left: before.left })
-    setSettings((s) => ({ ...s, ...before.plan, room: before.room }))
+    setSettings((s) => ({ ...s, ...before.plan, room: before.room, seat: before.seat }))
     if (!leaving.current) {
       setNotice(
         before.together
@@ -128,6 +134,9 @@ export function StudyRoom({ onBack }: { onBack: () => void }) {
   const timer: Timer = table ?? own
   const plan: StudyPlan = table?.plan ?? settings
   const room = table?.room ?? settings.room
+  const seat = table?.seat ?? settings.seat
+  // A table with a buddy has my seat already.
+  const choosing = picking === 'changing' || (picking === 'arriving' && !table)
   const full = lengthOf(plan, timer.mode)
   const running = timer.endsAt !== null
   const left = timer.endsAt !== null ? Math.max(0, Math.ceil((timer.endsAt - now) / 1000)) : (timer.left ?? full)
@@ -180,13 +189,19 @@ export function StudyRoom({ onBack }: { onBack: () => void }) {
     set({ room: to })
     if (tableId) void arrange({ tableId, room: to }).catch(lost)
   }
+  const pickSeat = (to: number) => {
+    set({ seat: to, view: 'me' })
+    setPicking(null)
+    if (tableId) void arrange({ tableId, seat: to }).catch(lost)
+  }
   const changePlan = (patch: Partial<StudyPlan>) => {
     set(patch)
     if (tableId) void arrange({ tableId, plan: { focus: focusMin, short, long, rounds, autoStart, ...patch } }).catch(lost)
   }
   const inviteBuddy = async (toId: Id<'users'>) => {
     const lengths = { focus: focusMin, short, long, rounds, autoStart }
-    await invite({ toId, room, plan: lengths, mode: own.mode, round: own.round, endsAt: own.endsAt, left: own.left })
+    await invite({ toId, room, seat, plan: lengths, mode: own.mode, round: own.round, endsAt: own.endsAt, left: own.left })
+    setPicking(null)
     set({ view: 'across' })
   }
   const leaveTable = () => {
@@ -209,11 +224,8 @@ export function StudyRoom({ onBack }: { onBack: () => void }) {
 
   // ---- sounds ----
   useEffect(() => {
-    setAmbience({
-      rain: settings.sound && settings.rain,
-      fire: settings.sound && settings.fire && room === 'cafe',
-    })
-  }, [settings.sound, settings.rain, settings.fire, room])
+    setAmbience(settings.sound && settings.rain)
+  }, [settings.sound, settings.rain])
   useEffect(() => setVolume(settings.volume), [settings.volume])
   useEffect(() => stopAmbience, [])
 
@@ -235,15 +247,27 @@ export function StudyRoom({ onBack }: { onBack: () => void }) {
       : 'Stretch and sip some water'
 
   return (
-    <main className="study" data-mode={focus ? 'focus' : 'break'}>
-      {me && (
-        <StudyScene
+    <main className="study" data-mode={focus ? 'focus' : 'break'} data-timer={!choosing && isOnTheRight(room, seat) ? 'left' : undefined}>
+      {me && choosing && (
+        <SeatPicker
           room={room}
-          view={settings.view}
+          seat={seat}
           night={settings.night}
           rain={settings.rain}
           lamps={settings.lamps}
-          fire={settings.fire}
+          me={picking === 'changing' ? me : null}
+          buddy={table?.together ? table.buddy : null}
+          onPick={pickSeat}
+        />
+      )}
+      {me && !choosing && (
+        <StudyScene
+          room={room}
+          view={settings.view}
+          seat={seat}
+          night={settings.night}
+          rain={settings.rain}
+          lamps={settings.lamps}
           me={me}
           buddy={table?.together ? table.buddy : null}
           clock={fmt(left)}
@@ -251,7 +275,7 @@ export function StudyRoom({ onBack }: { onBack: () => void }) {
         />
       )}
       {/* Tapping the picture goes to the next view, like the buttons under it. */}
-      <div className="study-tap" onClick={() => set({ view: nextView(settings.view) })} />
+      {!choosing && <div className="study-tap" onClick={() => set({ view: nextView(settings.view) })} />}
 
       <header className="study-top">
         <button type="button" className="study-chip" onClick={onBack}>
@@ -277,11 +301,15 @@ export function StudyRoom({ onBack }: { onBack: () => void }) {
             </button>
           ))}
         </div>
+        {!choosing && (
+          <button type="button" className="study-chip" onClick={() => setPicking('changing')}>
+            Change seat
+          </button>
+        )}
         <Toggle on={settings.sound} label={settings.sound ? 'Sound on' : 'Sound off'} onClick={() => set({ sound: !settings.sound })} />
         <Toggle on={settings.night} label="Night" onClick={() => set({ night: !settings.night })} />
         <Toggle on={settings.rain} label="Rain" onClick={() => set({ rain: !settings.rain })} />
         <Toggle on={settings.lamps} label="Lamps" onClick={() => set({ lamps: !settings.lamps })} />
-        {room === 'cafe' && <Toggle on={settings.fire} label="Fire" onClick={() => set({ fire: !settings.fire })} />}
       </div>
 
       {notice && (
@@ -289,50 +317,66 @@ export function StudyRoom({ onBack }: { onBack: () => void }) {
           {notice}
         </p>
       )}
-      {settings.view === 'across' && !table && found !== undefined && !notice && (
+      {!choosing && settings.view === 'across' && !table && found !== undefined && !notice && (
         <button type="button" className="study-invite" onClick={() => setSheet('together')}>
           <UserPlus size={18} aria-hidden="true" /> Invite a buddy
         </button>
       )}
 
       <div className="study-bottom">
-        <div className="study-segment study-views" role="group" aria-label="View">
-          {VIEWS.map((v) => (
-            <button key={v} type="button" aria-pressed={settings.view === v} onClick={() => set({ view: v })}>
-              {viewNames[v]}
-            </button>
-          ))}
-        </div>
-        <section className="study-timer" aria-label="Pomodoro timer">
-          <div className="study-segment" role="group" aria-label="Timer">
-            {MODES.map((m) => (
-              <button key={m.id} type="button" aria-pressed={timer.mode === m.id} onClick={() => reset(m.id)}>
-                {m.label}
-              </button>
-            ))}
-          </div>
-          <div className="study-clock-row">
-            <div className="study-clock" role="timer" aria-live="off">
-              {fmt(left)}
+        {choosing ? (
+          <div className="study-seat-question">
+            <div>
+              <h2>Where do you want to sit?</h2>
+              <p>Swipe to see more seats</p>
             </div>
-            <div className="study-buttons">
-              <button type="button" className="study-start" onClick={startPause}>
-                {running ? 'Pause' : left < full ? 'Resume' : 'Start'}
+            {picking === 'changing' && (
+              <button type="button" className="study-chip" onClick={() => setPicking(null)}>
+                Cancel
               </button>
-              <button type="button" className="study-reset" onClick={() => reset()}>
-                Reset
-              </button>
-            </div>
+            )}
           </div>
-          <div className="study-status">
-            <span className="study-dots" aria-hidden="true">
-              {Array.from({ length: plan.rounds }, (_, i) => i + 1).map((i) => (
-                <i key={i} className={i < timer.round || (i === timer.round && !focus) ? 'done' : undefined} />
+        ) : (
+          <>
+            <div className="study-segment study-views" role="group" aria-label="View">
+              {VIEWS.map((v) => (
+                <button key={v} type="button" aria-pressed={settings.view === v} onClick={() => set({ view: v })}>
+                  {viewNames[v]}
+                </button>
               ))}
-            </span>
-            <span>{status}</span>
-          </div>
-        </section>
+            </div>
+            <section className="study-timer" aria-label="Pomodoro timer">
+              <div className="study-segment" role="group" aria-label="Timer">
+                {MODES.map((m) => (
+                  <button key={m.id} type="button" aria-pressed={timer.mode === m.id} onClick={() => reset(m.id)}>
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              <div className="study-clock-row">
+                <div className="study-clock" role="timer" aria-live="off">
+                  {fmt(left)}
+                </div>
+                <div className="study-buttons">
+                  <button type="button" className="study-start" onClick={startPause}>
+                    {running ? 'Pause' : left < full ? 'Resume' : 'Start'}
+                  </button>
+                  <button type="button" className="study-reset" onClick={() => reset()}>
+                    Reset
+                  </button>
+                </div>
+              </div>
+              <div className="study-status">
+                <span className="study-dots" aria-hidden="true">
+                  {Array.from({ length: plan.rounds }, (_, i) => i + 1).map((i) => (
+                    <i key={i} className={i < timer.round || (i === timer.round && !focus) ? 'done' : undefined} />
+                  ))}
+                </span>
+                <span>{status}</span>
+              </div>
+            </section>
+          </>
+        )}
       </div>
 
       {sheet === 'settings' && (
@@ -410,7 +454,7 @@ function StudySettings({
       <h3>Camera</h3>
       <Check on={settings.tour} label="Switch between the views by itself while the timer runs" onChange={(tour) => set({ tour })} />
       <h3>Sounds</h3>
-      <Check on={settings.sound} label="Rain and fire sounds" onChange={(sound) => set({ sound })} />
+      <Check on={settings.sound} label="Rain sounds" onChange={(sound) => set({ sound })} />
       <label className="study-range">
         Volume
         <input
