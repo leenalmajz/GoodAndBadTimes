@@ -3,6 +3,7 @@ import { useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
+import { clearDraft } from '../lib/journalDraft'
 import { currentSubscription, pushSupport, subscribeDevice } from '../lib/push'
 import { CharacterPortrait } from './Characters'
 import { DeleteAccount } from './DeleteAccount'
@@ -142,7 +143,10 @@ export function Buddies({ onBack }: { onBack: () => void }) {
         <p className="muted small">
           Signed in as <strong>{me?.username ?? '…'}</strong>. Share this username with your buddy so they can add you.
         </p>
-        <button type="button" className="secondary" onClick={() => void signOut()}>
+        <button type="button" className="secondary" onClick={() => {
+            clearDraft()
+            void signOut()
+          }}>
           Sign out
         </button>
         {me?.username && <DeleteAccount username={me.username} />}
