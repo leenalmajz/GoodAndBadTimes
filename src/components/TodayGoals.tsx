@@ -3,15 +3,10 @@ import { type FormEvent, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { BONUS_KERNELS, nextBonusSquare } from '../../convex/boardSquares'
 import { MAP_DAYS, inSentence, mapOf } from '../lib/cornMaps'
+import { errorText } from '../lib/errorText'
 import { tzOffset } from '../lib/tzOffset'
 
 const MAX_LENGTH = 80
-
-function errorText(e: unknown) {
-  const message = e instanceof Error ? e.message : ''
-  // Convex wraps thrown errors: keep the sentence the server wrote.
-  return message.match(/Uncaught Error: (.*?)(?:\n|$)/)?.[1] ?? 'Something went wrong. Try again.'
-}
 
 /** Today's goals, some picked from this week's. Half of them done is a kernel, three quarters two. */
 export function TodayGoals() {

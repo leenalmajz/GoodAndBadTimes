@@ -6420,6 +6420,8 @@ p.wake-status.muted {
 }
 .day-result-kernels {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 14px;
   margin: 8px 0;
   padding: 0;
@@ -6985,4 +6987,356 @@ p.wake-status.muted {
 }
 .primary.danger {
   background: var(--danger);
+}
+
+/* ---------- Morning and evening routines ---------- */
+
+.path-morning {
+  background: linear-gradient(135deg, #fff1d6, #ffd9b8);
+}
+.path-evening {
+  background: linear-gradient(135deg, #3b2d6b, #2a1f45);
+  color: #f5f0ff;
+}
+.path-evening .path-sub {
+  color: #d6ccf5;
+}
+
+.routine-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+/* The whole screen turns to night, header included. */
+.routine-evening {
+  --ink: #f5f0ff;
+  --muted: #c9bdea;
+  --card: #382b64;
+  --purple-dark: #dccfff;
+  --purple-soft: #4a3a80;
+  --line: #5e4e95;
+  --danger: #ffb3cd;
+  color: var(--ink);
+}
+.routine-evening::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#1a1230, #2a1f45);
+}
+.app-header:has(~ .routine-evening) {
+  background: rgb(26 18 48 / 88%);
+}
+.app-header:has(~ .routine-evening) :is(.app-title, .buddies-link) {
+  color: #dccfff;
+}
+.routine-evening .chip,
+.routine-evening .page-arrow {
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
+.routine-evening .chip[aria-pressed='true'] {
+  background: var(--purple);
+}
+
+.routine-list {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.routine-list li {
+  display: flex;
+  gap: 10px;
+}
+.routine-list li > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.routine-choice-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.routine-stage {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+}
+.routine-morning .routine-me {
+  animation: routine-bounce 1.6s ease-in-out infinite;
+}
+.routine-evening .routine-me {
+  animation: routine-sway 6s ease-in-out infinite;
+}
+.routine-cob-empty {
+  fill: #e2daf5;
+}
+.routine-evening .routine-cob-empty {
+  fill: #57478a;
+}
+.routine-cob-fill {
+  transition: transform 0.8s ease-out;
+}
+.routine-step {
+  text-align: center;
+  animation: routine-in 0.35s ease-out;
+}
+.routine-evening .routine-step {
+  animation-duration: 1.2s;
+}
+.routine-step h1 {
+  overflow-wrap: anywhere;
+}
+.routine-emoji {
+  margin: 0 0 4px;
+  font-size: 3.4rem;
+  line-height: 1.2;
+}
+.routine-timer {
+  margin: 0;
+  color: var(--purple-dark);
+  font-size: 2.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.routine-timer-note {
+  margin: 0;
+  color: var(--muted);
+}
+.routine-other {
+  display: flex;
+  gap: 10px;
+}
+
+.routine-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.routine-end p {
+  margin: 0;
+}
+.routine-cheer {
+  animation: routine-cheer 0.7s ease-in-out 4;
+}
+.routine-earned {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.routine-calendar {
+  display: grid;
+  gap: 10px;
+}
+.routine-calendar p {
+  margin: 0;
+}
+.routine-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.routine-month h2 {
+  margin: 0;
+}
+.routine-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.routine-weekday,
+.routine-date {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.routine-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 42px;
+  padding: 3px 0;
+  border-radius: 10px;
+}
+.routine-day.today {
+  background: var(--purple-soft);
+}
+.routine-marks {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  letter-spacing: -2px;
+}
+
+/* Setting them up */
+.routine-on {
+  align-items: flex-start;
+  margin-top: 0;
+}
+.routine-hint {
+  display: block;
+}
+.routine-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 14px 0 0;
+}
+.routine-weekdays .chip {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+}
+.wake-row > .routine-time {
+  align-self: center;
+  margin: 10px 0 0;
+}
+.routine-steps-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.routine-steps ul {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.routine-steps li {
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 1px 3px rgb(42 31 69 / 10%);
+}
+.routine-steps .dragging li {
+  transition: transform 0.15s;
+}
+.routine-steps .dragging .dragged {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 6px 18px rgb(42 31 69 / 25%);
+  transition: none;
+}
+.routine-row {
+  display: flex;
+  align-items: stretch;
+}
+.routine-handle {
+  width: 44px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 1.2rem;
+  cursor: grab;
+  touch-action: none;
+}
+.routine-row-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 14px 6px 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font-size: 1rem;
+  text-align: left;
+}
+.routine-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.routine-row-main[aria-expanded='true'] .wake-chevron {
+  transform: rotate(90deg);
+}
+.routine-edit {
+  display: grid;
+  gap: 12px;
+  padding: 4px 14px 14px;
+}
+.routine-edit-name {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 8px;
+}
+.routine-edit-name input:first-child {
+  text-align: center;
+}
+.routine-field {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+}
+.routine-edit .toggle-row {
+  margin-top: 0;
+}
+.routine-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.routine-edit-actions .chip:disabled {
+  opacity: 0.4;
+}
+.routine-edit-actions .delete-link {
+  margin-left: auto;
+}
+.routine-save .error {
+  margin-bottom: 8px;
+}
+
+@keyframes routine-bounce {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes routine-sway {
+  50% {
+    transform: translateY(2px) rotate(1.5deg);
+  }
+}
+@keyframes routine-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes routine-cheer {
+  30% {
+    transform: translateY(-16px) rotate(-4deg);
+  }
+  60% {
+    transform: translateY(0) rotate(4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .routine-me,
+  .routine-step,
+  .routine-cheer {
+    animation: none !important;
+  }
+  .routine-cob-fill,
+  .routine-steps .dragging li {
+    transition: none;
+  }
 }

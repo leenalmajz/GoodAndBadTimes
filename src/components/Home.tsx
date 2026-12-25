@@ -4,9 +4,11 @@ import { api } from '../../convex/_generated/api'
 import { needsSupport } from '../emotions'
 import type { Saved } from './CheckIn'
 import { MoodChart } from './MoodChart'
+import { RoutineCard } from './RoutineCard'
 import { KernelCount } from './Kernel'
 import { MyMoodPortrait } from './MoodPortrait'
 import { MAP_DAYS, mapOf } from '../lib/cornMaps'
+import type { RoutineKind } from '../../convex/routineSteps'
 import { tzOffset } from '../lib/tzOffset'
 
 export type Path = 'self' | 'give'
@@ -33,11 +35,15 @@ export function Home({
   onPick,
   onCheckIn,
   onOpenBoard,
+  onRoutine,
+  onRoutineSettings,
 }: {
   saved: Saved | null
   onPick: (path: Path) => void
   onCheckIn: () => void
   onOpenBoard: () => void
+  onRoutine: (kind: RoutineKind) => void
+  onRoutineSettings: (kind: RoutineKind) => void
 }) {
   const openNow = useQuery(api.support.openNow) ?? 0
   const goals = useQuery(api.goals.today, { tzOffset: tzOffset() })
@@ -93,6 +99,8 @@ export function Home({
           </span>
         </span>
       </button>
+
+      <RoutineCard onOpen={onRoutine} onSettings={onRoutineSettings} />
 
       <h2 className="section-title">What do you need right now?</h2>
       <button type="button" className="path-card path-self" onClick={() => onPick('self')}>
