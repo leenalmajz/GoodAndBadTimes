@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { currentSubscription, pushSupport, subscribeDevice } from '../lib/push'
 import { CharacterPortrait } from './Characters'
+import { DeleteAccount } from './DeleteAccount'
 
 type Buddy = NonNullable<FunctionReturnType<typeof api.buddies.overview>>['buddies'][number]
 
@@ -144,6 +145,7 @@ export function Buddies({ onBack }: { onBack: () => void }) {
         <button type="button" className="secondary" onClick={() => void signOut()}>
           Sign out
         </button>
+        {me?.username && <DeleteAccount username={me.username} />}
       </section>
     </main>
   )

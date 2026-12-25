@@ -38,14 +38,16 @@ export const me = query({
     if (userId === null) return null
     const username = await ctx.runQuery(components.authUsername.public.getUsername, { userId })
     const user = await ctx.db.get('users', userId)
+    // Just deleted, and this device isn't signed out yet.
+    if (!user) return null
     return {
       username: username ?? null,
       character: await characterOf(ctx, userId),
-      hasCharacter: user?.character !== undefined,
-      checkInReminders: user?.checkInReminders === true,
-      journalReminder: user?.journalReminder === true,
-      timeZone: user?.timeZone ?? null,
-      accessory: user?.accessory ?? null,
+      hasCharacter: user.character !== undefined,
+      checkInReminders: user.checkInReminders === true,
+      journalReminder: user.journalReminder === true,
+      timeZone: user.timeZone ?? null,
+      accessory: user.accessory ?? null,
     }
   },
 })
