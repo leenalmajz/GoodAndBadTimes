@@ -31,6 +31,7 @@ export function Board({
 }) {
   const offset = tzOffset()
   const state = useQuery(api.board.state, useToday())
+  const table = useQuery(api.study.mine)
   const visit = useMutation(api.board.visit)
   const map = state ? mapOf(state.square) : null
   const now = useNow()
@@ -112,7 +113,7 @@ export function Board({
               icon={<Timer size={24} />}
               tint="rose"
               title="Pomodoro"
-              sub="Focus in the library or the café"
+              sub={table?.together ? `You're sitting with ${table.buddy.username}` : 'Focus on your own or with a buddy'}
               onClick={onStudy}
             />
           </section>

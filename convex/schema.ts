@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
 import { routineKind, routineStep } from './routineValidators'
+import { studyMode, studyPlan, studyRoom } from './studyValidators'
 
 export default defineSchema({
   // Usernames and passkeys live in the Convex Auth components, not here.
@@ -397,6 +398,24 @@ export default defineSchema({
     .index('by_user_and_date', ['userId', 'date'])
     .index('by_remind_at', ['remindAt'])
     .index('by_nag_at', ['nagAt']),
+
+  // Two buddies focusing together in the study room, on one shared timer (convex/study.ts). One row per invitation.
+  // endsAt: when the running timer is up. left: seconds left while paused. Both missing = the full length.
+  studyTables: defineTable({
+    hostId: v.id('users'),
+    guestId: v.id('users'),
+    status: v.union(v.literal('invited'), v.literal('together'), v.literal('ended')),
+    room: studyRoom,
+    plan: studyPlan,
+    mode: studyMode,
+    round: v.number(),
+    endsAt: v.optional(v.number()),
+    left: v.optional(v.number()),
+    // The last time either of them did something here: a table left behind closes by itself.
+    activeAt: v.number(),
+  })
+    .index('by_host_and_status', ['hostId', 'status'])
+    .index('by_guest_and_status', ['guestId', 'status']),
 
   // A buddy nudging someone who hasn't woken up yet.
   wakeNudges: defineTable({

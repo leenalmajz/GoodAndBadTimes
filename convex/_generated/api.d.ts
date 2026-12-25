@@ -41,6 +41,8 @@ import type * as sealed from "../sealed.js";
 import type * as songs from "../songs.js";
 import type * as sos from "../sos.js";
 import type * as stickers from "../stickers.js";
+import type * as study from "../study.js";
+import type * as studyValidators from "../studyValidators.js";
 import type * as support from "../support.js";
 import type * as users from "../users.js";
 import type * as videoMessages from "../videoMessages.js";
@@ -89,6 +91,8 @@ declare const fullApi: ApiFromModules<{
   songs: typeof songs;
   sos: typeof sos;
   stickers: typeof stickers;
+  study: typeof study;
+  studyValidators: typeof studyValidators;
   support: typeof support;
   users: typeof users;
   videoMessages: typeof videoMessages;

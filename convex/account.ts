@@ -200,6 +200,22 @@ const STEPS: Step[] = [
   },
   async (ctx, userId) => {
     const rows = await ctx.db
+      .query('studyTables')
+      .withIndex('by_host_and_status', (q) => q.eq('hostId', userId))
+      .take(BATCH)
+    for (const r of rows) await ctx.db.delete('studyTables', r._id)
+    return rows.length
+  },
+  async (ctx, userId) => {
+    const rows = await ctx.db
+      .query('studyTables')
+      .withIndex('by_guest_and_status', (q) => q.eq('guestId', userId))
+      .take(BATCH)
+    for (const r of rows) await ctx.db.delete('studyTables', r._id)
+    return rows.length
+  },
+  async (ctx, userId) => {
+    const rows = await ctx.db
       .query('dayResults')
       .withIndex('by_user_and_day', (q) => q.eq('userId', userId))
       .take(BATCH)
