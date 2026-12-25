@@ -34,6 +34,7 @@ import { SendSong } from './components/SendSong'
 import { SongReveal } from './components/SongReveal'
 import { StepReveal } from './components/StepReveal'
 import { DayResult } from './components/DayResult'
+import { StudyInvite } from './components/study/Together'
 import type { SupportScreen } from './components/WeeklyGoals'
 import { SleepyBuddy, WakePrompt } from './components/WakeUp'
 import { Songs } from './components/Songs'
@@ -51,7 +52,7 @@ import { useKeepInTouch } from './lib/useKeepInTouch'
 
 // The puzzle engines are only downloaded when someone opens Mini games.
 const MiniGames = lazy(() => import('./components/MiniGames').then((m) => ({ default: m.MiniGames })))
-// The study room's 3D rooms are large, so they too load only when opened.
+// The study room's drawings are large, so they too load only when opened.
 const StudyRoom = lazy(() => import('./components/StudyRoom').then((m) => ({ default: m.StudyRoom })))
 
 type View =
@@ -179,6 +180,14 @@ function readGoals(): boolean {
 }
 const openGoals = readGoals()
 
+/** An invitation to focus together opens /study. Read it once at launch, then put the address back to /. */
+function readStudy(): boolean {
+  if (typeof window === 'undefined' || window.location.pathname !== '/study') return false
+  window.history.replaceState(null, '', '/')
+  return true
+}
+const openStudy = readStudy()
+
 /** The New Year notification opens /new-year. Read it once at launch, then put the address back to /. */
 function readNewYear(): boolean {
   if (typeof window === 'undefined' || window.location.pathname !== '/new-year') return false
@@ -197,7 +206,9 @@ function SignedIn() {
           ? { name: 'routine', kind: 'evening' }
           : openGoals
             ? { name: 'board' }
-            : { name: 'checkin' },
+            : openStudy
+              ? { name: 'study' }
+              : { name: 'checkin' },
   )
   const [saved, setSaved] = useState<Saved | null>(null)
   const [checkedIn, setCheckedIn] = useState(false)
@@ -273,6 +284,10 @@ function SignedIn() {
           setInviting(false)
           setNewYearAsked(false)
         }}
+      />
+      <StudyInvite
+        active={view.name === 'study' || !NO_REST.includes(view.name)}
+        onJoin={() => go({ name: 'study' })}
       />
       <LockOffer active={view.name === 'home' && saved !== null && !needsSupport(saved)} />
       <RestReminder
