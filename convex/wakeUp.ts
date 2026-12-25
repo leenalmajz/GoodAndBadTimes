@@ -151,7 +151,7 @@ export const answer = mutation({
       // "Not yet" pauses the reminders; they go on after it asks again.
       nagAt: undefined,
     })
-    // Waking up on time is one of the day's three kernels.
+    // Waking up on time is one of the day's kernels.
     if (args.answer === 'on_time') {
       await award(ctx, userId, { key: `wake:${morning.date}`, reason: 'wake', amount: 1, day: dayOfDate(morning.date) })
     }

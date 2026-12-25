@@ -256,6 +256,22 @@ const STEPS: Step[] = [
   },
   async (ctx, userId) => {
     const rows = await ctx.db
+      .query('routineRuns')
+      .withIndex('by_user_and_kind_and_day', (q) => q.eq('userId', userId))
+      .take(BATCH)
+    for (const r of rows) await ctx.db.delete('routineRuns', r._id)
+    return rows.length
+  },
+  async (ctx, userId) => {
+    const rows = await ctx.db
+      .query('routines')
+      .withIndex('by_user_and_kind', (q) => q.eq('userId', userId))
+      .take(BATCH)
+    for (const r of rows) await ctx.db.delete('routines', r._id)
+    return rows.length
+  },
+  async (ctx, userId) => {
+    const rows = await ctx.db
       .query('newYearInvites')
       .withIndex('by_user', (q) => q.eq('userId', userId))
       .take(BATCH)

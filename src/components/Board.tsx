@@ -2,7 +2,7 @@ import { useMutation, useQuery } from 'convex/react'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { MAP_DAYS, mapOf } from '../lib/cornMaps'
-import { DAILY } from '../lib/dayKernels'
+import { dailyOf } from '../lib/dayKernels'
 import { tzOffset } from '../lib/tzOffset'
 import { CornMap } from './CornMap'
 import { Kernel, KernelCount } from './Kernel'
@@ -78,9 +78,9 @@ export function Board({
             {today && (
               <div className="today-kernels">
                 <span className="muted small">Today</span>
-                {DAILY.map(({ label, earned }) => (
-                  <span key={label} className={earned(today) ? 'earned' : undefined}>
-                    <Kernel size={18} empty={!earned(today)} />
+                {dailyOf(today).map(({ label, earned }) => (
+                  <span key={label} className={earned ? 'earned' : undefined}>
+                    <Kernel size={18} empty={!earned} />
                     {label}
                   </span>
                 ))}
