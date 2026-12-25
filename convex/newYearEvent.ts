@@ -4,9 +4,9 @@ export const NEW_YEAR = {
   year: 2027,
   /** The last local day someone can be invited to send, or can pick the design (YYYY-MM-DD). */
   lastDay: '2027-01-05',
-  /** The one invitation notification goes out on this local day, from this hour. */
-  pushDay: '2027-01-01',
+  /** The invitation notification: from this local hour, again every so many days until they've sent a postcard. */
   pushHour: 10,
+  pushEveryDays: 3,
 } as const
 
 /** West of every time zone (UTC-12), so nobody's last evening is cut off, plus an hour for slow sends. */

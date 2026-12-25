@@ -12,7 +12,7 @@ export async function inviteOf(ctx: QueryCtx, userId: Id<'users'>): Promise<Doc<
 export async function patchInvite(
   ctx: MutationCtx,
   userId: Id<'users'>,
-  fields: Partial<Pick<Doc<'newYearInvites'>, 'shownOn' | 'pushedAt' | 'sentAt'>>,
+  fields: Partial<Pick<Doc<'newYearInvites'>, 'shownOn' | 'pushedAt' | 'sentAt' | 'declinedAt'>>,
 ) {
   const row = await inviteOf(ctx, userId)
   if (row) await ctx.db.patch('newYearInvites', row._id, fields)

@@ -160,8 +160,13 @@ function readEveningRoutine(): boolean {
 }
 const openEvening = readEveningRoutine()
 
-// The New Year notification opens /check-in, which is where the app starts anyway: just put the address back.
-if (typeof window !== 'undefined' && window.location.pathname === '/check-in') window.history.replaceState(null, '', '/')
+/** The New Year notification opens /new-year. Read it once at launch, then put the address back to /. */
+function readNewYear(): boolean {
+  if (typeof window === 'undefined' || window.location.pathname !== '/new-year') return false
+  window.history.replaceState(null, '', '/')
+  return true
+}
+const openNewYear = readNewYear()
 
 function SignedIn() {
   const [view, setView] = useState<View>(
@@ -177,6 +182,8 @@ function SignedIn() {
   const [checkedIn, setCheckedIn] = useState(false)
   // After a check-in: the New Year invitation may show (not when they need support themselves).
   const [inviting, setInviting] = useState(false)
+  // Or it was asked for, by tapping its notification.
+  const [newYearAsked, setNewYearAsked] = useState(openNewYear)
   const logMood = useMutation(api.moodLogs.log)
   const [quickSaving, setQuickSaving] = useState(quickCheckIn !== null)
   // Saves the shortcut's check-in once, then shows "Checked in". On failure, the normal check-in opens.
@@ -234,10 +241,14 @@ function SignedIn() {
       />
       <AppPrompts />
       <NewYearInvite
-        active={inviting && view.name === 'home'}
+        active={newYearAsked || (inviting && view.name === 'home')}
+        asked={newYearAsked}
         onPick={(kind) => go({ name: 'new-year', kind })}
         onOpenBuddies={openBuddies}
-        onClose={() => setInviting(false)}
+        onClose={() => {
+          setInviting(false)
+          setNewYearAsked(false)
+        }}
       />
       <RestReminder
         allowed={!NO_REST.includes(view.name)}

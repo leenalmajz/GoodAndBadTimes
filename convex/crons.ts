@@ -15,7 +15,8 @@ crons.interval('wake-ups', { minutes: 5 }, internal.push.sendWakeUps)
 // The evening routine, at each person's own time (also kept to 5-minute steps).
 crons.interval('evening routines', { minutes: 5 }, internal.push.sendEveningRoutines)
 
-// The New Year invitation, at 10:00 local time on January 1. (Its date is checked too, so later years send nothing.)
-crons.cron('new year invitations', '3,18,33,48 * 1 1 *', internal.push.sendNewYearInvites)
+// The New Year invitation, every 3 days from 10:00 local time until January 5. (Its end date is checked too, so
+// later years send nothing.)
+crons.cron('new year invitations', '3,33 * * 1,12 *', internal.push.sendNewYearInvites)
 
 export default crons
