@@ -107,7 +107,16 @@ function FullScreenIcon({ exit }: { exit: boolean }) {
 }
 
 /** A full-screen, swipeable feed of funny videos, one per screen. */
-export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpenBuddies: () => void }) {
+export function FunnyFeed({
+  resting,
+  onBack,
+  onOpenBuddies,
+}: {
+  /** The rest reminder is open: hold the video until it's closed. */
+  resting: boolean
+  onBack: () => void
+  onOpenBuddies: () => void
+}) {
   const results = useQuery(api.videos.all)
   // A new order every time the feed opens or the page is refreshed, with videos already
   // watched for 20 seconds at the back. Sorting by a hash (not reshuffling), and keeping each
@@ -196,6 +205,13 @@ export function FunnyFeed({ onBack, onOpenBuddies }: { onBack: () => void; onOpe
     setProgress((prev) => ({ ...prev, current: seconds }))
     ytCommand(frameRef.current, 'seekTo', [seconds, done])
   }
+
+  useEffect(() => {
+    const frame = frameRef.current
+    if (!resting || paused) return
+    ytCommand(frame, 'pauseVideo')
+    return () => ytCommand(frame, 'playVideo')
+  }, [resting, paused])
 
   // Videos start muted (browsers only autoplay muted); a tap turns sound on.
   const onTap = () => {

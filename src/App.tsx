@@ -21,6 +21,7 @@ import { NewYearSend } from './components/NewYearSend'
 import { OpenPost } from './components/OpenPost'
 import { OpenVoices } from './components/OpenVoices'
 import { type GiftMode, PostReveal } from './components/PostReveal'
+import { RestReminder } from './components/RestReminder'
 import { Routine } from './components/Routine'
 import { RoutineGoals } from './components/RoutineGoals'
 import { RoutineSettings } from './components/RoutineSettings'
@@ -76,6 +77,20 @@ type View =
   | { name: 'songs' }
   | { name: IdeasScreen; path: Path }
   | { name: 'buddies'; back: View }
+
+/** Where the rest reminder never shows: the calm parts, and things that shouldn't be interrupted. */
+const NO_REST: View['name'][] = [
+  'breathing',
+  'grounding',
+  'journal',
+  'study',
+  'routine',
+  'routine-goals',
+  'routines',
+  'voice-message',
+  'write-postcard',
+  'new-year',
+]
 
 function App() {
   return (
@@ -189,6 +204,7 @@ function SignedIn() {
   const songs = useQuery(api.songs.unseen)
   // Opened from the wake-up notification: ask right away.
   const [wakeForced, setWakeForced] = useState(openWakeUp)
+  const [resting, setResting] = useState(false)
   const go = (next: View) => {
     setView(next)
     window.scrollTo({ top: 0 })
@@ -218,6 +234,14 @@ function SignedIn() {
         onPick={(kind) => go({ name: 'new-year', kind })}
         onOpenBuddies={openBuddies}
         onClose={() => setInviting(false)}
+      />
+      <RestReminder
+        allowed={!NO_REST.includes(view.name)}
+        onShow={setResting}
+        // Resting while a video waits underneath: leave the videos.
+        onRest={() => {
+          if (view.name === 'funny-videos') go({ name: 'toolkit', path: 'self' })
+        }}
       />
     </>
   )
@@ -288,7 +312,7 @@ function SignedIn() {
       )
       break
     case 'funny-videos':
-      screen = <FunnyFeed onBack={() => go({ name: 'toolkit', path: 'self' })} onOpenBuddies={openBuddies} />
+      screen = <FunnyFeed resting={resting} onBack={() => go({ name: 'toolkit', path: 'self' })} onOpenBuddies={openBuddies} />
       break
     case 'share-video':
       screen = <ShareVideo onBack={() => go({ name: 'toolkit', path: 'give' })} />
