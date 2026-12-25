@@ -6,6 +6,7 @@ import type { Id } from '../../convex/_generated/dataModel'
 import { MAX_STICKERS, isStickerId } from '../../convex/stickers'
 import { strokesToBlob, type Stroke } from '../lib/drawing'
 import { compressPhoto } from '../lib/image'
+import { clearDraft, loadDraft, storeDraft } from '../lib/journalDraft'
 import { useStickerPlacer } from '../lib/useStickerPlacer'
 import { CornIcon } from './CornIcon'
 import { DrawingCanvas } from './DrawingCanvas'
@@ -37,7 +38,7 @@ export function Journal({ onBack }: { onBack: () => void }) {
   const [editing, setEditing] = useState(false)
   const swipe = useRef<{ x: number; y: number } | null>(null)
 
-  if (entries === undefined) return <main className="screen center muted">Loading…</main>
+  if (entries === undefined || me === undefined) return <main className="screen center muted">Loading…</main>
 
   const pages: Page[] = [{ kind: 'intro' }, ...entries.map((entry) => ({ kind: 'entry' as const, entry })), { kind: 'blank' }]
   const lastIndex = pages.length - 1
@@ -58,6 +59,7 @@ export function Journal({ onBack }: { onBack: () => void }) {
   if (editing) {
     return (
       <JournalEditor
+        owner={me?.username ?? ''}
         onCancel={() => setEditing(false)}
         onSaved={(id) => {
           setJumpTo(id)
@@ -241,12 +243,21 @@ function JournalPage({
 
 type Media = 'none' | 'sketch' | 'photo'
 
-function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (id: Id<'journalEntries'>) => void }) {
+function JournalEditor({
+  owner,
+  onCancel,
+  onSaved,
+}: {
+  owner: string
+  onCancel: () => void
+  onSaved: (id: Id<'journalEntries'>) => void
+}) {
   const add = useMutation(api.journal.add)
   const generateUploadUrl = useMutation(api.journal.generateUploadUrl)
   const [today] = useState(() => Date.now())
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
+  const [draft] = useState(() => loadDraft(owner))
+  const [title, setTitle] = useState(draft.title)
+  const [body, setBody] = useState(draft.body)
   const [media, setMedia] = useState<Media>('none')
   const [fullscreen, setFullscreen] = useState(false)
   const strokes = useRef<Stroke[]>([])
@@ -323,6 +334,7 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
       if (media === 'photo' && photo) photoId = await upload(photo.blob, 'image/jpeg')
       const placements = stickers.placements().map(({ id, x, y, r }) => ({ id, x, y, r }))
       const id = await add({ title: title.trim() || undefined, body, drawingId, photoId, stickers: placements })
+      clearDraft()
       onSaved(id)
     } catch {
       setError("Couldn't save this page. Check your connection and try again.")
@@ -405,6 +417,9 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
         <button type="button" className="link-button back" onClick={onCancel}>
           ← Back to journal
         </button>
+        {!stickers.trayOpen && (draft.title || draft.body) && (
+          <span className="muted small">Your unfinished page is still here</span>
+        )}
         {stickers.trayOpen && (
           <span className="muted small">{stickers.full ? `Page is full (${MAX_STICKERS})` : 'Drag a sticker onto the page'}</span>
         )}
@@ -423,7 +438,10 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
               className="page-title-input"
               value={title}
               maxLength={120}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitle(e.target.value)
+                storeDraft({ owner, title: e.target.value, body })
+              }}
               placeholder="Title (optional)"
               aria-label="Title"
             />
@@ -431,7 +449,10 @@ function JournalEditor({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
               className="page-textarea"
               value={body}
               maxLength={10000}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => {
+                setBody(e.target.value)
+                storeDraft({ owner, title, body: e.target.value })
+              }}
               placeholder="Dear journal…"
               aria-label="Entry"
               autoFocus
