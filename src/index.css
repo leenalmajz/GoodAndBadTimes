@@ -7056,3 +7056,99 @@ p.wake-status.muted {
   margin-left: auto;
   font-size: 1.3rem;
 }
+
+/* ---------- New Year postcard ---------- */
+
+.new-year-front {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ny-sky {
+  fill: #2b1a5e;
+}
+.ny-hill {
+  fill: #4a2a99;
+}
+.ny-words {
+  fill: #fff;
+  font-family: var(--hand);
+  font-size: 27px;
+  font-weight: 700;
+}
+.ny-year {
+  fill: #ffd54f;
+  font-size: 50px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+.ny-burst {
+  animation: ny-burst 3.2s ease-out infinite;
+}
+@keyframes ny-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+.envelope.new-year .env-back {
+  background: #3b2580;
+}
+.envelope.new-year .env-front {
+  background: linear-gradient(180deg, #5b3fa3, #46308c);
+}
+.envelope.new-year .env-flap {
+  background: linear-gradient(180deg, #7c5bd0, #6a49bd);
+}
+.envelope.new-year :is(.env-from, .env-cta) {
+  color: #ffe08a;
+}
+.post-overlay-envelope,
+.post-overlay-card {
+  width: 100%;
+  max-width: 360px;
+}
+/* Room above the envelope for its flap. */
+.post-overlay-envelope {
+  padding-top: min(38%, 130px);
+}
+.post-overlay-hint {
+  margin: 14px 0 0;
+  font-size: 0.9rem;
+  text-align: center;
+  color: #d9ccff;
+}
+.step-hidden {
+  display: none;
+}
+.review-item {
+  display: grid;
+  gap: 10px;
+}
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.review-head h2 {
+  margin: 0;
+}
+.review-head .link-button {
+  margin-left: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-burst {
+    animation: none;
+  }
+}

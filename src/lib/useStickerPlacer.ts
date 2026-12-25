@@ -68,7 +68,9 @@ export function useStickerPlacer<Side extends string = string>(max: number, side
   const placements = () =>
     placed.map(({ id, x, y, r, side: s }) => ({ id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, r, side: s }))
 
-  return { placed, drag, full, trayOpen, setTrayOpen, surfaceRef, trayRef, handlers, placements }
+  const clear = () => setPlaced([])
+
+  return { placed, clear, drag, full, trayOpen, setTrayOpen, surfaceRef, trayRef, handlers, placements }
 }
 
 export type StickerPlacer = ReturnType<typeof useStickerPlacer>

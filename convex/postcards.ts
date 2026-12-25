@@ -1,7 +1,10 @@
-import { v } from 'convex/values'
+import { type ObjectType, v } from 'convex/values'
+import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
-import { mutation, query } from './_generated/server'
+import { type MutationCtx, mutation, query } from './_generated/server'
 import { areLinked, characterOf, openState, requireUser, usernameOf } from './lib'
+import { NEW_YEAR, newYearSendable } from './newYearEvent'
+import { markNewYearSent } from './newYearInvites'
 import { creditSupport } from './weeklyGoals'
 import { MAX_STICKERS as MAX_CARD_STICKERS, isValidPlacement } from './stickers'
 
@@ -58,49 +61,76 @@ export const generateUploadUrl = mutation({
   },
 })
 
+/** What a postcard is made of, for every way of sending one. */
+export const postcardContent = {
+  message: v.optional(v.string()),
+  drawingId: v.optional(v.id('_storage')),
+  stickers: v.optional(v.array(cardSticker)),
+  design: v.optional(v.literal(NEW_YEAR.design)),
+}
+type PostcardContent = ObjectType<typeof postcardContent>
+
+/** Check a postcard and save it. Shared by sending one alone and together with a gift. */
+export async function insertPostcard(ctx: MutationCtx, me: Id<'users'>, toId: Id<'users'>, card: PostcardContent) {
+  const message = card.message?.trim() || undefined
+  const stickers = card.stickers ?? []
+  if (stickers.length > MAX_CARD_STICKERS || !stickers.every(isValidPlacement)) throw new Error('Invalid stickers')
+  if (card.design) {
+    if (!newYearSendable(Date.now())) throw new Error('This postcard is no longer available')
+    if (card.drawingId) throw new Error('This postcard already has a picture')
+  } else if (!message && !card.drawingId && stickers.length === 0) throw new Error('Write or draw something first')
+  if (message && message.length > MAX_MESSAGE) throw new Error('Message is too long')
+  if (toId === me || !(await areLinked(ctx, me, toId))) throw new Error('You can only send to your buddies')
+
+  if (card.drawingId) {
+    const file = await ctx.db.system.get('_storage', card.drawingId)
+    const okType = file?.contentType === 'image/png' || file?.contentType === 'image/jpeg'
+    if (!file || !okType || file.size > MAX_DRAWING_BYTES) throw new Error('Drawing could not be attached')
+  }
+
+  const recent = await ctx.db
+    .query('postcards')
+    .withIndex('by_from', (q) => q.eq('fromId', me).gte('_creationTime', Date.now() - DAY_MS))
+    .take(MAX_SENDS_PER_DAY)
+  if (recent.length >= MAX_SENDS_PER_DAY) throw new Error("You've sent a lot today. Try again tomorrow.")
+
+  const id = await ctx.db.insert('postcards', {
+    fromId: me,
+    toId,
+    message,
+    drawingId: card.drawingId,
+    stickers: stickers.length > 0 ? stickers : undefined,
+    design: card.design,
+  })
+  // "Support a buddy" is done for this week, wherever it was sent from.
+  await creditSupport(ctx, me)
+  return id
+}
+
 export const send = mutation({
-  args: {
-    toId: v.id('users'),
-    message: v.optional(v.string()),
-    drawingId: v.optional(v.id('_storage')),
-    stickers: v.optional(v.array(cardSticker)),
-  },
+  args: { toId: v.id('users'), ...postcardContent },
   returns: v.null(),
-  handler: async (ctx, args) => {
+  handler: async (ctx, { toId, ...card }) => {
     const me = await requireUser(ctx)
-    const message = args.message?.trim() || undefined
-    const stickers = args.stickers ?? []
-    if (stickers.length > MAX_CARD_STICKERS || !stickers.every(isValidPlacement)) throw new Error('Invalid stickers')
-    if (!message && !args.drawingId && stickers.length === 0) throw new Error('Write or draw something first')
-    if (message && message.length > MAX_MESSAGE) throw new Error('Message is too long')
-    if (args.toId === me || !(await areLinked(ctx, me, args.toId))) throw new Error('You can only send to your buddies')
-
-    if (args.drawingId) {
-      const file = await ctx.db.system.get('_storage', args.drawingId)
-      const okType = file?.contentType === 'image/png' || file?.contentType === 'image/jpeg'
-      if (!file || !okType || file.size > MAX_DRAWING_BYTES) throw new Error('Drawing could not be attached')
+    const id = await insertPostcard(ctx, me, toId, card)
+    // Regular postcards wait quietly for a hard day. A New Year card can be opened right away, so say so.
+    if (card.design) {
+      await markNewYearSent(ctx, me)
+      await ctx.scheduler.runAfter(0, internal.push.sendUserPush, {
+        userId: toId,
+        title: `🎆 ${await usernameOf(ctx, me)} sent you a New Year postcard`,
+        body: 'Open Purple Corn to see it.',
+        tag: `new-year-${id}`,
+      })
     }
-
-    const recent = await ctx.db
-      .query('postcards')
-      .withIndex('by_from', (q) => q.eq('fromId', me).gte('_creationTime', Date.now() - DAY_MS))
-      .take(MAX_SENDS_PER_DAY)
-    if (recent.length >= MAX_SENDS_PER_DAY) throw new Error("You've sent a lot today. Try again tomorrow.")
-
-    await ctx.db.insert('postcards', {
-      fromId: me,
-      toId: args.toId,
-      message,
-      drawingId: args.drawingId,
-      stickers: stickers.length > 0 ? stickers : undefined,
-    })
-    // "Support a buddy" is done for this week, wherever it was sent from.
-    await creditSupport(ctx, me)
     return null
   },
 })
 
-/** My envelopes, newest first. Content is only included once opened. */
+/**
+ * My envelopes, newest first. Content is only included once opened.
+ * The top-level canOpen is for regular postcards; each card says whether it can be opened now (New Year cards always can).
+ */
 export const inbox = query({
   args: {},
   returns: v.object({
@@ -113,6 +143,10 @@ export const inbox = query({
         fromName: v.string(),
         sentAt: v.number(),
         opened: v.boolean(),
+        canOpen: v.boolean(),
+        design: v.optional(v.literal(NEW_YEAR.design)),
+        // The gift it was sent with, once the card is open.
+        giftId: v.optional(v.id('gifts')),
         message: v.optional(v.string()),
         drawingUrl: v.optional(v.string()),
         stickers: v.array(cardSticker),
@@ -136,6 +170,9 @@ export const inbox = query({
           fromName: await usernameOf(ctx, c.fromId),
           sentAt: c._creationTime,
           opened,
+          canOpen: opened || c.design !== undefined || state.canOpen,
+          design: c.design,
+          giftId: opened ? c.giftId : undefined,
           message: opened ? c.message : undefined,
           drawingUrl: opened && c.drawingId ? ((await ctx.storage.getUrl(c.drawingId)) ?? undefined) : undefined,
           stickers: opened ? (c.stickers ?? []) : [],
@@ -167,7 +204,7 @@ export const unopenedCount = query({
   },
 })
 
-/** Open an envelope. Allowed only when the latest check-in is low enough. */
+/** Open an envelope. Allowed only when the latest check-in is low enough, or any time for a New Year card. */
 export const open = mutation({
   args: { postcardId: v.id('postcards') },
   returns: v.null(),
@@ -176,8 +213,10 @@ export const open = mutation({
     const card = await ctx.db.get('postcards', args.postcardId)
     if (!card || card.toId !== me) throw new Error('Postcard not found')
     if (card.openedAt !== undefined) return null
-    const state = await openState(ctx, me, OPEN_AT_OR_BELOW)
-    if (!state.canOpen) throw new Error('Postcards open when you are not feeling okay')
+    if (!card.design) {
+      const state = await openState(ctx, me, OPEN_AT_OR_BELOW)
+      if (!state.canOpen) throw new Error('Postcards open when you are not feeling okay')
+    }
     await ctx.db.patch('postcards', card._id, { openedAt: Date.now() })
     return null
   },

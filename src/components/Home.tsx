@@ -1,7 +1,7 @@
 import { useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
-import { URGENT_EMOTIONS } from '../emotions'
+import { needsSupport } from '../emotions'
 import type { Saved } from './CheckIn'
 import { MoodChart } from './MoodChart'
 import { KernelCount } from './Kernel'
@@ -46,8 +46,6 @@ export function Home({
   const goals = useQuery(api.goals.today, { tzOffset: tzOffset() })
   const morning = useQuery(api.wakeUp.myToday)
   const shop = useQuery(api.kernels.shop)
-  const needsSupport =
-    saved !== null && (saved.score < 20 || saved.emotions.some((e) => URGENT_EMOTIONS.has(e)))
 
   return (
     <main className="screen checkin">
@@ -70,7 +68,7 @@ export function Home({
         </section>
       )}
 
-      {needsSupport && (
+      {needsSupport(saved) && (
         <section className="card support-card">
           <h2>You don't have to get through this alone</h2>
           <p>

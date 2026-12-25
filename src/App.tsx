@@ -11,14 +11,16 @@ import { CheckIn, type Saved } from './components/CheckIn'
 import { ChooseCharacter } from './components/ChooseCharacter'
 import { CornButton } from './components/CornButton'
 import { FunnyFeed } from './components/FunnyFeed'
-import { GiftReveal } from './components/GiftReveal'
 import { HugReveal } from './components/HugReveal'
 import { Gifts } from './components/Gifts'
 import { Home, type Path } from './components/Home'
 import { IdeasAdmin, MyIdeas, WriteIdea, type IdeasScreen } from './components/Ideas'
 import { Journal } from './components/Journal'
+import { NewYearInvite, type NewYearKind } from './components/NewYearInvite'
+import { NewYearSend } from './components/NewYearSend'
 import { OpenPost } from './components/OpenPost'
 import { OpenVoices } from './components/OpenVoices'
+import { type GiftMode, PostReveal } from './components/PostReveal'
 import { SendGift } from './components/SendGift'
 import { SendHug } from './components/SendHug'
 import { SendSong } from './components/SendSong'
@@ -34,6 +36,8 @@ import { Shop } from './components/Shop'
 import { SignIn } from './components/SignIn'
 import { Toolkit } from './components/Toolkit'
 import { WritePostcard } from './components/WritePostcard'
+import type { Id } from '../convex/_generated/dataModel'
+import { needsSupport } from './emotions'
 
 // The puzzle engines are only downloaded when someone opens Mini games.
 const MiniGames = lazy(() => import('./components/MiniGames').then((m) => ({ default: m.MiniGames })))
@@ -59,6 +63,7 @@ type View =
   | { name: 'mini-games' }
   | { name: 'gifts' }
   | { name: 'send-gift'; back?: View }
+  | { name: 'new-year'; kind: NewYearKind; toId?: Id<'users'>; followUp?: boolean }
   | { name: 'send-hug' }
   | { name: 'send-song' }
   | { name: 'songs' }
@@ -122,12 +127,17 @@ function readWakeUp(): boolean {
 }
 const openWakeUp = readWakeUp()
 
+// The New Year notification opens /check-in, which is where the app starts anyway: just put the address back.
+if (typeof window !== 'undefined' && window.location.pathname === '/check-in') window.history.replaceState(null, '', '/')
+
 function SignedIn() {
   const [view, setView] = useState<View>(
     sharedSong !== null ? { name: 'send-song' } : openJournal ? { name: 'journal' } : { name: 'checkin' },
   )
   const [saved, setSaved] = useState<Saved | null>(null)
   const [checkedIn, setCheckedIn] = useState(false)
+  // After a check-in: the New Year invitation may show (not when they need support themselves).
+  const [inviting, setInviting] = useState(false)
   const logMood = useMutation(api.moodLogs.log)
   const [quickSaving, setQuickSaving] = useState(quickCheckIn !== null)
   // Saves the shortcut's check-in once, then shows "Checked in". On failure, the normal check-in opens.
@@ -139,6 +149,7 @@ function SignedIn() {
       .then(() => {
         setSaved({ score, emotions: [] })
         setCheckedIn(true)
+        setInviting(!needsSupport({ score, emotions: [] }))
         setView({ name: 'home' })
       })
       .catch(() => setView({ name: 'checkin' }))
@@ -147,18 +158,29 @@ function SignedIn() {
   const me = useQuery(api.users.me)
   const overview = useQuery(api.buddies.overview)
   const pendingRequests = overview?.buddies.filter((b) => b.state === 'incoming').length ?? 0
-  // Wrapped gifts pop up as soon as the app opens, unless put off with "Later".
+  // New Year postcards, then wrapped gifts, pop up as soon as the app opens, unless put off with "Later".
+  const post = useQuery(api.postcards.inbox)
   const gifts = useQuery(api.gifts.inbox)
-  const [giftsLater, setGiftsLater] = useState(false)
+  const [giftMode, setGiftMode] = useState<GiftMode>({ show: 'auto' })
   // Unseen hugs show full screen (above gifts) the next time the app opens.
   const hugs = useQuery(api.hugs.unseen)
   // Songs too, after hugs.
   const songs = useQuery(api.songs.unseen)
   // Opened from the wake-up notification: ask right away.
   const [wakeForced, setWakeForced] = useState(openWakeUp)
+  const go = (next: View) => {
+    setView(next)
+    window.scrollTo({ top: 0 })
+  }
+  const home = () => go(checkedIn ? { name: 'home' } : { name: 'checkin' })
+  const openBuddies = () => go({ name: 'buddies', back: view.name === 'buddies' ? view.back : view })
+
   const giftReveal = (
     <>
-      <GiftReveal gifts={gifts ?? []} hidden={giftsLater} onLater={() => setGiftsLater(true)} />
+      {/* Both loaded first, so a gift never jumps ahead of its postcard. */}
+      {post && gifts && (
+        <PostReveal cards={post.cards} me={post.me} gifts={gifts} giftMode={giftMode} onGiftMode={setGiftMode} />
+      )}
       <SongReveal songs={songs ?? []} />
       <HugReveal hugs={hugs ?? []} />
       <StepReveal />
@@ -166,15 +188,14 @@ function SignedIn() {
       <SleepyBuddy />
       <WakePrompt forced={wakeForced} onClose={() => setWakeForced(false)} />
       <AppPrompts />
+      <NewYearInvite
+        active={inviting && view.name === 'home'}
+        onPick={(kind) => go({ name: 'new-year', kind })}
+        onOpenBuddies={openBuddies}
+        onClose={() => setInviting(false)}
+      />
     </>
   )
-
-  const go = (next: View) => {
-    setView(next)
-    window.scrollTo({ top: 0 })
-  }
-  const home = () => go(checkedIn ? { name: 'home' } : { name: 'checkin' })
-  const openBuddies = () => go({ name: 'buddies', back: view.name === 'buddies' ? view.back : view })
 
   // A new user picks their character before anything else.
   if (me && !me.hasCharacter) return <ChooseCharacter />
@@ -188,6 +209,7 @@ function SignedIn() {
           onDone={(result) => {
             setSaved(result)
             setCheckedIn(true)
+            setInviting(result !== null && !needsSupport(result))
             go({ name: 'home' })
           }}
         />
@@ -240,10 +262,24 @@ function SignedIn() {
       screen = <ShareVideo onBack={() => go({ name: 'toolkit', path: 'give' })} />
       break
     case 'open-post':
-      screen = <OpenPost onBack={() => go({ name: 'toolkit', path: 'self' })} />
+      screen = (
+        <OpenPost
+          onBack={() => go({ name: 'toolkit', path: 'self' })}
+          onOpenGift={(first) => {
+            setGiftMode({ show: 'all', first })
+            go({ name: 'gifts' })
+          }}
+        />
+      )
       break
     case 'write-postcard':
-      screen = <WritePostcard onBack={() => go(view.back ?? { name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
+      screen = (
+        <WritePostcard
+          onBack={() => go(view.back ?? { name: 'toolkit', path: 'give' })}
+          onOpenBuddies={openBuddies}
+          onAddGift={(toId) => go({ name: 'new-year', kind: 'gift', toId, followUp: true })}
+        />
+      )
       break
     case 'open-voices':
       screen = <OpenVoices onBack={() => go({ name: 'toolkit', path: 'self' })} />
@@ -268,7 +304,7 @@ function SignedIn() {
       )
       break
     case 'gifts':
-      screen = <Gifts onBack={() => go({ name: 'toolkit', path: 'self' })} onUnwrap={() => setGiftsLater(false)} />
+      screen = <Gifts onBack={() => go({ name: 'toolkit', path: 'self' })} onUnwrap={() => setGiftMode({ show: 'all' })} />
       break
     case 'send-hug':
       screen = <SendHug onBack={() => go({ name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
@@ -287,6 +323,19 @@ function SignedIn() {
       break
     case 'send-gift':
       screen = <SendGift onBack={() => go(view.back ?? { name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
+      break
+    case 'new-year':
+      screen = (
+        <NewYearSend
+          key={`${view.kind}-${view.toId ?? ''}`}
+          kind={view.kind}
+          toId={view.toId}
+          followUp={view.followUp}
+          onBack={home}
+          onOpenBuddies={openBuddies}
+          onAddOther={(kind, toId) => go({ name: 'new-year', kind, toId, followUp: true })}
+        />
+      )
       break
     case 'write-idea': {
       const { path } = view

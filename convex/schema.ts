@@ -155,9 +155,22 @@ export default defineSchema({
       ),
     ),
     openedAt: v.optional(v.number()),
+    // A ready-made front instead of a drawing (convex/newYearEvent.ts). These open any time, not only on hard days.
+    design: v.optional(v.literal('new-year-2027')),
+    // Sent together with this gift, in one go.
+    giftId: v.optional(v.id('gifts')),
   })
     .index('by_to', ['toId'])
     .index('by_from', ['fromId']),
+
+  // The New Year event, one row per person: when they were last invited (their local date), when the
+  // notification went out, and when they first sent something from it (which ends the invitations).
+  newYearInvites: defineTable({
+    userId: v.id('users'),
+    shownOn: v.optional(v.string()),
+    pushedAt: v.optional(v.number()),
+    sentAt: v.optional(v.number()),
+  }).index('by_user', ['userId']),
 
   // Recorded or uploaded video messages for one buddy. Revealed when opened.
   // Voice messages (older ones are video): saved for the receiver's hardest moments.
@@ -194,6 +207,8 @@ export default defineSchema({
     fileKind: v.union(v.literal('pdf'), v.literal('image')),
     openedAt: v.optional(v.number()),
     usedAt: v.optional(v.number()),
+    // Sent together with this postcard, in one go.
+    postcardId: v.optional(v.id('postcards')),
   })
     .index('by_to', ['toId'])
     .index('by_from', ['fromId']),

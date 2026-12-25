@@ -10,7 +10,18 @@ type Gift = FunctionReturnType<typeof api.gifts.inbox>[number]
 const OPEN_MS = 900
 
 /** Full-screen "you got a gift" moment: a wrapped box, then the voucher rising out of it. */
-export function GiftReveal({ gifts, hidden, onLater }: { gifts: Gift[]; hidden: boolean; onLater: () => void }) {
+export function GiftReveal({
+  gifts,
+  hidden,
+  onLater,
+  onDone,
+}: {
+  gifts: Gift[]
+  hidden: boolean
+  onLater: () => void
+  /** An unwrapped gift was put away. */
+  onDone: () => void
+}) {
   const open = useMutation(api.gifts.open)
   const [opening, setOpening] = useState<Id<'gifts'> | null>(null)
   const [revealed, setRevealed] = useState<Id<'gifts'> | null>(null)
@@ -36,7 +47,10 @@ export function GiftReveal({ gifts, hidden, onLater }: { gifts: Gift[]; hidden: 
         </div>
         <div className="gift-overlay-actions">
           {shown.fileUrl && shown.fileKind && <OpenVoucherButton url={shown.fileUrl} kind={shown.fileKind} />}
-          <button type="button" className="secondary" onClick={() => setRevealed(null)}>
+          <button type="button" className="secondary" onClick={() => {
+              setRevealed(null)
+              onDone()
+            }}>
             {more > 0 ? `Next gift (${more} more) 🎁` : 'Keep it in my Gifts'}
           </button>
           <p className="muted small center-text">You can find it any time under Get support → Gifts.</p>

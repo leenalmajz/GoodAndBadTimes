@@ -23,6 +23,11 @@ export const LIGHTER_EMOTIONS = ['Calm', 'Hopeful', 'Loved', 'Grateful', 'Conten
 /** Emotions that should surface support resources straight away. */
 export const URGENT_EMOTIONS = new Set<string>(['Self-harm urges', 'Hopeless', 'Panic'])
 
+/** A check-in low or urgent enough to point to support first. */
+export function needsSupport(saved: { score: number; emotions: string[] } | null): boolean {
+  return saved !== null && (saved.score < 20 || saved.emotions.some((e) => URGENT_EMOTIONS.has(e)))
+}
+
 /** The ten mood levels, worst first. Each has its own face (src/components/MoodPortrait.tsx). */
 export const MOOD_LEVELS = [
   "Can't take it anymore", // 0
