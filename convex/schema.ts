@@ -406,6 +406,8 @@ export default defineSchema({
     guestId: v.id('users'),
     status: v.union(v.literal('invited'), v.literal('together'), v.literal('ended')),
     room: studyRoom,
+    // Where the host sits; the guest has the seat next to it. Missing: the first one.
+    seat: v.optional(v.number()),
     plan: studyPlan,
     mode: studyMode,
     round: v.number(),

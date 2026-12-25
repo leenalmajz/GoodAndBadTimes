@@ -6942,6 +6942,14 @@ button.week-goal {
 .scene {
   animation: scene-in 0.45s ease-out;
 }
+/* Phones: the picture fades out behind the timer. */
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 70px;
+  background: linear-gradient(transparent, #2a1712);
+}
 @keyframes scene-in {
   from {
     opacity: 0;
@@ -6955,15 +6963,114 @@ button.week-goal {
   height: 100%;
   pointer-events: none;
 }
-.scene-night {
+/* The Room: the whole painting, as big as it takes to fill the screen, with our table (--x) in the middle */
+.scene {
+  container-type: size;
+}
+.scene-stage {
+  --w: max(100cqw, 177.78cqh);
+  --h: calc(var(--w) * 0.5625);
   position: absolute;
-  inset: 0;
-  background: rgb(24 14 58 / 30%);
+  width: var(--w);
+  height: var(--h);
+  left: clamp(100cqw - var(--w), 50cqw - var(--w) * var(--x), 0px);
+  top: clamp(100cqh - var(--h), 50cqh - var(--h) * 0.7, 0px);
+}
+/* Choosing a seat: the same painting, to move sideways with a finger */
+.scene.picking {
+  bottom: 0;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.scene.picking::-webkit-scrollbar,
+.scene.picking::after {
+  display: none;
+}
+.scene.picking .scene-stage {
+  left: 0;
+}
+.study-seat {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin: -21px 0 0 -21px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #7c4df0;
+  color: #fff;
+  box-shadow: 0 3px 10px rgb(20 8 30 / 45%);
+}
+.study-seat::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: 50%;
+  background: #c4a8ff;
+  animation: study-seat 2.2s ease-out infinite;
+}
+@keyframes study-seat {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+.study-seat:focus-visible {
+  outline: 3px solid #ffe14a;
+  outline-offset: 2px;
+}
+.study-seat-question {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 52px;
+  max-width: 100%;
+  padding: 6px 20px;
+  border-radius: 999px;
+  background: #1e1533f0;
+  border: 1.5px solid #ffffff26;
+}
+.study-seat-question h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: inherit;
+}
+.study-seat-question p {
+  margin: 1px 0 0;
+  font-size: 0.85rem;
+  text-align: center;
+  color: #cfc3ea;
+}
+/* What's drawn in front gets the light of the painting */
+.scene[data-light='lit'] .scene-front {
+  filter: brightness(0.86) sepia(0.14);
+}
+.scene[data-light='dark'] .scene-front {
+  filter: brightness(0.56) saturate(0.85);
 }
 .scene-rain {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  -webkit-mask: var(--glass) var(--glass-at, 0 0) / var(--glass-size, 100% 100%);
+  mask: var(--glass) var(--glass-at, 0 0) / var(--glass-size, 100% 100%);
+}
+.scene-rain.part {
+  --side: max(100cqw, 100cqh);
+  inset: auto;
+  width: var(--side);
+  height: var(--side);
+  left: calc((100cqw - var(--side)) / 2);
+  top: calc((100cqh - var(--side)) / 2);
 }
 .scene-rain i {
   position: absolute;
@@ -7006,20 +7113,6 @@ button.week-goal {
     transform: translateY(-6px);
   }
 }
-.scene-fire {
-  animation: scene-fire 1.1s ease-in-out infinite alternate;
-}
-@keyframes scene-fire {
-  40% {
-    opacity: 0.82;
-  }
-  70% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.88;
-  }
-}
 .scene-clock,
 .scene-clock-label {
   text-anchor: middle;
@@ -7038,8 +7131,8 @@ button.week-goal {
   .scene-rain i,
   .scene-person,
   .study[data-mode='break'] .scene-person,
-  .scene-steam,
-  .scene-fire {
+  .study-seat::before,
+  .scene-steam {
     animation: none;
   }
 }
@@ -7285,11 +7378,20 @@ button.week-goal {
     bottom: 120px;
   }
 }
+/* Phones: the Room ends higher, so that our table stands above the timer. */
+@media (max-width: 899px) {
+  .scene[data-view='room'] {
+    bottom: 190px;
+  }
+}
 /* Computers: the timer goes to the corner, next to the table instead of on it. */
 @media (min-width: 900px) {
   .scene,
   .study-tap {
     bottom: 0;
+  }
+  .scene::after {
+    display: none;
   }
   .study-bottom {
     left: auto;
@@ -7297,6 +7399,13 @@ button.week-goal {
     bottom: 24px;
     transform: none;
     width: 380px;
+  }
+  .study-seat-question p {
+    display: none;
+  }
+  .study[data-timer='left'] .study-bottom {
+    left: 24px;
+    right: auto;
   }
 }
 .study-sheet-backdrop {

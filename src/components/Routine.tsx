@@ -113,7 +113,7 @@ export function Routine({
             aria-pressed={rain}
             onClick={() => {
               setRain(!rain)
-              setAmbience({ rain: !rain, fire: false })
+              setAmbience(!rain)
             }}
           >
             🌧️ Rain

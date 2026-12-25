@@ -13,6 +13,10 @@ export const studyPlan = v.object({
 export type StudyMode = Infer<typeof studyMode>
 export type StudyPlan = Infer<typeof studyPlan>
 
+/** Seats are numbered two to a table (src/components/study/seats.ts), so this is the one next to a seat. */
+export const nextSeat = (seat: number) => seat ^ 1
+export const isSeat = (seat: number) => Number.isInteger(seat) && seat >= 0 && seat < 8
+
 /** The full length of a part, in seconds. */
 export const lengthOf = (plan: StudyPlan, mode: StudyMode) => plan[mode] * 60
 
