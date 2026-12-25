@@ -75,6 +75,7 @@ export function DeleteAccount({ username }: { username: string }) {
                   Type <strong>{username}</strong> to confirm
                 </span>
                 <input
+                  type="text"
                   value={typed}
                   onChange={(e) => setTyped(e.target.value)}
                   autoCapitalize="none"
