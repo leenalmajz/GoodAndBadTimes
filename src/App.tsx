@@ -171,6 +171,14 @@ function readEveningRoutine(): boolean {
 }
 const openEvening = readEveningRoutine()
 
+/** The goal reminder opens /goals. Read it once at launch, then put the address back to /. */
+function readGoals(): boolean {
+  if (typeof window === 'undefined' || window.location.pathname !== '/goals') return false
+  window.history.replaceState(null, '', '/')
+  return true
+}
+const openGoals = readGoals()
+
 /** The New Year notification opens /new-year. Read it once at launch, then put the address back to /. */
 function readNewYear(): boolean {
   if (typeof window === 'undefined' || window.location.pathname !== '/new-year') return false
@@ -187,7 +195,9 @@ function SignedIn() {
         ? { name: 'journal' }
         : openEvening
           ? { name: 'routine', kind: 'evening' }
-          : { name: 'checkin' },
+          : openGoals
+            ? { name: 'board' }
+            : { name: 'checkin' },
   )
   const [saved, setSaved] = useState<Saved | null>(null)
   const [checkedIn, setCheckedIn] = useState(false)
@@ -313,7 +323,7 @@ function SignedIn() {
     case 'board':
       screen = (
         <Board
-          onBack={() => go({ name: 'home' })}
+          onBack={home}
           onShop={() => go({ name: 'shop' })}
           onSupport={(name: SupportScreen) => go({ name, back: { name: 'board' } })}
           onStudy={() => go({ name: 'study' })}

@@ -87,7 +87,7 @@ export function WakeUpCard({ onStartMorning }: { onStartMorning: () => void }) {
   }
 
   return (
-    <div className="wake-card">
+    <div className="fold">
       <button type="button" className="row" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span className="row-icon tint-gold" aria-hidden="true">
           <AlarmClock size={24} />
@@ -100,7 +100,7 @@ export function WakeUpCard({ onStartMorning }: { onStartMorning: () => void }) {
       </button>
 
       {open && (
-        <div className="wake-body">
+        <div className="fold-body">
           {status}
           {(today?.answer === 'on_time' || today?.answer === 'late') && routine?.onToday && !routine.run?.finished && (
             <button type="button" className="secondary" onClick={onStartMorning}>

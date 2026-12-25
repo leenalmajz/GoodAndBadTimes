@@ -9,6 +9,7 @@ import { useNow } from '../lib/useNow'
 import { useToday } from '../lib/useToday'
 import { CornMap } from './CornMap'
 import { Kernel, KernelCount } from './Kernel'
+import { LastWeek } from './LastWeek'
 import { Row } from './Row'
 import { TodayGoals } from './TodayGoals'
 import { WakeUpCard } from './WakeUpCard'
@@ -105,6 +106,7 @@ export function Board({
           <WeeklyGoals onSupport={onSupport} />
 
           <section className="card rows">
+            <LastWeek />
             <WakeUpCard onStartMorning={onStartMorning} />
             <Row
               icon={<Timer size={24} />}

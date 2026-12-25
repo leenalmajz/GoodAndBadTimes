@@ -5956,6 +5956,7 @@ button.gift-stage .giftbox:not(.opening) {
   font-weight: 700;
   transition: background 0.2s, border-color 0.2s;
 }
+.goal-tick[data-done='true'] .goal-box,
 .goal-tick[aria-pressed='true'] .goal-box {
   border-color: var(--purple);
   background: var(--purple);
@@ -6077,6 +6078,39 @@ button.gift-stage .giftbox:not(.opening) {
 }
 .goal-panel-actions > button {
   min-height: 44px;
+}
+
+.goal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.goal-form > .goal-add-button {
+  align-self: flex-end;
+  min-height: 44px;
+}
+.goal-editor {
+  flex: 1;
+  min-width: 0;
+}
+.goal-delete {
+  margin-right: auto;
+  color: var(--danger);
+}
+.goal-pencil {
+  flex: none;
+  color: var(--purple-dark);
+}
+.chip-times {
+  color: var(--muted);
+}
+.forgotten {
+  align-self: flex-start;
+  min-height: 44px;
+  font-size: 0.92rem;
+}
+.forgotten-title {
+  margin: 0;
 }
 
 /* The Goals page: the map around the character, its name, and today's kernels */
@@ -6431,20 +6465,20 @@ button.gift-stage .giftbox:not(.opening) {
   }
 }
 
-/* Wake-up time: a row that opens */
-.wake-card {
+/* A row that opens (wake-up time, last week) */
+.fold {
   border-bottom: 1px solid var(--line);
 }
-.wake-card .row-go {
+.fold .row-go {
   transition: transform 0.2s;
 }
-.wake-card .row[aria-expanded='true'] .row-go {
+.fold .row[aria-expanded='true'] .row-go {
   transform: rotate(90deg);
 }
-.wake-body .toggle-row strong {
+.fold-body .toggle-row strong {
   display: block;
 }
-.wake-body {
+.fold-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -6598,6 +6632,7 @@ p.wake-status.muted {
   font-size: 0.9rem;
 }
 .shop-button {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -6639,6 +6674,35 @@ p.wake-status.muted {
   gap: 12px;
   min-height: 64px;
   padding: 8px 0;
+}
+button.week-goal {
+  width: 100%;
+  border: none;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.week-changing {
+  padding: 12px 0;
+}
+.last-week {
+  margin: 0;
+  padding: 0 16px 12px;
+  list-style: none;
+}
+.last-week li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+}
+.last-week li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.last-week li > :last-child {
+  flex: none;
 }
 .week-ring {
   position: relative;

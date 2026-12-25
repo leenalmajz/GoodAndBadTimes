@@ -66,6 +66,30 @@ export async function settleDay(ctx: MutationCtx, userId: Id<'users'>, day: numb
 }
 
 /**
+ * After a goal of an already finished day was ticked late: count that day again and give its kernels if they're
+ * earned now. Nothing already given is taken back.
+ */
+export async function recountDay(ctx: MutationCtx, userId: Id<'users'>, day: number) {
+  const result = await ctx.db
+    .query('dayResults')
+    .withIndex('by_user_and_day', (q) => q.eq('userId', userId).eq('day', day))
+    .first()
+  if (!result) return await settleDay(ctx, userId, day)
+  const goals = await ctx.db
+    .query('goals')
+    .withIndex('by_user_and_day', (q) => q.eq('userId', userId).eq('day', day))
+    .take(200)
+  const done = goals.filter((g) => g.doneAt !== undefined).length
+  const kernels = goalKernelsFor(done, goals.length)
+  await ctx.db.patch('dayResults', result._id, {
+    done,
+    total: goals.length,
+    kernels: Math.max(result.kernels, kernels),
+  })
+  if (kernels > 0) await award(ctx, userId, { key: `goals:${day}`, reason: 'goals', amount: kernels, day })
+}
+
+/**
  * When the app opens: write the results of the last few days that ended with goals left, so
  * yesterday's result shows this morning. Only the latest one is shown; older ones count quietly.
  * Also remembers the time zone, for server-side "this week".
