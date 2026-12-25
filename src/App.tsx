@@ -10,6 +10,7 @@ import { Grounding } from './components/Grounding'
 import { Buddies } from './components/Buddies'
 import { CheckIn, type Saved } from './components/CheckIn'
 import { ChooseCharacter } from './components/ChooseCharacter'
+import { Connecting } from './components/Connecting'
 import { CornButton } from './components/CornButton'
 import { FunnyFeed } from './components/FunnyFeed'
 import { HugReveal } from './components/HugReveal'
@@ -97,7 +98,7 @@ function App() {
   return (
     <ErrorBoundary>
       <AuthLoading>
-        <div className="screen center muted">Loading…</div>
+        <Connecting />
       </AuthLoading>
       <Unauthenticated>
         <SignIn />
