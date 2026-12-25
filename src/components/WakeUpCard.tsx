@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from 'convex/react'
+import { AlarmClock, ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { WEEKDAYS, minuteToTime, timeToMinute } from '../lib/clockTime'
@@ -18,7 +19,7 @@ function everydayTime(times: (number | null)[]) {
   return first !== null && first !== undefined && times.every((t) => t === first) ? first : null
 }
 
-/** On the Corn Path, folded by default: how this morning went, and the wake-up time (every day, or per weekday). */
+/** A row on the Goals page, folded by default: how this morning went, and the wake-up time (every day, or per weekday). */
 export function WakeUpCard({ onStartMorning }: { onStartMorning: () => void }) {
   const schedule = useQuery(api.wakeUp.mySchedule)
   const today = useQuery(api.wakeUp.myToday)
@@ -86,19 +87,20 @@ export function WakeUpCard({ onStartMorning }: { onStartMorning: () => void }) {
   }
 
   return (
-    <section className="card wake-card">
-      <button type="button" className="wake-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span>
-          <h2>⏰ Wake-up time</h2>
-          <span className="muted small">{summary}</span>
+    <div className="wake-card">
+      <button type="button" className="row" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className="row-icon tint-gold" aria-hidden="true">
+          <AlarmClock size={24} />
         </span>
-        <span className="wake-chevron" aria-hidden="true">
-          ›
+        <span className="row-text">
+          <strong>Wake-up time</strong>
+          <span className="row-sub">{summary}</span>
         </span>
+        <ChevronRight className="row-go" size={20} aria-hidden="true" />
       </button>
 
       {open && (
-        <>
+        <div className="wake-body">
           {status}
           {(today?.answer === 'on_time' || today?.answer === 'late') && routine?.onToday && !routine.run?.finished && (
             <button type="button" className="secondary" onClick={onStartMorning}>
@@ -180,8 +182,8 @@ export function WakeUpCard({ onStartMorning }: { onStartMorning: () => void }) {
               </button>
             </>
           )}
-        </>
+        </div>
       )}
-    </section>
+    </div>
   )
 }

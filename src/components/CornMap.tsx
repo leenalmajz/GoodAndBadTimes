@@ -8,6 +8,9 @@ import { KernelShape } from './Kernel'
 /** Keep the little popup inside the map. */
 const popX = (x: number, width: number) => Math.max(width / 2 + 6, Math.min(MAP_W - width / 2 - 6, x))
 
+/** How much of the map's height shows around the character, unless the whole map is open. */
+const CLOSE_H = 210
+
 /** For screen readers: "2 of 3 kernels". */
 function earnedText(day: DayKernels) {
   const kernels = dailyOf(day)
@@ -15,7 +18,7 @@ function earnedText(day: DayKernels) {
 }
 
 /**
- * One map of the Corn Path, with the character on its square. Tapping a square already stepped on
+ * One map, with the character on its square: the part around it, or the whole map. Tapping a square already stepped on
  * shows a little popup above it with that day's kernels.
  */
 export function CornMap({
@@ -23,11 +26,13 @@ export function CornMap({
   character,
   accessory,
   steps,
+  whole,
 }: {
   square: number
   character: number
   accessory: string | null
   steps: ({ square: number } & DayKernels)[]
+  whole: boolean
 }) {
   const [open, setOpen] = useState<number | null>(null)
   const map = mapOf(square)
@@ -35,11 +40,14 @@ export function CornMap({
   const openDay = open === null ? undefined : days.get(open)
   const spot = (i: number) => ({ x: map.spots[i][0], y: map.spots[i][1] })
   const me = spot(map.day)
+  const height = whole ? MAP_H : CLOSE_H
+  // The character stands above its square, so a little more room goes above.
+  const top = whole ? 0 : Math.max(0, Math.min(MAP_H - CLOSE_H, me.y - CLOSE_H * 0.62))
 
   return (
     <svg
       className={`corn-map map-${map.theme}`}
-      viewBox={`0 0 ${MAP_W} ${MAP_H.toFixed(1)}`}
+      viewBox={`0 ${top.toFixed(1)} ${MAP_W} ${height.toFixed(1)}`}
       role="group"
       aria-label={`${map.name}: day ${map.day} of ${MAP_DAYS}`}
     >
@@ -49,6 +57,7 @@ export function CornMap({
       {Array.from({ length: MAP_DAYS + 1 }, (_, i) => {
         const abs = map.first + i
         const p = spot(i)
+        if (p.y < top - 20 || p.y > top + height + 20) return null
         const bonus = i > 0 && i < MAP_DAYS && isBonusSquare(abs)
         const passed = abs <= square
         const isFinish = i === MAP_DAYS
@@ -94,20 +103,38 @@ export function CornMap({
         <CharacterFigure character={character} accessory={accessory} />
       </g>
       {open !== null && openDay && (
-        <SquarePop x={spot(open - map.first).x} y={spot(open - map.first).y} day={open - map.first} kernels={openDay} />
+        <SquarePop
+          top={top}
+          x={spot(open - map.first).x}
+          y={spot(open - map.first).y}
+          day={open - map.first}
+          kernels={openDay}
+        />
       )}
     </svg>
   )
 }
 
 /** The popup above a tapped square: its day and the kernels earned that day. */
-function SquarePop({ x, y, day, kernels }: { x: number; y: number; day: number; kernels: DayKernels }) {
+function SquarePop({
+  top,
+  x,
+  y,
+  day,
+  kernels,
+}: {
+  top: number
+  x: number
+  y: number
+  day: number
+  kernels: DayKernels
+}) {
   const all = dailyOf(kernels)
   // Wide enough for its kernels, 24 apart.
   const width = Math.max(112, all.length * 24 + 16)
   const left = popX(x, width)
-  // Near the top of the map it opens below its square instead.
-  const below = y < 90
+  // Near the top of what shows it opens below its square instead.
+  const below = y - top < 90
   const tip = below ? y + 18 : y - 18
   const base = below ? tip + 10 : tip - 10
   const edge = below ? base - 0.8 : base + 0.8
@@ -116,7 +143,7 @@ function SquarePop({ x, y, day, kernels }: { x: number; y: number; day: number; 
       <g transform={`translate(${left} ${below ? base + 55 : base + 7})`}>
         <rect x={-width / 2} y="-56" width={width} height="50" rx="12" />
         <text className="square-pop-title" y="-41">
-          Day {day} · {all.filter((k) => k.earned).length}/{all.length}
+          Day {day}
         </text>
         {all.map((k, i) => (
           <g key={k.label} transform={`translate(${(i - (all.length - 1) / 2) * 24} -20) scale(0.62)`}>

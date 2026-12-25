@@ -67,7 +67,7 @@ export function DeleteAccount({ username }: { username: string }) {
               <h2>Delete your account?</h2>
               <p className="muted">This can't be undone. These are deleted for good:</p>
               <ul className="prompt-list">
-                <li>💜 your check-ins, journal, goals and Corn Path</li>
+                <li>💜 your check-ins, journal, goals and map</li>
                 <li>💌 everything your buddies sent you, also vouchers you haven't used</li>
                 <li>👥 your buddy connections, username and passkey</li>
               </ul>

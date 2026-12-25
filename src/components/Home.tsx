@@ -19,8 +19,8 @@ export type Path = 'self' | 'give'
 
 type Goals = FunctionReturnType<typeof api.goals.today>
 
-/** One line under "Your Corn Path": the square, today's goals, and a sun for waking up on time. */
-function cornPathLine(goals: Goals | undefined, wokeOnTime: boolean) {
+/** One line under "Your goals": the square, today's goals, and a sun for waking up on time. */
+function goalsLine(goals: Goals | undefined, wokeOnTime: boolean) {
   const parts: string[] = []
   if (goals) {
     const done = goals.goals.filter((g) => g.done).length
@@ -118,10 +118,10 @@ export function Home({
       <section className="card rows">
         <Row
           icon={<RoutineCob done={done} total={goals?.goals.length ?? 0} size={50} />}
-          title="Your Corn Path"
+          title="Your goals"
           sub={
             <>
-              {cornPathLine(goals, morning?.answer === 'on_time')}
+              {goalsLine(goals, morning?.answer === 'on_time')}
               {shop && (
                 <>
                   {' · '}

@@ -346,7 +346,7 @@ export function StudyRoom({ onBack }: { onBack: () => void }) {
 
       <header className="study-top">
         <button type="button" className="study-chip" onClick={onBack}>
-          ← Corn Path
+          ← Goals
         </button>
         <div className="study-title">
           <h1>{room.name}</h1>

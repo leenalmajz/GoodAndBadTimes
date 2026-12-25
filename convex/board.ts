@@ -11,7 +11,7 @@ import { routineKernels } from './routines'
 /** How many of the latest squares the map can show a day's kernels for (one map, start to finish). */
 const MAP_STEPS = 22
 
-/** Step forward one square: once a day, the first time the Corn Path is opened that day. */
+/** Step forward one square: once a day, the first time the Goals page is opened that day. */
 export const visit = mutation({
   args: { tzOffset: v.number() },
   returns: v.null(),
@@ -35,11 +35,10 @@ export const visit = mutation({
   },
 })
 
-/** Kernels for a day's goals: 1 for half of them done, 2 for three quarters. */
+/** Kernels for a day's goals: 1 once three quarters of them are done. The app never shows the share. */
 export function goalKernelsFor(done: number, total: number) {
   if (total === 0) return 0
-  const share = done / total
-  return share >= 0.75 ? 2 : share >= 0.5 ? 1 : 0
+  return done / total >= 0.75 ? 1 : 0
 }
 
 /** How many past days are looked at for a result not written yet (after a few days away). */
@@ -154,7 +153,7 @@ export const markResultSeen = mutation({
   },
 })
 
-/** Done with the first-time setup (writing weekly and daily goals): show the Corn Path itself. */
+/** Done with the first-time setup (writing weekly and daily goals): show the Goals page itself. */
 export const start = mutation({
   args: {},
   returns: v.null(),
@@ -187,7 +186,7 @@ export const state = query({
       kernels: v.number(),
       // First time here: write weekly and daily goals before seeing the board.
       needsSetup: v.boolean(),
-      // A day's kernels: up to 2 for its goals, one for waking up on time, and one for each routine
+      // A day's kernels: one for its goals, one for waking up on time, and one for each routine
       // (missing when that routine wasn't on). Today: so far.
       today: v.object(dayKernels),
       // The latest squares stepped on, each with its day's kernels (shown when its square is tapped).
@@ -212,7 +211,7 @@ export const state = query({
       .withIndex('by_user_and_day', (q) => q.eq('userId', userId).gte('day', first))
       .take(500)
     const goalsEarned = (day: number) =>
-      Math.min(2, earned.filter((k) => k.day === day && k.reason === 'goals').reduce((sum, k) => sum + k.amount, 0))
+      earned.some((k) => k.day === day && k.reason === 'goals') ? 1 : 0
     const woke = (day: number) => earned.some((k) => k.day === day && k.reason === 'wake')
     // Today before its result: what the goals ticked so far would give.
     const todayGoals = await ctx.db
