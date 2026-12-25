@@ -49,7 +49,6 @@ export const request = mutation({
   },
 })
 
-/** Give or take back a buddy's emergency rights: your corn SOS, your recent check-ins, a heads-up after hard days. */
 /** Change one thing I share with a buddy: emergency rights, my check-ins with them, or the hard-days heads-up. */
 export const setSharing = mutation({
   args: {

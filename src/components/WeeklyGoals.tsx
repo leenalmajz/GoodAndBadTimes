@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { WEEKLY_GOAL_KERNELS } from '../../convex/boardSquares'
 import { tzOffset } from '../lib/tzOffset'
+import { useToday } from '../lib/useToday'
 import { Kernel } from './Kernel'
 
 const MAX_OWN = 3
@@ -24,7 +25,7 @@ const SUPPORT: { screen: SupportScreen; label: string }[] = [
  */
 export function WeeklyGoals({ onSupport }: { onSupport: (screen: SupportScreen) => void }) {
   const offset = tzOffset()
-  const week = useQuery(api.weeklyGoals.week, { tzOffset: offset })
+  const week = useQuery(api.weeklyGoals.week, useToday())
   const add = useMutation(api.weeklyGoals.add)
   const remove = useMutation(api.weeklyGoals.remove)
   const [text, setText] = useState('')
