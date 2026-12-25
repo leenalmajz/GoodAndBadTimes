@@ -191,13 +191,21 @@ export function ShortBody({ side = 'left' }: { side?: 'left' | 'right' }) {
 }
 
 /** A character's head and shoulders as an SVG group (head centred on 0, 0), wearing an accessory if given. */
-export function CharacterFigure({ character, accessory }: { character?: number; accessory?: string | null }) {
+export function CharacterFigure({
+  character,
+  accessory,
+  face,
+}: {
+  character?: number
+  accessory?: string | null
+  face?: ReactNode
+}) {
   const look = lookOf(character)
   return (
     <>
       <BackHair look={look} />
       {look.tall ? <TallBody /> : <ShortBody />}
-      <HeadArt look={look} />
+      <HeadArt look={look} face={face} />
       <Accessory id={accessory} />
     </>
   )
@@ -216,6 +224,34 @@ export function CharacterPortrait({
   return (
     <svg className="character-portrait" width={size} height={size} viewBox="-52 -42 104 104" aria-hidden="true">
       <CharacterFigure character={character} accessory={accessory} />
+    </svg>
+  )
+}
+
+/** Eyes shut, and a big slow yawn (timing in index.css). */
+const YAWN = (
+  <>
+    <path className="hug-eye" d="M-11 1 q4 -3 8 0" />
+    <path className="hug-eye" d="M3 1 q4 -3 8 0" />
+    <ellipse className="yawn-mouth" cx="0" cy="11" rx="4" ry="5" />
+    <circle className="hug-blush" cx="-13" cy="9" r="4" />
+    <circle className="hug-blush" cx="13" cy="9" r="4" />
+  </>
+)
+
+/** Like CharacterPortrait, but yawning. */
+export function YawningPortrait({
+  character,
+  accessory,
+  size,
+}: {
+  character?: number
+  accessory?: string | null
+  size: number
+}) {
+  return (
+    <svg className="character-portrait" width={size} height={size} viewBox="-52 -42 104 104" aria-hidden="true">
+      <CharacterFigure character={character} accessory={accessory} face={YAWN} />
     </svg>
   )
 }
