@@ -4,12 +4,14 @@ import { useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { giftShop } from '../../convex/giftShops'
+import { DeleteButton } from './DeleteButton'
 import { GiftBox, OpenVoucherButton, Voucher } from './Voucher'
 
 /** All vouchers I've been given: ready to use first, then used ones. */
 export function Gifts({ onBack, onUnwrap }: { onBack: () => void; onUnwrap: () => void }) {
   const gifts = useQuery(api.gifts.inbox)
   const setUsed = useMutation(api.gifts.setUsed)
+  const remove = useMutation(api.gifts.remove)
   const [cutting, setCutting] = useState<Id<'gifts'> | null>(null)
 
   if (gifts === undefined) return <main className="screen center muted">Loading…</main>
@@ -40,6 +42,15 @@ export function Gifts({ onBack, onUnwrap }: { onBack: () => void; onUnwrap: () =
               ✂️ Use voucher
             </button>
           )}
+          <DeleteButton
+            what="gift"
+            warning={
+              isUsed
+                ? "The voucher will be gone for good. The person who sent it won't be told."
+                : "You haven't used this voucher yet. If you delete it, the voucher is gone for good and can't be brought back."
+            }
+            onDelete={() => remove({ giftId: g._id })}
+          />
         </div>
       </article>
     )

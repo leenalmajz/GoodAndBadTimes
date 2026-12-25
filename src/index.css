@@ -6971,3 +6971,18 @@ p.wake-status.muted {
     animation: none;
   }
 }
+
+/* ---------- Deleting something you received ---------- */
+
+.delete-link {
+  justify-self: center;
+  align-self: center;
+  min-height: 44px;
+  color: var(--danger);
+}
+.gift-item-actions > .delete-link {
+  flex: none;
+}
+.primary.danger {
+  background: var(--danger);
+}

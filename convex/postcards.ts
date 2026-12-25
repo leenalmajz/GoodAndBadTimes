@@ -2,7 +2,7 @@ import { type ObjectType, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import { type MutationCtx, mutation, query } from './_generated/server'
-import { areLinked, characterOf, openState, requireUser, usernameOf } from './lib'
+import { areLinked, characterOf, deleteFile, openState, requireUser, usernameOf } from './lib'
 import { NEW_YEAR, newYearSendable } from './newYearEvent'
 import { markNewYearSent } from './newYearInvites'
 import { creditSupport } from './weeklyGoals'
@@ -160,6 +160,7 @@ export const inbox = query({
     const rows = await ctx.db
       .query('postcards')
       .withIndex('by_to', (q) => q.eq('toId', me))
+      .filter((q) => q.eq(q.field('deletedAt'), undefined))
       .order('desc')
       .take(50)
     const cards = await Promise.all(
@@ -198,6 +199,7 @@ export const unopenedCount = query({
     const rows = await ctx.db
       .query('postcards')
       .withIndex('by_to', (q) => q.eq('toId', me))
+      .filter((q) => q.eq(q.field('deletedAt'), undefined))
       .order('desc')
       .take(50)
     return rows.filter((c) => c.openedAt === undefined).length
@@ -211,13 +213,35 @@ export const open = mutation({
   handler: async (ctx, args) => {
     const me = await requireUser(ctx)
     const card = await ctx.db.get('postcards', args.postcardId)
-    if (!card || card.toId !== me) throw new Error('Postcard not found')
+    if (!card || card.toId !== me || card.deletedAt !== undefined) throw new Error('Postcard not found')
     if (card.openedAt !== undefined) return null
     if (!card.design) {
       const state = await openState(ctx, me, OPEN_AT_OR_BELOW)
       if (!state.canOpen) throw new Error('Postcards open when you are not feeling okay')
     }
     await ctx.db.patch('postcards', card._id, { openedAt: Date.now() })
+    return null
+  },
+})
+
+/** Delete a postcard I've opened, for good. A gift that came with it stays. */
+export const remove = mutation({
+  args: { postcardId: v.id('postcards') },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const me = await requireUser(ctx)
+    const card = await ctx.db.get('postcards', args.postcardId)
+    if (!card || card.toId !== me || card.openedAt === undefined) throw new Error('Postcard not found')
+    if (card.deletedAt !== undefined) return null
+    if (card.drawingId) await deleteFile(ctx, card.drawingId)
+    if (card.giftId) await ctx.db.patch('gifts', card.giftId, { postcardId: undefined })
+    await ctx.db.patch('postcards', card._id, {
+      deletedAt: Date.now(),
+      message: undefined,
+      drawingId: undefined,
+      stickers: undefined,
+      giftId: undefined,
+    })
     return null
   },
 })

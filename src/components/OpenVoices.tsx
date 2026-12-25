@@ -3,6 +3,7 @@ import type { FunctionReturnType } from 'convex/server'
 import { useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { DeleteButton } from './DeleteButton'
 
 type Message = FunctionReturnType<typeof api.videoMessages.inbox>['cards'][number]
 
@@ -156,6 +157,7 @@ export function OpenVoices({ onBack }: { onBack: () => void }) {
 }
 
 function Listen({ message, onClose }: { message: Message; onClose: () => void }) {
+  const remove = useMutation(api.videoMessages.remove)
   const audio = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
@@ -215,12 +217,14 @@ function Listen({ message, onClose }: { message: Message; onClose: () => void })
       <button type="button" className="secondary" onClick={onClose}>
         Back to voice messages
       </button>
+      <DeleteButton what="message" onDelete={() => remove({ messageId: message._id })} />
     </main>
   )
 }
 
 /** Older messages were videos. */
 function Watch({ message, onClose }: { message: Message; onClose: () => void }) {
+  const remove = useMutation(api.videoMessages.remove)
   return (
     <main className="screen checkin">
       <section className="center-text">
@@ -231,6 +235,7 @@ function Watch({ message, onClose }: { message: Message; onClose: () => void }) 
       <button type="button" className="secondary" onClick={onClose}>
         Back to voice messages
       </button>
+      <DeleteButton what="message" onDelete={() => remove({ messageId: message._id })} />
     </main>
   )
 }

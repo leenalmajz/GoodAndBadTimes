@@ -3,7 +3,7 @@ import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import { type MutationCtx, mutation, query } from './_generated/server'
 import { giftShop } from './giftShops'
-import { areLinked, requireUser, usernameOf } from './lib'
+import { areLinked, deleteFile, requireUser, usernameOf } from './lib'
 import { newYearSendable } from './newYearEvent'
 import { markNewYearSent } from './newYearInvites'
 import { creditSupport } from './weeklyGoals'
@@ -116,6 +116,7 @@ export const inbox = query({
     const rows = await ctx.db
       .query('gifts')
       .withIndex('by_to', (q) => q.eq('toId', me))
+      .filter((q) => q.eq(q.field('deletedAt'), undefined))
       .order('desc')
       .take(100)
     return await Promise.all(
@@ -152,6 +153,7 @@ export const unopenedCount = query({
     const rows = await ctx.db
       .query('gifts')
       .withIndex('by_to', (q) => q.eq('toId', me))
+      .filter((q) => q.eq(q.field('deletedAt'), undefined))
       .order('desc')
       .take(100)
     return rows.filter((g) => g.openedAt === undefined).length
@@ -164,7 +166,7 @@ export const open = mutation({
   handler: async (ctx, args) => {
     const me = await requireUser(ctx)
     const gift = await ctx.db.get('gifts', args.giftId)
-    if (!gift || gift.toId !== me) throw new Error('Gift not found')
+    if (!gift || gift.toId !== me || gift.deletedAt !== undefined) throw new Error('Gift not found')
     if (gift.openedAt === undefined) await ctx.db.patch('gifts', gift._id, { openedAt: Date.now() })
     return null
   },
@@ -177,7 +179,7 @@ export const setUsed = mutation({
   handler: async (ctx, args) => {
     const me = await requireUser(ctx)
     const gift = await ctx.db.get('gifts', args.giftId)
-    if (!gift || gift.toId !== me || gift.openedAt === undefined) throw new Error('Gift not found')
+    if (!gift || gift.toId !== me || gift.openedAt === undefined || gift.deletedAt !== undefined) throw new Error('Gift not found')
     if (args.used && gift.usedAt === undefined) {
       await ctx.db.patch('gifts', gift._id, { usedAt: Date.now() })
       const shop = giftShop(gift.shopId)
@@ -225,5 +227,21 @@ export const sent = query({
         status: g.usedAt !== undefined ? ('used' as const) : g.openedAt !== undefined ? ('opened' as const) : ('wrapped' as const),
       })),
     )
+  },
+})
+
+/** Delete a gift I've unwrapped, with its voucher, for good. A postcard it came with stays. */
+export const remove = mutation({
+  args: { giftId: v.id('gifts') },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const me = await requireUser(ctx)
+    const gift = await ctx.db.get('gifts', args.giftId)
+    if (!gift || gift.toId !== me || gift.openedAt === undefined) throw new Error('Gift not found')
+    if (gift.deletedAt !== undefined) return null
+    await deleteFile(ctx, gift.fileId)
+    if (gift.postcardId) await ctx.db.patch('postcards', gift.postcardId, { giftId: undefined })
+    await ctx.db.patch('gifts', gift._id, { deletedAt: Date.now(), note: undefined, postcardId: undefined })
+    return null
   },
 })

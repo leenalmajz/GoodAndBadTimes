@@ -1,7 +1,12 @@
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { components } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
-import type { QueryCtx } from './_generated/server'
+import type { MutationCtx, QueryCtx } from './_generated/server'
+
+/** Delete a stored file, if it's still there. */
+export async function deleteFile(ctx: MutationCtx, id: Id<'_storage'>) {
+  if (await ctx.db.system.get('_storage', id)) await ctx.storage.delete(id)
+}
 
 export async function requireUser(ctx: QueryCtx): Promise<Id<'users'>> {
   const userId = await getAuthUserId(ctx)
