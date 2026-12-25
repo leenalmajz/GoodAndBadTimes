@@ -2,7 +2,8 @@ import { useSignInWithUsernamePasskey } from '@convex-dev/auth/methods/username-
 import type { SignInWithUsernamePasskeyResult } from '@convex-dev/auth/methods/username-passkey/react'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
-import { MoodFace } from './MoodFace'
+import { CornIcon } from './CornIcon'
+import { SkyHero } from './SkyHero'
 
 type UserError = Extract<SignInWithUsernamePasskeyResult, { status: 'error' }>['userError']
 
@@ -47,13 +48,17 @@ export function SignIn() {
 
   return (
     <main className="screen center">
-      <div className="card signin">
-        <MoodFace score={75} size={96} />
-        <h1>Purple Corn</h1>
-        <p className="muted">
-          Pick a username. Your phone's Face ID, Touch ID or screen lock keeps it safe — no password needed.
-        </p>
+      <div className="signin">
+        <SkyHero portrait={<CornIcon size={96} />}>
+          {() => (
+            <>
+              <h1>Purple Corn</h1>
+              <p>For the good and the bad times, with your buddies beside you.</p>
+            </>
+          )}
+        </SkyHero>
         <form
+          className="card"
           onSubmit={async (e) => {
             e.preventDefault()
             setError(null)
@@ -80,6 +85,9 @@ export function SignIn() {
               {error ?? autofillError}
             </p>
           )}
+          <p className="muted small">
+            Pick a username. Your phone’s Face ID, Touch ID or screen lock keeps it safe, so there’s no password.
+          </p>
           <button type="submit" className="primary" disabled={pending || !username.trim()}>
             {pending ? 'Waiting for your passkey…' : 'Continue'}
           </button>

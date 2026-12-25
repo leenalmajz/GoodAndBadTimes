@@ -1,6 +1,8 @@
+import { Moon, Sun } from 'lucide-react'
 import type { RoutineKind } from '../../convex/routineSteps'
 import { ROUTINE_NAMES, type RoutineStatus, currentKind, stepsText, useRoutines } from '../lib/routines'
 import { useNow } from '../lib/useNow'
+import { Row } from './Row'
 
 function lineOf({ run, onToday, steps }: RoutineStatus) {
   if (run?.finished) return run.earned ? 'Done 💜' : 'You were here today 💜'
@@ -35,18 +37,12 @@ export function RoutineCard({
   }
 
   return (
-    <button
-      type="button"
-      className={`path-card path-${kind}`}
+    <Row
+      icon={kind === 'morning' ? <Sun size={24} /> : <Moon size={24} />}
+      tint={kind === 'morning' ? 'gold' : 'night'}
+      title={title}
+      sub={line}
       onClick={() => (usable ? onOpen(kind) : onSettings(kind))}
-    >
-      <span className="path-emoji" aria-hidden="true">
-        {kind === 'morning' ? '☀️' : '🌙'}
-      </span>
-      <span>
-        <strong>{title}</strong>
-        <span className="path-sub">{line}</span>
-      </span>
-    </button>
+    />
   )
 }
