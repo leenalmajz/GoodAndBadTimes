@@ -77,7 +77,7 @@ export function Toolkit({
         emoji: '💌',
         title: 'Open post',
         sub: postSub,
-        badge: unopened,
+        badge: inbox?.cards.filter((c) => !c.opened && c.canOpen).length,
         // New Year cards open any time; the others are locked one by one inside.
         locked: !hasCards || (!inbox?.canOpen && newYearCards.length === 0),
       },
@@ -86,7 +86,7 @@ export function Toolkit({
         emoji: '📼',
         title: 'Voice messages',
         sub: videoSub,
-        badge: unwatched,
+        badge: videos?.canOpen ? unwatched : 0,
         locked: !hasVideos || !videos?.canOpen,
       },
       { tool: 'gifts', emoji: '🎁', title: 'Gifts', sub: 'Vouchers your buddies sent you', badge: wrappedGifts },

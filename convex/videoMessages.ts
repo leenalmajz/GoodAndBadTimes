@@ -100,6 +100,7 @@ export const inbox = query({
   },
 })
 
+/** Only for installed apps not updated yet: the badge now uses support.openNow. */
 export const unopenedCount = query({
   args: {},
   returns: v.number(),
