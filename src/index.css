@@ -7368,3 +7368,75 @@ p.wake-status.muted {
     animation: none;
   }
 }
+
+/* ---------- Private lock ---------- */
+
+.lock-code {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: 100%;
+}
+.lock-code-letters {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 8px 18px;
+  justify-content: center;
+  width: 100%;
+  padding: 16px 12px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.lock-code-actions {
+  display: flex;
+  gap: 8px;
+}
+.lock-code-actions .small-button {
+  min-height: 44px;
+  padding: 8px 18px;
+}
+.lock-kept {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  text-align: left;
+}
+.lock-card form {
+  display: grid;
+  gap: 10px;
+}
+.lock-card form p {
+  margin: 0;
+}
+.lock-input {
+  text-transform: uppercase;
+}
+.lock-input::placeholder {
+  font-size: 0.8rem;
+}
+.locked-note {
+  text-align: center;
+}
+.lock-older {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--purple-soft);
+}
+.lock-older p {
+  margin: 0;
+}
+.lock-older .small-button {
+  min-height: 44px;
+}

@@ -3,7 +3,12 @@ import type { FunctionReturnType } from 'convex/server'
 import { useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { useLock } from '../lib/useLock'
+import { useOpenedFile, useOpenedJson } from '../lib/useOpened'
 import { DeleteButton } from './DeleteButton'
+import { lockFile, lockText } from '../lib/lockOlder'
+import { LockOlder } from './LockOlder'
+import { LockedNote, UnlockForm } from './PrivateLock'
 
 type Message = FunctionReturnType<typeof api.videoMessages.inbox>['cards'][number]
 
@@ -41,6 +46,9 @@ function Cassette({ from, date, spinning = false }: { from: string; date: number
 export function OpenVoices({ onBack }: { onBack: () => void }) {
   const inbox = useQuery(api.videoMessages.inbox)
   const open = useMutation(api.videoMessages.open)
+  const lockMessage = useMutation(api.videoMessages.lock)
+  const generateUploadUrl = useMutation(api.videoMessages.generateUploadUrl)
+  const lock = useLock()
   const [active, setActive] = useState(0)
   const [opening, setOpening] = useState<Id<'videoMessages'> | null>(null)
   const [listening, setListening] = useState<Id<'videoMessages'> | null>(null)
@@ -52,11 +60,7 @@ export function OpenVoices({ onBack }: { onBack: () => void }) {
   const messages = inbox.cards
   const current = listening ? messages.find((m) => m._id === listening) : undefined
   if (current?.opened && current.mediaUrl) {
-    return current.kind === 'video' ? (
-      <Watch message={current} onClose={() => setListening(null)} />
-    ) : (
-      <Listen message={current} onClose={() => setListening(null)} />
-    )
+    return <OpenedMessage key={current._id} message={current} lock={lock} onClose={() => setListening(null)} />
   }
 
   if (messages.length === 0) {
@@ -152,6 +156,62 @@ export function OpenVoices({ onBack }: { onBack: () => void }) {
         </div>
       )}
       {error && <p className="error small center-text">{error}</p>}
+      {lock.state === 'closed' && <UnlockForm />}
+      <LockOlder
+        items={messages.filter((m) => m.opened && m.sealed === undefined && m.mediaUrl)}
+        one="message"
+        many="messages"
+        lock={lock}
+        lockOne={async (m, publicKey, keys) => {
+          const sealed = await lockText({ prompt: m.prompt }, publicKey, keys)
+          const mediaId = await lockFile(m.mediaUrl!, await generateUploadUrl(), publicKey)
+          await lockMessage({ messageId: m._id, sealed, mediaId })
+        }}
+      />
+    </main>
+  )
+}
+
+/** A message, opened on this phone first when it's locked. */
+function OpenedMessage({
+  message,
+  lock,
+  onClose,
+}: {
+  message: Message
+  lock: ReturnType<typeof useLock>
+  onClose: () => void
+}) {
+  const locked = message.sealed !== undefined
+  const text = useOpenedJson<{ prompt: string }>(message.sealed, lock.keys)
+  const media = useOpenedFile(message.mediaUrl, locked, lock.keys)
+  if (media.is === 'open') {
+    const ready = {
+      ...message,
+      mediaUrl: media.value,
+      prompt: locked ? (text.is === 'open' ? text.value.prompt : undefined) : message.prompt,
+    }
+    return message.kind === 'video' ? (
+      <Watch message={ready} onClose={onClose} />
+    ) : (
+      <Listen message={ready} onClose={onClose} />
+    )
+  }
+  return (
+    <main className="screen checkin">
+      <section className="center-text">
+        <h1>From {message.fromName} 💜</h1>
+        {media.is === 'wait' && <p className="muted">Opening it for you…</p>}
+        {media.is === 'failed' && (
+          <p className="error small" role="alert">
+            Couldn’t load it. Check your connection and try again.
+          </p>
+        )}
+      </section>
+      {media.is === 'locked' && (lock.state === 'closed' ? <UnlockForm /> : <LockedNote />)}
+      <button type="button" className="secondary" onClick={onClose}>
+        Back to voice messages
+      </button>
     </main>
   )
 }

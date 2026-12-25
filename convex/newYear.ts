@@ -63,7 +63,7 @@ export const decline = mutation({
 export const sendTogether = mutation({
   args: {
     toId: v.id('users'),
-    card: v.object({ message: postcardContent.message, stickers: postcardContent.stickers }),
+    card: v.object({ message: postcardContent.message, sealed: postcardContent.sealed, stickers: postcardContent.stickers }),
     gift: v.object(giftContent),
   },
   returns: v.null(),

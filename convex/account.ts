@@ -89,6 +89,14 @@ const STEPS: Step[] = [
   },
   async (ctx, userId) => {
     const rows = await ctx.db
+      .query('locks')
+      .withIndex('by_user', (q) => q.eq('userId', userId))
+      .take(BATCH)
+    for (const r of rows) await ctx.db.delete('locks', r._id)
+    return rows.length
+  },
+  async (ctx, userId) => {
+    const rows = await ctx.db
       .query('moodLogs')
       .withIndex('by_user', (q) => q.eq('userId', userId))
       .take(BATCH)
