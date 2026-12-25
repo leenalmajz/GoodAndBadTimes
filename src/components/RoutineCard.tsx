@@ -1,6 +1,3 @@
-import { useMutation, useQuery } from 'convex/react'
-import { useEffect } from 'react'
-import { api } from '../../convex/_generated/api'
 import type { RoutineKind } from '../../convex/routineSteps'
 import { ROUTINE_NAMES, type RoutineStatus, currentKind, stepsText, useRoutines } from '../lib/routines'
 import { useNow } from '../lib/useNow'
@@ -20,17 +17,7 @@ export function RoutineCard({
   onSettings: (kind: RoutineKind) => void
 }) {
   const routines = useRoutines()
-  const me = useQuery(api.users.me)
-  const syncTimeZone = useMutation(api.routines.syncTimeZone)
   const now = useNow()
-
-  // Travelled? Keep the evening notification on this phone's local time.
-  const eveningOn = routines?.evening.on === true
-  const saved = me?.timeZone
-  useEffect(() => {
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    if (eveningOn && saved !== undefined && saved !== timeZone) void syncTimeZone({ timeZone }).catch(() => {})
-  }, [eveningOn, saved, syncTimeZone])
 
   if (!routines) return null
   const kind = currentKind(routines, now)

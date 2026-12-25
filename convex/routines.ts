@@ -139,7 +139,7 @@ export const save = mutation({
   },
 })
 
-/** Travelled? Keep the evening notification on this phone's local time. */
+/** Travelled? Keep the reminders and notifications on this phone's local time. */
 export const syncTimeZone = mutation({
   args: { timeZone: v.string() },
   returns: v.null(),
