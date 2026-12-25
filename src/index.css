@@ -7067,15 +7067,28 @@ p.wake-status.muted {
 
 .routine-stage {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 18px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
-.routine-morning .routine-me {
-  animation: routine-bounce 1.6s ease-in-out infinite;
+.routine-stage p {
+  margin: 0;
 }
-.routine-evening .routine-me {
-  animation: routine-sway 6s ease-in-out infinite;
+.routine-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.routine-next .routine-list {
+  gap: 0;
+  margin: 0;
+}
+.routine-next .routine-list li {
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.routine-next .routine-list li:last-child {
+  border-bottom: none;
 }
 .routine-cob-empty {
   fill: #e2daf5;
@@ -7305,16 +7318,6 @@ p.wake-status.muted {
   margin-bottom: 8px;
 }
 
-@keyframes routine-bounce {
-  50% {
-    transform: translateY(-6px);
-  }
-}
-@keyframes routine-sway {
-  50% {
-    transform: translateY(2px) rotate(1.5deg);
-  }
-}
 @keyframes routine-in {
   from {
     opacity: 0;
@@ -7330,7 +7333,6 @@ p.wake-status.muted {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .routine-me,
   .routine-step,
   .routine-cheer {
     animation: none !important;

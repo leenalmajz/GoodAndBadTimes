@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { RoutineKind, RoutineLink } from '../../convex/routineSteps'
@@ -7,8 +7,6 @@ import { errorText } from '../lib/errorText'
 import { ROUTINE_NAMES, type RoutineStatus, stepsText, useRoutines } from '../lib/routines'
 import { clearStepTimer } from '../lib/stepTimer'
 import { tzOffset } from '../lib/tzOffset'
-import { BedScene } from './BedScene'
-import { CharacterPortrait } from './Characters'
 import { Kernel } from './Kernel'
 import { RoutineCalendar } from './RoutineCalendar'
 import { RoutineCob } from './RoutineCob'
@@ -16,7 +14,6 @@ import { StepTimer } from './StepTimer'
 import { TodayGoals } from './TodayGoals'
 
 type Run = NonNullable<RoutineStatus['run']>
-type Me = { character?: number; accessory?: string | null } | null | undefined
 type Act = (action: 'done' | 'later' | 'skip') => void
 
 const OPEN_LINK: Record<RoutineLink, string> = {
@@ -44,7 +41,6 @@ export function Routine({
   onOpenLink: (link: RoutineLink, stepId: string, day: number) => void
 }) {
   const routines = useRoutines()
-  const me = useQuery(api.users.me)
   const start = useMutation(api.routines.start)
   const act = useMutation(api.routines.act)
   const [rain, setRain] = useState(false)
@@ -86,14 +82,13 @@ export function Routine({
       />
     )
   } else if (routine.run.finished) {
-    content = <FinishedRoutine kind={kind} run={routine.run} me={me} busy={busy} onAgain={() => begin(routine.run!.mode)} />
+    content = <FinishedRoutine kind={kind} run={routine.run} busy={busy} onAgain={() => begin(routine.run!.mode)} />
   } else {
     const current = routine.run
     content = (
       <PlayStep
         run={current}
         evening={evening}
-        me={me}
         busy={busy}
         opened={opened}
         onAct={(action) => {
@@ -215,7 +210,6 @@ function StartRoutine({
 function PlayStep({
   run,
   evening,
-  me,
   busy,
   opened,
   onAct,
@@ -223,7 +217,6 @@ function PlayStep({
 }: {
   run: Run
   evening: boolean
-  me: Me
   busy: boolean
   opened?: string
   onAct: Act
@@ -233,50 +226,68 @@ function PlayStep({
   const { link } = step
   // Not opened yet: opening it is the main button. Back from it: being done is.
   const openFirst = link !== undefined && opened !== step.id
+  const next = run.left.slice(1)
   return (
     <>
       <div className="routine-stage">
         <RoutineCob done={run.done} total={run.total} />
-        <span className="routine-me">
-          <CharacterPortrait character={me?.character} accessory={me?.accessory} size={130} />
-        </span>
-      </div>
-      <section className="card routine-step" key={step.id} aria-live="polite">
-        <p className="routine-emoji" aria-hidden="true">
-          {step.emoji}
+        <p className="muted small">
+          {run.done} of {run.total} done
         </p>
-        <h1>{step.name}</h1>
+      </div>
+      <section className="card routine-step" key={step.id}>
+        <div aria-live="polite">
+          <p className="routine-emoji" aria-hidden="true">
+            {step.emoji}
+          </p>
+          <h1>{step.name}</h1>
+        </div>
         {/* Linked parts of the app keep their own time. */}
         {step.minutes !== undefined && link === undefined && (
           <StepTimer step={`${run._id}:${step.id}`} minutes={step.minutes} quiet={evening} />
         )}
-      </section>
-      {link !== undefined && (
-        <button type="button" className={openFirst ? 'primary' : 'secondary'} onClick={() => onOpenLink(link)}>
-          {OPEN_LINK[link]}
-        </button>
-      )}
-      <button
-        type="button"
-        className={openFirst ? 'secondary' : 'primary'}
-        disabled={busy}
-        onClick={() => onAct('done')}
-      >
-        Done
-      </button>
-      <div className="routine-other">
-        {run.left.length > 1 && (
-          <button type="button" className="secondary" disabled={busy} onClick={() => onAct('later')}>
-            Later
+        <div className="routine-actions">
+          {link !== undefined && (
+            <button type="button" className={openFirst ? 'primary' : 'secondary'} onClick={() => onOpenLink(link)}>
+              {OPEN_LINK[link]}
+            </button>
+          )}
+          <button
+            type="button"
+            className={openFirst ? 'secondary' : 'primary'}
+            disabled={busy}
+            onClick={() => onAct('done')}
+          >
+            Done
           </button>
-        )}
-        <button type="button" className="secondary" disabled={busy} onClick={() => onAct('skip')}>
-          Skip
-        </button>
-      </div>
-      <p className="muted small center-text">
-        {run.left.length === 1 ? 'The last one' : `${run.left.length - 1} more after this`}
-      </p>
+          <div className="routine-other">
+            {next.length > 0 && (
+              <button type="button" className="secondary" disabled={busy} onClick={() => onAct('later')}>
+                Later
+              </button>
+            )}
+            <button type="button" className="secondary" disabled={busy} onClick={() => onAct('skip')}>
+              Skip
+            </button>
+          </div>
+        </div>
+      </section>
+      {next.length > 0 ? (
+        <section className="routine-next">
+          <h2 className="section-title">Next</h2>
+          <ol className="routine-list">
+            {next.map((s) => (
+              <li key={s.id}>
+                <span aria-hidden="true">{s.emoji}</span>
+                <span>{s.name}</span>
+                {s.minutes !== undefined && <span className="muted small">{s.minutes} min</span>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : (
+        <p className="muted small center-text">This is the last one</p>
+      )}
     </>
   )
 }
@@ -284,13 +295,11 @@ function PlayStep({
 function FinishedRoutine({
   kind,
   run,
-  me,
   busy,
   onAgain,
 }: {
   kind: RoutineKind
   run: Run
-  me: Me
   busy: boolean
   onAgain: () => void
 }) {
@@ -298,13 +307,9 @@ function FinishedRoutine({
   return (
     <>
       <section className="routine-end">
-        {evening ? (
-          <BedScene character={me?.character} />
-        ) : (
-          <span className="routine-cheer">
-            <CharacterPortrait character={me?.character} accessory={me?.accessory} size={170} />
-          </span>
-        )}
+        <span className={evening ? undefined : 'routine-cheer'}>
+          <RoutineCob done={run.done} total={run.total} size={170} />
+        </span>
         <h1>{evening ? 'Goodnight 🌙' : run.earned ? 'You did it! 🎉' : 'You were here, and that counts 💜'}</h1>
         <p className="muted">
           {evening ? 'The day is done. Nothing more to do now. Sleep well.' : 'Have a gentle, good day.'}

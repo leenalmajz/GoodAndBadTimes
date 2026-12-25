@@ -1,6 +1,8 @@
+import rainUrl from '../assets/sounds/rain.m4a'
+
 /**
- * Quiet background sounds for the study room, made in the browser (no audio files): soft rain,
- * a crackling fire and a gentle chime when a round ends.
+ * Quiet background sounds for the study room and the evening routine: a recording of rain at a window, and,
+ * made in the browser, a crackling fire and a gentle chime when a round ends.
  */
 
 type Layer = { gain: GainNode; stop: () => void }
@@ -25,7 +27,7 @@ export function unlockAudio() {
   audio()
 }
 
-/** A few seconds of noise to loop: white for rain, "brown" (deeper, softer) for fire. */
+/** A few seconds of noise to loop: white for the fire's crackles, "brown" (deeper, softer) for its roar. */
 function noiseBuffer(c: AudioContext, brown: boolean) {
   const length = c.sampleRate * 4
   const buffer = c.createBuffer(1, length, c.sampleRate)
@@ -48,21 +50,74 @@ function loop(c: AudioContext, buffer: AudioBuffer) {
   return src
 }
 
+/** How long the end of the rain blends into its beginning, so the loop can't be heard. */
+const RAIN_BLEND_SECONDS = 4
+
+/** The rain, as a loop without a seam: its last seconds fade out over its first ones fading in. */
+export function seamless(c: BaseAudioContext, source: AudioBuffer, blendSeconds: number) {
+  const blend = Math.floor(Math.min(blendSeconds, source.duration / 3) * source.sampleRate)
+  const length = source.length - blend
+  const out = c.createBuffer(source.numberOfChannels, length, source.sampleRate)
+  for (let ch = 0; ch < source.numberOfChannels; ch++) {
+    const from = source.getChannelData(ch)
+    const to = out.getChannelData(ch)
+    to.set(from.subarray(0, length))
+    for (let i = 0; i < blend; i++) {
+      const t = (i / blend) * (Math.PI / 2)
+      to[i] = from[i] * Math.sin(t) + from[length + i] * Math.cos(t)
+    }
+  }
+  return out
+}
+
+let rainLoop: Promise<AudioBuffer> | null = null
+function loadRain(c: AudioContext) {
+  rainLoop ??= fetch(rainUrl)
+    .then((res) => {
+      if (!res.ok) throw new Error('rain')
+      return res.arrayBuffer()
+    })
+    .then((data) => c.decodeAudioData(data))
+    .then((buffer) => seamless(c, buffer, RAIN_BLEND_SECONDS))
+    .catch((e: unknown) => {
+      // Offline: try again the next time it's turned on.
+      rainLoop = null
+      throw e
+    })
+  return rainLoop
+}
+
 function startRain(): Layer {
   const { ctx: c, master: out } = audio()
-  const src = loop(c, noiseBuffer(c, false))
-  const band = c.createBiquadFilter()
-  band.type = 'bandpass'
-  band.frequency.value = 1400
-  band.Q.value = 0.5
-  const low = c.createBiquadFilter()
-  low.type = 'lowpass'
-  low.frequency.value = 4200
   const gain = c.createGain()
   gain.gain.value = 0
-  src.connect(band).connect(low).connect(gain).connect(out)
-  src.start()
-  return { gain, stop: () => src.stop() }
+  // A little less hiss, as if the window were closed.
+  const soft = c.createBiquadFilter()
+  soft.type = 'highshelf'
+  soft.frequency.value = 4500
+  soft.gain.value = -9
+  soft.connect(gain).connect(out)
+  let src: AudioBufferSourceNode | null = null
+  let stopped = false
+  loadRain(c)
+    .then((buffer) => {
+      if (stopped) return
+      src = loop(c, buffer)
+      // Its own fade-in: the download may take longer than the layer's.
+      const fade = c.createGain()
+      fade.gain.setValueAtTime(0, c.currentTime)
+      fade.gain.linearRampToValueAtTime(1, c.currentTime + 2)
+      src.connect(fade).connect(soft)
+      src.start()
+    })
+    .catch(() => {})
+  return {
+    gain,
+    stop: () => {
+      stopped = true
+      src?.stop()
+    },
+  }
 }
 
 function startFire(): Layer {
@@ -114,7 +169,7 @@ export function setAmbience(want: { rain: boolean; fire: boolean }) {
     const layer = layers[name]
     if (on && !layer) {
       const next = name === 'rain' ? startRain() : startFire()
-      next.gain.gain.setTargetAtTime(name === 'rain' ? 0.22 : 0.5, next.gain.context.currentTime, 0.6)
+      next.gain.gain.setTargetAtTime(name === 'rain' ? 1.3 : 0.5, next.gain.context.currentTime, 0.6)
       layers[name] = next
     } else if (!on && layer) {
       layer.gain.gain.setTargetAtTime(0, layer.gain.context.currentTime, 0.3)
