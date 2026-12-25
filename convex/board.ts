@@ -175,7 +175,8 @@ const dayKernels = {
 
 /** The board: where my character stands, what it wears, and the kernels of each day on this map. */
 export const state = query({
-  args: { tzOffset: v.number() },
+  // day: only so the app asks again after midnight (see src/lib/useToday.ts).
+  args: { tzOffset: v.number(), day: v.optional(v.number()) },
   returns: v.union(
     v.null(),
     v.object({

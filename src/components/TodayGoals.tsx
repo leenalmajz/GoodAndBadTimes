@@ -5,13 +5,14 @@ import { BONUS_KERNELS, nextBonusSquare } from '../../convex/boardSquares'
 import { MAP_DAYS, inSentence, mapOf } from '../lib/cornMaps'
 import { errorText } from '../lib/errorText'
 import { tzOffset } from '../lib/tzOffset'
+import { useToday } from '../lib/useToday'
 
 const MAX_LENGTH = 80
 
 /** Today's goals, some picked from this week's. Half of them done is a kernel, three quarters two. */
 export function TodayGoals() {
   const offset = tzOffset()
-  const today = useQuery(api.goals.today, { tzOffset: offset })
+  const today = useQuery(api.goals.today, useToday())
   const add = useMutation(api.goals.add)
   const toggle = useMutation(api.goals.toggle)
   const remove = useMutation(api.goals.remove)

@@ -4,6 +4,7 @@ import { api } from '../convex/_generated/api'
 import { Board } from './components/Board'
 import { Breathing } from './components/Breathing'
 import { AppPrompts } from './components/AppPrompts'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { BuddyAlerts } from './components/BuddyAlerts'
 import { Grounding } from './components/Grounding'
 import { Buddies } from './components/Buddies'
@@ -94,7 +95,7 @@ const NO_REST: View['name'][] = [
 
 function App() {
   return (
-    <>
+    <ErrorBoundary>
       <AuthLoading>
         <div className="screen center muted">Loading…</div>
       </AuthLoading>
@@ -104,7 +105,7 @@ function App() {
       <Authenticated>
         <SignedIn />
       </Authenticated>
-    </>
+    </ErrorBoundary>
   )
 }
 
@@ -213,7 +214,7 @@ function SignedIn() {
   const openBuddies = () => go({ name: 'buddies', back: view.name === 'buddies' ? view.back : view })
 
   const giftReveal = (
-    <>
+    <ErrorBoundary quiet>
       {/* Both loaded first, so a gift never jumps ahead of its postcard. */}
       {post && gifts && (
         <PostReveal cards={post.cards} me={post.me} gifts={gifts} giftMode={giftMode} onGiftMode={setGiftMode} />
@@ -243,7 +244,7 @@ function SignedIn() {
           if (view.name === 'funny-videos') go({ name: 'toolkit', path: 'self' })
         }}
       />
-    </>
+    </ErrorBoundary>
   )
 
   // A new user picks their character before anything else.
@@ -436,12 +437,15 @@ function SignedIn() {
       break
   }
 
+  // One broken screen leaves the header, and the corn, working. Going somewhere else starts fresh.
+  const guarded = <ErrorBoundary key={view.name}>{screen}</ErrorBoundary>
+
   // The funny video feed is full screen: no header, its own corn on top of the video.
   if (view.name === 'funny-videos') {
     return (
       <>
         <BuddyAlerts floating />
-        {screen}
+        {guarded}
         {giftReveal}
       </>
     )
@@ -466,7 +470,7 @@ function SignedIn() {
         </span>
       </header>
       <BuddyAlerts />
-      {screen}
+      {guarded}
       {giftReveal}
     </>
   )

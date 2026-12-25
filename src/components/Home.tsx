@@ -9,7 +9,7 @@ import { KernelCount } from './Kernel'
 import { MyMoodPortrait } from './MoodPortrait'
 import { MAP_DAYS, mapOf } from '../lib/cornMaps'
 import type { RoutineKind } from '../../convex/routineSteps'
-import { tzOffset } from '../lib/tzOffset'
+import { useToday } from '../lib/useToday'
 
 export type Path = 'self' | 'give'
 
@@ -46,7 +46,7 @@ export function Home({
   onRoutineSettings: (kind: RoutineKind) => void
 }) {
   const openNow = useQuery(api.support.openNow) ?? 0
-  const goals = useQuery(api.goals.today, { tzOffset: tzOffset() })
+  const goals = useQuery(api.goals.today, useToday())
   const morning = useQuery(api.wakeUp.myToday)
   const shop = useQuery(api.kernels.shop)
 

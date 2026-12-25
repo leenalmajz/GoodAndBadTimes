@@ -4,6 +4,7 @@ import { api } from '../../convex/_generated/api'
 import { MAP_DAYS, mapOf } from '../lib/cornMaps'
 import { dailyOf } from '../lib/dayKernels'
 import { tzOffset } from '../lib/tzOffset'
+import { useToday } from '../lib/useToday'
 import { CornMap } from './CornMap'
 import { Kernel, KernelCount } from './Kernel'
 import { TodayGoals } from './TodayGoals'
@@ -25,7 +26,7 @@ export function Board({
   onStartMorning: () => void
 }) {
   const offset = tzOffset()
-  const state = useQuery(api.board.state, { tzOffset: offset })
+  const state = useQuery(api.board.state, useToday())
   const visit = useMutation(api.board.visit)
   const map = state ? mapOf(state.square) : null
   const today = state?.today

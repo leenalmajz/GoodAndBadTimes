@@ -40,7 +40,8 @@ async function savedGoalsOf(ctx: QueryCtx, userId: Id<'users'>): Promise<string[
 
 /** Today's goals, with the ones picked from this week, and goals to offer. */
 export const today = query({
-  args: { tzOffset: v.number() },
+  // day: only so the app asks again after midnight (see src/lib/useToday.ts).
+  args: { tzOffset: v.number(), day: v.optional(v.number()) },
   returns: v.union(
     v.null(),
     v.object({

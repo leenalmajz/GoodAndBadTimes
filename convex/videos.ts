@@ -33,6 +33,16 @@ async function isYouTubeShort(youtubeId: string): Promise<boolean> {
   }
 }
 
+/** Throws when signed out (actions can't check it directly). */
+export const signedIn = internalQuery({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    await requireUser(ctx)
+    return null
+  },
+})
+
 /**
  * Share a funny YouTube video with everyone. Checks with YouTube that the
  * video exists, is public and can be embedded, and gets its title.
@@ -41,6 +51,7 @@ export const share = action({
   args: { url: v.string() },
   returns: addResult,
   handler: async (ctx, args): Promise<AddResult> => {
+    await ctx.runQuery(internal.videos.signedIn, {})
     const youtubeId = parseYouTubeId(args.url)
     if (!youtubeId) return { ok: false as const, reason: 'INVALID_LINK' as const }
 

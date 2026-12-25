@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
-import { requireUser } from './lib'
+import { deleteFile, requireUser } from './lib'
 import { MAX_STICKERS, isValidPlacement } from './stickers'
 
 const MAX_TITLE = 120
@@ -104,8 +104,8 @@ export const remove = mutation({
     const me = await requireUser(ctx)
     const entry = await ctx.db.get('journalEntries', args.entryId)
     if (!entry || entry.userId !== me) throw new Error('Entry not found')
-    if (entry.drawingId) await ctx.storage.delete(entry.drawingId)
-    if (entry.photoId) await ctx.storage.delete(entry.photoId)
+    if (entry.drawingId) await deleteFile(ctx, entry.drawingId)
+    if (entry.photoId) await deleteFile(ctx, entry.photoId)
     await ctx.db.delete('journalEntries', entry._id)
     return null
   },

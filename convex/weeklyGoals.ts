@@ -108,7 +108,8 @@ export async function weeklyProgress(ctx: QueryCtx, userId: Id<'users'>, week: n
 
 /** This week's goals: "Support a buddy" (done by itself) and my own, with their counts. */
 export const week = query({
-  args: { tzOffset: v.number() },
+  // day: only so the app asks again after midnight (see src/lib/useToday.ts).
+  args: { tzOffset: v.number(), day: v.optional(v.number()) },
   returns: v.union(
     v.null(),
     v.object({
