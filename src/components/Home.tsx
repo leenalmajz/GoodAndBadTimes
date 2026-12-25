@@ -1,10 +1,14 @@
 import { useQuery } from 'convex/react'
+import { HandHeart, Heart } from 'lucide-react'
 import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
 import { needsSupport } from '../emotions'
 import type { Saved } from './CheckIn'
 import { MoodChart } from './MoodChart'
 import { RoutineCard } from './RoutineCard'
+import { RoutineCob } from './RoutineCob'
+import { Row } from './Row'
+import { SkyHero } from './SkyHero'
 import { KernelCount } from './Kernel'
 import { MyMoodPortrait } from './MoodPortrait'
 import { MAP_DAYS, mapOf } from '../lib/cornMaps'
@@ -45,31 +49,38 @@ export function Home({
   onRoutine: (kind: RoutineKind) => void
   onRoutineSettings: (kind: RoutineKind) => void
 }) {
+  const me = useQuery(api.users.me)
   const openNow = useQuery(api.support.openNow) ?? 0
   const goals = useQuery(api.goals.today, useToday())
   const morning = useQuery(api.wakeUp.myToday)
   const shop = useQuery(api.kernels.shop)
 
+  const done = goals?.goals.filter((g) => g.done).length ?? 0
+
   return (
     <main className="screen checkin">
-      {saved ? (
-        <section className="card center-text">
-          <MyMoodPortrait score={saved.score} size={110} />
-          <h1>Checked in</h1>
-          <p className="muted">
-            {saved.score < 35
-              ? "Thank you for being honest with yourself. That's a hard thing to do right now."
-              : 'Thanks for checking in with yourself.'}
-          </p>
-        </section>
-      ) : (
-        <section className="card center-text">
-          <h1>That's okay</h1>
-          <p className="muted">
-            You don't have to put it into words right now. You can check in later, whenever it feels right.
-          </p>
-        </section>
-      )}
+      <SkyHero
+        portrait={<MyMoodPortrait score={saved?.score ?? 55} size={104} />}
+      >
+        {(greeting) => (
+          <>
+            <h1>
+              {greeting}
+              {me?.username ? `, ${me.username}` : ''}
+            </h1>
+            <p>
+              {!saved
+                ? "You don't have to put it into words right now. Check in whenever it feels right."
+                : saved.score < 35
+                  ? "Thank you for being honest with yourself. That's a hard thing to do right now."
+                  : 'Thanks for checking in with yourself.'}
+            </p>
+            <button type="button" className="sky-button" onClick={onCheckIn}>
+              {saved ? 'New check-in' : 'Check in now'}
+            </button>
+          </>
+        )}
+      </SkyHero>
 
       {needsSupport(saved) && (
         <section className="card support-card">
@@ -84,52 +95,47 @@ export function Home({
         </section>
       )}
 
-      <button type="button" className="path-card path-corn" onClick={onOpenBoard}>
-        <span className="path-emoji" aria-hidden="true">🌽</span>
-        <span>
-          <strong>Your Corn Path</strong>
-          <span className="path-sub">
-            {cornPathLine(goals, morning?.answer === 'on_time')}
-            {shop && (
-              <>
-                {' · '}
-                <KernelCount count={shop.kernels} size={13} />
-              </>
-            )}
-          </span>
-        </span>
-      </button>
-
-      <RoutineCard onOpen={onRoutine} onSettings={onRoutineSettings} />
-
       <h2 className="section-title">What do you need right now?</h2>
-      <button type="button" className="path-card path-self" onClick={() => onPick('self')}>
-        <span className="path-emoji" aria-hidden="true">🫶</span>
-        <span>
-          <strong>
-            Get support
-            {openNow > 0 && (
-              <span className="badge" aria-label={`${openNow} to open`}>
-                {openNow}
-              </span>
-            )}
-          </strong>
-          <span className="path-sub">Things that can help lift your mood</span>
-        </span>
-      </button>
-      <button type="button" className="path-card path-give" onClick={() => onPick('give')}>
-        <span className="path-emoji" aria-hidden="true">💌</span>
-        <span>
+      <div className="care-cards">
+        <button type="button" className="care-card care-self" onClick={() => onPick('self')}>
+          <Heart size={28} aria-hidden="true" />
+          {openNow > 0 && (
+            <span className="badge tile-badge" aria-label={`${openNow} to open`}>
+              {openNow}
+            </span>
+          )}
+          <strong>Get support</strong>
+          <span>Things that can help lift your mood</span>
+        </button>
+        <button type="button" className="care-card care-give" onClick={() => onPick('give')}>
+          <HandHeart size={28} aria-hidden="true" />
           <strong>Support someone</strong>
-          <span className="path-sub">Send some care to your buddy, or to anyone who needs it</span>
-        </span>
-      </button>
+          <span>Send some care to your buddy, or to anyone who needs it</span>
+        </button>
+      </div>
+
+      <h2 className="section-title">Today</h2>
+      <section className="card rows">
+        <Row
+          icon={<RoutineCob done={done} total={goals?.goals.length ?? 0} size={50} />}
+          title="Your Corn Path"
+          sub={
+            <>
+              {cornPathLine(goals, morning?.answer === 'on_time')}
+              {shop && (
+                <>
+                  {' · '}
+                  <KernelCount count={shop.kernels} size={13} />
+                </>
+              )}
+            </>
+          }
+          onClick={onOpenBoard}
+        />
+        <RoutineCard onOpen={onRoutine} onSettings={onRoutineSettings} />
+      </section>
 
       <MoodChart />
-
-      <button type="button" className="secondary" onClick={onCheckIn}>
-        {saved ? 'New check-in' : 'Check in now'}
-      </button>
     </main>
   )
 }

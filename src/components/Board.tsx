@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from 'convex/react'
+import { Timer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { MAP_DAYS, mapOf } from '../lib/cornMaps'
@@ -7,6 +8,7 @@ import { tzOffset } from '../lib/tzOffset'
 import { useToday } from '../lib/useToday'
 import { CornMap } from './CornMap'
 import { Kernel, KernelCount } from './Kernel'
+import { Row } from './Row'
 import { TodayGoals } from './TodayGoals'
 import { WakeUpCard } from './WakeUpCard'
 import { type SupportScreen, WeeklyGoals } from './WeeklyGoals'
@@ -91,18 +93,15 @@ export function Board({
             )}
           </section>
 
-          <button type="button" className="study-button" onClick={onStudy}>
-            <span aria-hidden="true" style={{ fontSize: '1.8rem' }}>
-              🍅
-            </span>
-            <span>
-              <strong>Pomodoro</strong>
-              <span className="small">Focus in the library or the café, with your character beside you</span>
-            </span>
-            <span className="arrow" aria-hidden="true">
-              ›
-            </span>
-          </button>
+          <section className="card rows">
+            <Row
+              icon={<Timer size={24} />}
+              tint="rose"
+              title="Pomodoro"
+              sub="Focus in the library or the café, with your character beside you"
+              onClick={onStudy}
+            />
+          </section>
 
           <TodayGoals />
 

@@ -10,6 +10,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       workbox: {
         importScripts: ['push-handler.js'],
+        // The heading font too, so the app looks right offline.
+        globPatterns: ['**/*.{js,css,html}', '**/bricolage-grotesque-latin-wght-*.woff2'],
       },
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {

@@ -41,6 +41,7 @@ import { SendVoiceMessage } from './components/SendVoiceMessage'
 import { ShareVideo } from './components/ShareVideo'
 import { Shop } from './components/Shop'
 import { SignIn } from './components/SignIn'
+import { type Tab, TabBar } from './components/TabBar'
 import { Toolkit } from './components/Toolkit'
 import { WritePostcard } from './components/WritePostcard'
 import type { RoutineKind } from '../convex/routineSteps'
@@ -95,6 +96,15 @@ const NO_REST: View['name'][] = [
   'write-postcard',
   'new-year',
 ]
+
+/** The main place a screen is, for the bar at the bottom. Null on every other screen: those have a way back instead. */
+function tabOf(view: View): Tab | null {
+  if (view.name === 'home' || view.name === 'board') return view.name
+  if (view.name === 'toolkit') return view.path
+  // Opened halfway through something else (like a postcard): the way back matters more.
+  if (view.name === 'buddies') return tabOf(view.back) && 'buddies'
+  return null
+}
 
 function App() {
   return (
@@ -221,6 +231,9 @@ function SignedIn() {
     setView(next)
     window.scrollTo({ top: 0 })
   }
+  // Before the check-in there's nothing else on screen to get lost in.
+  const tab = checkedIn ? tabOf(view) : null
+  const openNow = useQuery(api.support.openNow) ?? 0
   const home = () => go(checkedIn ? { name: 'home' } : { name: 'checkin' })
   const openBuddies = () => go({ name: 'buddies', back: view.name === 'buddies' ? view.back : view })
 
@@ -474,19 +487,34 @@ function SignedIn() {
           Purple Corn
         </button>
         <span className="header-actions">
-          <button type="button" className="link-button buddies-link" onClick={openBuddies}>
-            Buddies
-            {pendingRequests > 0 && (
-              <span className="badge" aria-label={`${pendingRequests} new requests`}>
-                {pendingRequests}
-              </span>
-            )}
-          </button>
+          {!tab && (
+            <button type="button" className="link-button buddies-link" onClick={openBuddies}>
+              Buddies
+              {pendingRequests > 0 && (
+                <span className="badge" aria-label={`${pendingRequests} new requests`}>
+                  {pendingRequests}
+                </span>
+              )}
+            </button>
+          )}
           <CornButton onOpenBuddies={openBuddies} />
         </span>
       </header>
       <BuddyAlerts />
       {guarded}
+      {tab && (
+        <TabBar
+          current={tab}
+          badges={{
+            self: { count: openNow, label: 'to open' },
+            buddies: { count: pendingRequests, label: 'new requests' },
+          }}
+          onOpen={(to) => {
+            if (to === 'buddies') openBuddies()
+            else go(to === 'home' || to === 'board' ? { name: to } : { name: 'toolkit', path: to })
+          }}
+        />
+      )}
       {giftReveal}
     </>
   )
