@@ -1,18 +1,11 @@
 import { useMutation, useQuery } from 'convex/react'
-import type { FunctionReturnType } from 'convex/server'
 import { useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
-import { CornIcon } from './CornIcon'
-import { DefaultFront, DrawingFront, Postcard, PostcardBack } from './Postcard'
-import { StickerLayer } from './StickerPlacer'
-
-type Card = FunctionReturnType<typeof api.postcards.inbox>['cards'][number]
-
-const OPEN_ANIMATION_MS = 1100
+import { type Card, Envelope, OPEN_ANIMATION_MS, ReceivedPostcard } from './ReceivedPostcard'
 
 /** Envelopes to swipe between; tap one to open it and read the postcard. */
-export function OpenPost({ onBack }: { onBack: () => void }) {
+export function OpenPost({ onBack, onOpenGift }: { onBack: () => void; onOpenGift: (giftId: Id<'gifts'>) => void }) {
   const inbox = useQuery(api.postcards.inbox)
   const open = useMutation(api.postcards.open)
   const [active, setActive] = useState(0)
@@ -25,10 +18,11 @@ export function OpenPost({ onBack }: { onBack: () => void }) {
 
   // Newest first, as the server returns them; the order doesn't change as envelopes open.
   const cards = inbox.cards
+  const locked = cards.some((c) => !c.canOpen)
   const readingCard = reading ? cards.find((c) => c._id === reading) : undefined
 
   if (readingCard?.opened) {
-    return <ReadPostcard card={readingCard} me={inbox.me} onClose={() => setReading(null)} />
+    return <ReadPostcard card={readingCard} me={inbox.me} onClose={() => setReading(null)} onOpenGift={onOpenGift} />
   }
 
   if (cards.length === 0) {
@@ -56,7 +50,7 @@ export function OpenPost({ onBack }: { onBack: () => void }) {
       setReading(card._id)
       return
     }
-    if (!inbox.canOpen || opening) return
+    if (!card.canOpen || opening) return
     setError(null)
     setOpening(card._id)
     try {
@@ -81,9 +75,11 @@ export function OpenPost({ onBack }: { onBack: () => void }) {
         </p>
       </section>
 
-      {!inbox.canOpen && (
+      {locked && (
         <p className="small center-text muted">
-          These are saved for harder moments. They open after a check-in where you're not feeling okay.
+          {cards.some((c) => c.canOpen)
+            ? "The sealed purple ones are saved for harder moments. They open after a check-in where you're not feeling okay."
+            : "These are saved for harder moments. They open after a check-in where you're not feeling okay."}
         </p>
       )}
 
@@ -99,24 +95,12 @@ export function OpenPost({ onBack }: { onBack: () => void }) {
           const isOpening = opening === card._id
           return (
             <div key={card._id} className="envelope-slide">
-              <button
-                type="button"
-                className={`envelope${card.opened || isOpening ? ' open' : ''}`}
-                onClick={() => void tapEnvelope(card)}
-                disabled={!card.opened && !inbox.canOpen}
-                aria-label={card.opened ? `Read postcard from ${card.fromName}` : `Open envelope from ${card.fromName}`}
-              >
-                <span className="env-back" />
-                <span className="env-card" />
-                <span className="env-front">
-                  <span className="env-stamp">
-                    <CornIcon size={28} />
-                  </span>
-                  <span className="env-from">From {card.fromName}</span>
-                  <span className="env-cta">{card.opened ? 'Tap to read again' : 'Press to open'}</span>
-                </span>
-                <span className="env-flap" />
-              </button>
+              <Envelope
+                card={card}
+                open={card.opened || isOpening}
+                onPress={() => void tapEnvelope(card)}
+                disabled={!card.canOpen}
+              />
               <p className="muted small envelope-date">
                 {new Date(card.sentAt).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}
                 {card.opened ? ' · opened' : ' · new'}
@@ -144,34 +128,30 @@ export function OpenPost({ onBack }: { onBack: () => void }) {
   )
 }
 
-function ReadPostcard({ card, me, onClose }: { card: Card; me: string; onClose: () => void }) {
-  const [flipped, setFlipped] = useState(!card.drawingUrl)
+function ReadPostcard({
+  card,
+  me,
+  onClose,
+  onOpenGift,
+}: {
+  card: Card
+  me: string
+  onClose: () => void
+  onOpenGift: (giftId: Id<'gifts'>) => void
+}) {
+  const { giftId } = card
   return (
     <main className="screen checkin post-screen">
       <section className="center-text">
         <h1>From {card.fromName} 💜</h1>
         <p className="muted small">Tap the card to turn it over.</p>
       </section>
-      <button type="button" className="postcard-button reveal" onClick={() => setFlipped((f) => !f)}>
-        <Postcard
-          flipped={flipped}
-          front={
-            <>
-              {card.drawingUrl ? <DrawingFront url={card.drawingUrl} /> : <DefaultFront />}
-              <StickerLayer stickers={card.stickers.filter((s) => s.side === 'front')} size={40} />
-            </>
-          }
-          back={
-            <PostcardBack
-              to={me}
-              from={card.fromName}
-              date={card.sentAt}
-              message={<p className="postcard-text">{card.message ?? ''}</p>}
-              overlay={<StickerLayer stickers={card.stickers.filter((s) => s.side === 'back')} size={40} />}
-            />
-          }
-        />
-      </button>
+      <ReceivedPostcard card={card} me={me} />
+      {giftId && (
+        <button type="button" className="primary" onClick={() => onOpenGift(giftId)}>
+          See the gift that came with it 🎁
+        </button>
+      )}
       <button type="button" className="secondary" onClick={onClose}>
         Back to envelopes
       </button>

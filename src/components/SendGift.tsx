@@ -5,6 +5,7 @@ import type { Id } from '../../convex/_generated/dataModel'
 import { GIFT_CATEGORIES, GIFT_SHOPS, WUNSCH_ALL_SHOPS_URL, giftShop, type GiftCategoryId } from '../../convex/giftShops'
 import { compressPhoto } from '../lib/image'
 import { euros } from '../lib/money'
+import { type VoucherFile, uploadVoucher } from '../lib/voucher'
 import { GiftBox, Voucher } from './Voucher'
 
 const MAX_NOTE = 300
@@ -15,12 +16,50 @@ type Stage =
   | { s: 'category'; cat: GiftCategoryId }
   | { s: 'shop'; shopId: string }
   | { s: 'add'; shopId: string }
-  | { s: 'sent'; shopId: string; toName: string }
+  | { s: 'sent'; shopId: string; to: Person }
+
+/** A gift that's ready but not sent yet. */
+export type GiftDraft = { shopId: string; amount: number; note?: string; file: VoucherFile }
+
+/** What's been entered on the "Wrap your gift" step, kept when going back to pick another shop. */
+type Entered = { note: string; file: VoucherFile | null }
+
+type Person = { userId: Id<'users'>; username: string }
 
 const shopsIn = (cat: GiftCategoryId) => GIFT_SHOPS.filter((s) => s.category === cat)
 
-export function SendGift({ onBack, onOpenBuddies }: { onBack: () => void; onOpenBuddies: () => void }) {
-  const contacts = useQuery(api.postcards.contacts)
+/**
+ * Pick a shop, add a voucher, send it. newYear: sent from the New Year invitation. initialTo: who it's for.
+ * onReady: hand the finished gift over instead of sending it (it goes out together with a postcard to fixedTo).
+ * onAddPostcard: offered after it's sent.
+ */
+export function SendGift({
+  newYear = false,
+  initialTo,
+  fixedTo,
+  onBack,
+  onOpenBuddies,
+  onReady,
+  onAddPostcard,
+}: {
+  newYear?: boolean
+  initialTo?: Id<'users'>
+  fixedTo?: Person
+  onBack: () => void
+  onOpenBuddies: () => void
+  onReady?: (draft: GiftDraft) => void
+  onAddPostcard?: (toId: Id<'users'>) => void
+}) {
+  const buddies = useQuery(api.postcards.contacts)
+  const contacts = fixedTo ? [fixedTo] : buddies
+  const [entered, setEntered] = useState<Entered>({ note: '', file: null })
+  const { file } = entered
+  useEffect(
+    () => () => {
+      if (file?.url) URL.revokeObjectURL(file.url)
+    },
+    [file],
+  )
   const [stage, setStage] = useState<Stage>({ s: 'home' })
 
   if (contacts === undefined) return <main className="screen center muted">Loading…</main>
@@ -54,10 +93,15 @@ export function SendGift({ onBack, onOpenBuddies }: { onBack: () => void; onOpen
           <GiftBox from={undefined} />
           <h1>Wrapped and sent 🎁</h1>
           <p className="muted">
-            Your {shop?.name} voucher is on its way to {stage.toName}. They'll unwrap it next time they open Purple Corn.
+            Your {shop?.name} voucher is on its way to {stage.to.username}. They'll unwrap it next time they open Purple Corn.
           </p>
         </section>
-        <button type="button" className="primary" onClick={onBack}>
+        {onAddPostcard && (
+          <button type="button" className="primary" onClick={() => onAddPostcard(stage.to.userId)}>
+            Add a New Year postcard for {stage.to.username} 🎆
+          </button>
+        )}
+        <button type="button" className={onAddPostcard ? 'secondary' : 'primary'} onClick={onBack}>
           Done
         </button>
         <button type="button" className="secondary" onClick={() => setStage({ s: 'home' })}>
@@ -75,8 +119,16 @@ export function SendGift({ onBack, onOpenBuddies }: { onBack: () => void; onOpen
         key={shop.id}
         shopId={shop.id}
         contacts={contacts}
+        initialTo={initialTo}
+        newYear={newYear}
+        entered={entered}
+        onEntered={(change) => setEntered((e) => ({ ...e, ...change }))}
+        onReady={onReady}
         onBack={() => setStage({ s: 'shop', shopId: shop.id })}
-        onSent={(toName) => setStage({ s: 'sent', shopId: shop.id, toName })}
+        onSent={(to) => {
+          setEntered({ note: '', file: null })
+          setStage({ s: 'sent', shopId: shop.id, to })
+        }}
       />
     )
   }
@@ -191,7 +243,7 @@ export function SendGift({ onBack, onOpenBuddies }: { onBack: () => void; onOpen
           </button>
         ))}
       </div>
-      <SentGifts />
+      {!onReady && <SentGifts />}
     </main>
   )
 }
@@ -227,34 +279,37 @@ function SentGifts() {
 function AddVoucher({
   shopId,
   contacts,
+  initialTo,
+  newYear,
+  entered: { note, file },
+  onEntered,
+  onReady,
   onBack,
   onSent,
 }: {
   shopId: string
-  contacts: { userId: Id<'users'>; username: string }[]
+  contacts: Person[]
+  initialTo?: Id<'users'>
+  newYear: boolean
+  entered: Entered
+  onEntered: (change: Partial<Entered>) => void
+  onReady?: (draft: GiftDraft) => void
   onBack: () => void
-  onSent: (toName: string) => void
+  onSent: (to: Person) => void
 }) {
   const shop = giftShop(shopId)!
   const me = useQuery(api.users.me)
   const generateUploadUrl = useMutation(api.gifts.generateUploadUrl)
   const send = useMutation(api.gifts.send)
-  const [chosenTo, setChosenTo] = useState<Id<'users'> | ''>('')
+  const [chosenTo, setChosenTo] = useState<Id<'users'> | ''>(initialTo ?? '')
   const [amount, setAmount] = useState(String(shop.amount))
-  const [note, setNote] = useState('')
-  const [file, setFile] = useState<{ blob: Blob; kind: 'pdf' | 'image'; name: string; url?: string } | null>(null)
+  const setNote = (n: string) => onEntered({ note: n })
+  const setFile = (f: VoucherFile | null) => onEntered({ file: f })
   const [preparing, setPreparing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const pdfInput = useRef<HTMLInputElement>(null)
   const photoInput = useRef<HTMLInputElement>(null)
-
-  useEffect(
-    () => () => {
-      if (file?.url) URL.revokeObjectURL(file.url)
-    },
-    [file],
-  )
 
   const toId = chosenTo || (contacts.length === 1 ? contacts[0].userId : '')
   const toName = contacts.find((c) => c.userId === toId)?.username ?? ''
@@ -285,15 +340,23 @@ function AddVoucher({
 
   const wrapAndSend = async () => {
     if (!file || toId === '') return
+    if (onReady) {
+      onReady({ shopId: shop.id, amount: value, note: note.trim() || undefined, file })
+      return
+    }
     setBusy(true)
     setError(null)
     try {
-      const type = file.kind === 'pdf' ? 'application/pdf' : 'image/jpeg'
-      const res = await fetch(await generateUploadUrl(), { method: 'POST', headers: { 'Content-Type': type }, body: file.blob })
-      if (!res.ok) throw new Error('upload')
-      const { storageId } = (await res.json()) as { storageId: Id<'_storage'> }
-      await send({ toId, shopId: shop.id, amount: value, note: note.trim() || undefined, fileId: storageId })
-      onSent(toName)
+      const fileId = await uploadVoucher(file, await generateUploadUrl())
+      await send({
+        toId,
+        shopId: shop.id,
+        amount: value,
+        note: note.trim() || undefined,
+        fileId,
+        newYear: newYear || undefined,
+      })
+      onSent({ userId: toId, username: toName })
     } catch {
       setError("Couldn't send the gift. Check your connection and try again.")
       setBusy(false)
@@ -410,7 +473,7 @@ function AddVoucher({
 
       {error && <p className="error small">{error}</p>}
       <button type="button" className="primary" disabled={!canSend} onClick={() => void wrapAndSend()}>
-        {busy ? 'Wrapping…' : `Wrap & send${toName ? ` to ${toName}` : ''} 🎁`}
+        {onReady ? 'Next: look at both' : busy ? 'Wrapping…' : `Wrap & send${toName ? ` to ${toName}` : ''} 🎁`}
       </button>
     </main>
   )

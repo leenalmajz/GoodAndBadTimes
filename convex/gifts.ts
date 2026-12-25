@@ -1,8 +1,11 @@
-import { v } from 'convex/values'
+import { type ObjectType, v } from 'convex/values'
 import { internal } from './_generated/api'
-import { mutation, query } from './_generated/server'
+import type { Id } from './_generated/dataModel'
+import { type MutationCtx, mutation, query } from './_generated/server'
 import { giftShop } from './giftShops'
 import { areLinked, requireUser, usernameOf } from './lib'
+import { newYearSendable } from './newYearEvent'
+import { markNewYearSent } from './newYearInvites'
 import { creditSupport } from './weeklyGoals'
 
 const MAX_NOTE = 300
@@ -19,49 +22,66 @@ export const generateUploadUrl = mutation({
   },
 })
 
-/** Wrap a voucher for a buddy. */
+/** What a gift is made of, for every way of sending one. */
+export const giftContent = {
+  shopId: v.string(),
+  amount: v.number(),
+  note: v.optional(v.string()),
+  fileId: v.id('_storage'),
+}
+type GiftContent = ObjectType<typeof giftContent>
+
+/** Check a gift and save it. Shared by sending one alone and together with a postcard. */
+export async function insertGift(
+  ctx: MutationCtx,
+  me: Id<'users'>,
+  toId: Id<'users'>,
+  gift: GiftContent,
+  postcardId?: Id<'postcards'>,
+) {
+  const shop = giftShop(gift.shopId)
+  if (!shop) throw new Error('Unknown shop')
+  if (!Number.isFinite(gift.amount) || gift.amount <= 0 || gift.amount > 500) throw new Error('Invalid amount')
+  const note = gift.note?.trim() || undefined
+  if (note && note.length > MAX_NOTE) throw new Error('Note is too long')
+  if (toId === me || !(await areLinked(ctx, me, toId))) throw new Error('You can only send gifts to your buddies')
+
+  const file = await ctx.db.system.get('_storage', gift.fileId)
+  const fileKind = file?.contentType === 'application/pdf' ? 'pdf' : file?.contentType === 'image/jpeg' ? 'image' : null
+  if (!file || !fileKind || file.size > MAX_FILE_BYTES) throw new Error('Voucher file could not be attached')
+
+  const recent = await ctx.db
+    .query('gifts')
+    .withIndex('by_from', (q) => q.eq('fromId', me).gte('_creationTime', Date.now() - DAY_MS))
+    .take(MAX_SENDS_PER_DAY)
+  if (recent.length >= MAX_SENDS_PER_DAY) throw new Error("You've sent a lot today. Try again tomorrow.")
+
+  const id = await ctx.db.insert('gifts', {
+    fromId: me,
+    toId,
+    shopId: shop.id,
+    amount: Math.round(gift.amount * 100) / 100,
+    note,
+    fileId: gift.fileId,
+    fileKind,
+    postcardId,
+  })
+  // "Support a buddy" is done for this week, wherever it was sent from.
+  await creditSupport(ctx, me)
+  return id
+}
+
+/** Wrap a voucher for a buddy. newYear: sent from the New Year invitation, which then stops asking. */
 export const send = mutation({
-  args: {
-    toId: v.id('users'),
-    shopId: v.string(),
-    amount: v.number(),
-    note: v.optional(v.string()),
-    fileId: v.id('_storage'),
-  },
+  args: { toId: v.id('users'), ...giftContent, newYear: v.optional(v.boolean()) },
   returns: v.null(),
-  handler: async (ctx, args) => {
+  handler: async (ctx, { toId, newYear, ...gift }) => {
     const me = await requireUser(ctx)
-    const shop = giftShop(args.shopId)
-    if (!shop) throw new Error('Unknown shop')
-    if (!Number.isFinite(args.amount) || args.amount <= 0 || args.amount > 500) throw new Error('Invalid amount')
-    const note = args.note?.trim() || undefined
-    if (note && note.length > MAX_NOTE) throw new Error('Note is too long')
-    if (args.toId === me || !(await areLinked(ctx, me, args.toId))) throw new Error('You can only send gifts to your buddies')
-
-    const file = await ctx.db.system.get('_storage', args.fileId)
-    const fileKind = file?.contentType === 'application/pdf' ? 'pdf' : file?.contentType === 'image/jpeg' ? 'image' : null
-    if (!file || !fileKind || file.size > MAX_FILE_BYTES) throw new Error('Voucher file could not be attached')
-
-    const recent = await ctx.db
-      .query('gifts')
-      .withIndex('by_from', (q) => q.eq('fromId', me).gte('_creationTime', Date.now() - DAY_MS))
-      .take(MAX_SENDS_PER_DAY)
-    if (recent.length >= MAX_SENDS_PER_DAY) throw new Error("You've sent a lot today. Try again tomorrow.")
-
-    await ctx.db.insert('gifts', {
-      fromId: me,
-      toId: args.toId,
-      shopId: shop.id,
-      amount: Math.round(args.amount * 100) / 100,
-      note,
-      fileId: args.fileId,
-      fileKind,
-    })
-    // "Support a buddy" is done for this week, wherever it was sent from.
-    await creditSupport(ctx, me)
+    await insertGift(ctx, me, toId, gift)
+    if (newYear && newYearSendable(Date.now())) await markNewYearSent(ctx, me)
     const from = await usernameOf(ctx, me)
     await ctx.scheduler.runAfter(0, internal.push.sendUserPush, {
-      userId: args.toId,
+      userId: toId,
       title: `🎁 ${from} sent you a gift`,
       body: 'Open Purple Corn to unwrap it.',
       tag: 'gift',
@@ -76,6 +96,8 @@ const receivedGift = v.object({
   sentAt: v.number(),
   opened: v.boolean(),
   usedAt: v.optional(v.number()),
+  // The postcard it was sent with: that opens first.
+  postcardId: v.optional(v.id('postcards')),
   // Only once unwrapped:
   shopId: v.optional(v.string()),
   amount: v.optional(v.number()),
@@ -105,6 +127,7 @@ export const inbox = query({
           sentAt: g._creationTime,
           opened,
           usedAt: g.usedAt,
+          postcardId: g.postcardId,
           ...(opened
             ? {
                 shopId: g.shopId,

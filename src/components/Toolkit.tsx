@@ -43,8 +43,13 @@ export function Toolkit({
   if (path === 'self') {
     const unopened = inbox?.cards.filter((c) => !c.opened).length ?? 0
     const hasCards = (inbox?.cards.length ?? 0) > 0
+    const newYearCards = inbox?.cards.filter((c) => c.design) ?? []
     const postSub = !hasCards
       ? 'No postcards yet'
+      : !inbox?.canOpen && newYearCards.length > 0
+        ? newYearCards.some((c) => !c.opened)
+          ? 'A New Year postcard is waiting for you 🎆'
+          : 'See your New Year postcards again'
       : inbox?.canOpen
         ? unopened > 0
           ? 'Postcards from your buddies'
@@ -73,7 +78,8 @@ export function Toolkit({
         title: 'Open post',
         sub: postSub,
         badge: unopened,
-        locked: !hasCards || !inbox?.canOpen,
+        // New Year cards open any time; the others are locked one by one inside.
+        locked: !hasCards || (!inbox?.canOpen && newYearCards.length === 0),
       },
       {
         tool: 'open-voices',

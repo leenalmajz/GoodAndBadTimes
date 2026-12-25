@@ -2,10 +2,13 @@ import { useMutation, useQuery } from 'convex/react'
 import { useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { NEW_YEAR, newYearOn } from '../../convex/newYearEvent'
 import { MAX_STICKERS } from '../../convex/stickers'
 import { strokesToBlob, type Stroke } from '../lib/drawing'
+import { tzOffset } from '../lib/tzOffset'
 import { useStickerPlacer } from '../lib/useStickerPlacer'
 import { DrawingCanvas } from './DrawingCanvas'
+import { NewYearFront } from './NewYearFront'
 import { Postcard, PostcardBack } from './Postcard'
 import { StickerGhost, StickerLayer, StickerTab, StickerTray } from './StickerPlacer'
 
@@ -14,15 +17,44 @@ const SIZES = [6, 14, 28]
 const MAX_MESSAGE = 500
 const CARD_STICKER = 40
 
-export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; onOpenBuddies: () => void }) {
+/** A New Year card that's ready but not sent yet. */
+export type CardDraft = {
+  toId: Id<'users'>
+  toName: string
+  message?: string
+  stickers: { id: string; x: number; y: number; r: number; side: 'front' | 'back' }[]
+}
+
+/**
+ * Write and send a postcard. newYear: start with the New Year front. initialTo: who it's for.
+ * onReady: hand the finished New Year card over instead of sending it (it goes out together with a gift).
+ * onAddGift: offered after a New Year card is sent.
+ */
+export function WritePostcard({
+  newYear: startNewYear = false,
+  initialTo,
+  onBack,
+  onOpenBuddies,
+  onReady,
+  onAddGift,
+}: {
+  newYear?: boolean
+  initialTo?: Id<'users'>
+  onBack: () => void
+  onOpenBuddies: () => void
+  onReady?: (draft: CardDraft) => void
+  onAddGift?: (toId: Id<'users'>) => void
+}) {
   const contacts = useQuery(api.postcards.contacts)
   const me = useQuery(api.users.me)
   const generateUploadUrl = useMutation(api.postcards.generateUploadUrl)
   const send = useMutation(api.postcards.send)
 
-  const [chosenTo, setToId] = useState<Id<'users'> | ''>('')
+  const [chosenTo, setToId] = useState<Id<'users'> | ''>(initialTo ?? '')
   const [today] = useState(() => Date.now())
-  const [side, setSide] = useState<'front' | 'back'>('back')
+  const [side, setSide] = useState<'front' | 'back'>(startNewYear ? 'front' : 'back')
+  const [newYear, setNewYear] = useState(startNewYear)
+  const [eventOn] = useState(() => newYearOn(Date.now(), tzOffset()))
   const [message, setMessage] = useState('')
   const [color, setColor] = useState(COLORS[0])
   const [size, setSize] = useState(SIZES[1])
@@ -47,7 +79,7 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
   const toId = chosenTo || (contacts?.length === 1 ? contacts[0].userId : '')
 
   const toName = contacts?.find((c) => c.userId === toId)?.username ?? '…'
-  const canSend = toId !== '' && (message.trim() !== '' || !drawingEmpty || stickers.placed.length > 0) && !busy
+  const canSend = toId !== '' && (newYear || message.trim() !== '' || !drawingEmpty || stickers.placed.length > 0) && !busy
 
   if (contacts === undefined) return <main className="screen center muted">Loading…</main>
 
@@ -74,17 +106,27 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
         <section className="card center-text">
           <p className="feed-emoji">💌</p>
           <h1>Sent to {sentTo}</h1>
-          <p className="muted">It'll wait in an envelope until they need it most.</p>
+          <p className="muted">
+            {newYear
+              ? 'They can open it as soon as they open Purple Corn.'
+              : "It'll wait in an envelope until they need it most."}
+          </p>
         </section>
+        {newYear && onAddGift && toId !== '' && (
+          <button type="button" className="primary" onClick={() => onAddGift(toId)}>
+            Add a gift for {sentTo} 🎁
+          </button>
+        )}
         <button
           type="button"
-          className="primary"
+          className={newYear && onAddGift ? 'secondary' : 'primary'}
           onClick={() => {
             setSentTo(null)
             setMessage('')
             strokes.current.length = 0
+            stickers.clear()
             redraw()
-            setSide('back')
+            setSide(newYear ? 'front' : 'back')
           }}
         >
           Write another
@@ -182,9 +224,32 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
         ← Back
       </button>
       <section>
-        <h1>Virtual postcard</h1>
-        <p className="muted small">Draw on the front, write on the back, or both.</p>
+        <h1>{newYear ? `New Year ${NEW_YEAR.year} postcard` : 'Virtual postcard'}</h1>
+        <p className="muted small">
+          {newYear
+            ? 'Add stickers to the front or write on the back, if you like. They can open it right away.'
+            : 'Draw on the front, write on the back, or both.'}
+        </p>
       </section>
+
+      {eventOn && !startNewYear && (
+        <div className="chips" role="group" aria-label="Postcard design">
+          <button type="button" className="chip" aria-pressed={!newYear} onClick={() => setNewYear(false)}>
+            🎨 My own drawing
+          </button>
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={newYear}
+            onClick={() => {
+              setNewYear(true)
+              setSide('front')
+            }}
+          >
+            🎆 New Year {NEW_YEAR.year}
+          </button>
+        </div>
+      )}
 
       <label className="field">
         <span>To</span>
@@ -202,7 +267,7 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
 
       <div className="side-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={side === 'front'} onClick={() => setSide('front')}>
-          🎨 Front · Draw
+          {newYear ? '🎆 Front · Stickers' : '🎨 Front · Draw'}
         </button>
         <button type="button" role="tab" aria-selected={side === 'back'} onClick={() => setSide('back')}>
           ✏️ Back · Write
@@ -221,8 +286,14 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
           flipped={side === 'back'}
           front={
             <>
-              <DrawingCanvas store={strokes} color={color} size={size} version={version} onChange={redraw} />
-              {drawingEmpty && <span className="canvas-hint">Draw something here</span>}
+              {newYear ? (
+                <NewYearFront />
+              ) : (
+                <>
+                  <DrawingCanvas store={strokes} color={color} size={size} version={version} onChange={redraw} />
+                  {drawingEmpty && <span className="canvas-hint">Draw something here</span>}
+                </>
+              )}
               <StickerLayer
                 stickers={onSide('front')}
                 size={CARD_STICKER}
@@ -262,7 +333,9 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
       </div>
       <StickerGhost placer={stickers} size={CARD_STICKER + 8} />
 
-      {side === 'front' ? (
+      {side === 'front' && newYear ? (
+        <p className="muted small">Tap the star to add stickers.</p>
+      ) : side === 'front' ? (
         <>
           {tools}
           <button type="button" className="secondary" onClick={() => setFullscreen(true)}>
@@ -282,11 +355,22 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
         disabled={!canSend}
         onClick={async () => {
           if (toId === '') return
+          const placed = stickers.placements().map(({ id, x, y, r, side: s }) => ({
+            id,
+            x,
+            y,
+            r,
+            side: s ?? ('back' as const),
+          }))
+          if (onReady) {
+            onReady({ toId, toName, message: message.trim() || undefined, stickers: placed })
+            return
+          }
           setBusy(true)
           setError(null)
           try {
             let drawingId: Id<'_storage'> | undefined
-            if (strokes.current.length > 0) {
+            if (!newYear && strokes.current.length > 0) {
               const blob = await strokesToBlob(strokes.current)
               if (!blob) throw new Error('drawing')
               const uploadUrl = await generateUploadUrl()
@@ -298,18 +382,12 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
               if (!res.ok) throw new Error('upload')
               drawingId = ((await res.json()) as { storageId: Id<'_storage'> }).storageId
             }
-            const placed = stickers.placements().map(({ id, x, y, r, side: s }) => ({
-              id,
-              x,
-              y,
-              r,
-              side: s ?? 'back',
-            }))
             await send({
               toId,
               message: message.trim() || undefined,
               drawingId,
               stickers: placed,
+              design: newYear ? NEW_YEAR.design : undefined,
             })
             setSentTo(toName)
           } catch {
@@ -319,7 +397,7 @@ export function WritePostcard({ onBack, onOpenBuddies }: { onBack: () => void; o
           }
         }}
       >
-        {busy ? 'Sending…' : `Send to ${toId === '' ? '…' : toName}`}
+        {onReady ? 'Next: add a gift 🎁' : busy ? 'Sending…' : `Send to ${toId === '' ? '…' : toName}`}
       </button>
     </main>
   )
