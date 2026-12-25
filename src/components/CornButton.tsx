@@ -5,8 +5,10 @@ import { api } from '../../convex/_generated/api'
 import { CornIcon } from './CornIcon'
 
 const HOLD_MS = 1500
+/** Without a connection the alert waits instead of failing: say so after this long. */
+const SLOW_MS = 6000
 
-type Sheet = null | 'hint' | 'no-buddy' | 'sent' | 'error'
+type Sheet = null | 'hint' | 'no-buddy' | 'sent' | 'error' | 'waiting'
 
 /**
  * The SOS corn. Hold it for 1.5 s to alert your support buddies.
@@ -25,12 +27,14 @@ export function CornButton({ onOpenBuddies }: { onOpenBuddies: () => void }) {
     setHolding(false)
     setSending(true)
     navigator.vibrate?.([80, 60, 160])
+    const slow = window.setTimeout(() => setSheet('waiting'), SLOW_MS)
     try {
       const result = await trigger()
       setSheet(result.status === 'NO_BUDDY' ? 'no-buddy' : 'sent')
     } catch {
       setSheet('error')
     } finally {
+      window.clearTimeout(slow)
       setSending(false)
     }
   }
@@ -139,6 +143,20 @@ function SosSheet({
             <CrisisLink />
             <button type="button" className="primary" onClick={onOpenBuddies}>
               Open Buddies
+            </button>
+          </>
+        )}
+
+        {kind === 'waiting' && (
+          <>
+            <h2 role="alert">Your alert hasn't gone out yet</h2>
+            <p>
+              There seems to be no connection. It will be sent as soon as there is one, if you keep the app open. Don't
+              wait for it: call your buddy directly if you can.
+            </p>
+            <CrisisLink />
+            <button type="button" className="secondary" onClick={onClose}>
+              Close
             </button>
           </>
         )}
