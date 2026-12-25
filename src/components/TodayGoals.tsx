@@ -2,7 +2,7 @@ import { useMutation, useQuery } from 'convex/react'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { BONUS_KERNELS, nextBonusSquare } from '../../convex/boardSquares'
-import { MAP_DAYS, mapOf } from '../lib/cornMaps'
+import { MAP_DAYS, inSentence, mapOf } from '../lib/cornMaps'
 import { tzOffset } from '../lib/tzOffset'
 
 const MAX_LENGTH = 80
@@ -171,7 +171,7 @@ export function TodayGoals() {
 
       {allDone ? (
         <p className="goals-status">
-          All done for today 🌽 Day {mapOf(square).day} of {MAP_DAYS} on {mapOf(square).name.toLowerCase()}.
+          All done for today 🌽 Day {mapOf(square).day} of {MAP_DAYS} on {inSentence(mapOf(square).name)}.
         </p>
       ) : (
         goals.length > 0 && (
