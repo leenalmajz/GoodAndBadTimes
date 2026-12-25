@@ -3,6 +3,7 @@ import { useMutation, useQuery } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
+import { minuteToTime, timeToMinute } from '../lib/clockTime'
 import { clearDraft } from '../lib/journalDraft'
 import { forgetOpened } from '../lib/useOpened'
 import { currentSubscription, pushSupport, setAlertsWanted, subscribeDevice } from '../lib/push'
@@ -246,17 +247,20 @@ function CheckInReminders() {
   const me = useQuery(api.users.me)
   const setReminders = useMutation(api.users.setCheckInReminders)
   const setJournalReminder = useMutation(api.users.setJournalReminder)
+  const setGoalReminder = useMutation(api.goals.setReminder)
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const on = me?.checkInReminders === true
   const journalOn = me?.journalReminder === true
+  const goals = me?.goalReminder
 
   // Travelled? Keep the reminders on this phone's local time.
   useEffect(() => {
     if (me && me.timeZone !== timeZone) {
       if (on) void setReminders({ on: true, timeZone })
       else if (journalOn) void setJournalReminder({ on: true, timeZone })
+      else if (goals?.on) void setGoalReminder({ on: true, minute: goals.minute, timeZone })
     }
-  }, [me, on, journalOn, timeZone, setReminders, setJournalReminder])
+  }, [me, on, journalOn, goals, timeZone, setReminders, setJournalReminder, setGoalReminder])
 
   return (
     <section className="card">
@@ -289,6 +293,31 @@ function CheckInReminders() {
             <span className="muted small">A notification at 21:00 that opens your journal.</span>
           </span>
         </label>
+        <label className="toggle-row">
+          <input
+            type="checkbox"
+            checked={goals?.on === true}
+            disabled={!goals}
+            onChange={(e) => goals && void setGoalReminder({ on: e.target.checked, minute: goals.minute, timeZone })}
+          />
+          <span>
+            <strong>Remind me of my goals</strong>
+            <span className="muted small">One notification, only on days when a goal is still open.</span>
+          </span>
+        </label>
+        {goals?.on && (
+          <input
+            type="time"
+            className="wake-time-input"
+            step={300}
+            aria-label="Time for the goal reminder"
+            value={minuteToTime(goals.minute)}
+            onChange={(e) => {
+              const minute = timeToMinute(e.target.value)
+              if (minute !== null) void setGoalReminder({ on: true, minute, timeZone })
+            }}
+          />
+        )}
       </div>
     </section>
   )

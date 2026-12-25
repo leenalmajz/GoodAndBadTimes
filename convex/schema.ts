@@ -25,6 +25,13 @@ export default defineSchema({
     ownedAccessories: v.optional(v.array(v.string())),
     // Goals this person has written, most recent first: offered as one-tap goals on later days.
     savedGoals: v.optional(v.array(v.string())),
+    // The same for weekly goals, with how many times a week.
+    savedWeeklyGoals: v.optional(v.array(v.object({ text: v.string(), target: v.number() }))),
+    // A reminder on days with goals still open: its time (minutes after local midnight, kept while off) and the
+    // local date (YYYY-MM-DD) of the last one.
+    goalReminderOn: v.optional(v.literal(true)),
+    goalReminderMinute: v.optional(v.number()),
+    goalRemindedOn: v.optional(v.string()),
     // The app's last Date.getTimezoneOffset() (minutes), for server-side "this week" (e.g. supporting a buddy).
     tzOffset: v.optional(v.number()),
     // Set once they've written their first weekly and daily goals on the Goals page.
@@ -40,7 +47,8 @@ export default defineSchema({
     .index('by_wake_minute', ['wakeMinute'])
     .index('by_wake_up_on', ['wakeUpOn'])
     .index('by_check_in_reminders', ['checkInReminders'])
-    .index('by_journal_reminder', ['journalReminder']),
+    .index('by_journal_reminder', ['journalReminder'])
+    .index('by_goal_reminder_on', ['goalReminderOn']),
 
   moodLogs: defineTable({
     userId: v.id('users'),

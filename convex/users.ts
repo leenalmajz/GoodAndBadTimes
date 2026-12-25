@@ -2,6 +2,7 @@ import { v } from 'convex/values'
 import { components } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
 import { getAuthUserId } from '@convex-dev/auth/server'
+import { DEFAULT_GOAL_REMINDER } from './goals'
 import { characterOf } from './lib'
 
 const CHARACTER_COUNT = 6
@@ -28,6 +29,7 @@ export const me = query({
       hasCharacter: v.boolean(),
       checkInReminders: v.boolean(),
       journalReminder: v.boolean(),
+      goalReminder: v.object({ on: v.boolean(), minute: v.number() }),
       timeZone: v.union(v.string(), v.null()),
       // What the character wears from the store (convex/boardSquares.ts), or null.
       accessory: v.union(v.string(), v.null()),
@@ -46,6 +48,7 @@ export const me = query({
       hasCharacter: user.character !== undefined,
       checkInReminders: user.checkInReminders === true,
       journalReminder: user.journalReminder === true,
+      goalReminder: { on: user.goalReminderOn === true, minute: user.goalReminderMinute ?? DEFAULT_GOAL_REMINDER },
       timeZone: user.timeZone ?? null,
       accessory: user.accessory ?? null,
     }

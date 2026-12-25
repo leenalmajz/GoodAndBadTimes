@@ -211,8 +211,34 @@ function localDateAndMinute(timeZone: string | null, now: Date): { date: string;
   }
 }
 
-/** Send the evening notification within this long after its time, so a late or skipped run still sends it. */
-const EVENING_WINDOW_MINUTES = 30
+/** Send a timed notification within this long after its time, so a late or skipped run still sends it. */
+const WINDOW_MINUTES = 30
+
+/** Every 5 minutes: "some goals are still open", at each person's own time, on days that have any. */
+export const sendGoalReminders = internalAction({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const now = new Date()
+    const targets = await ctx.runQuery(internal.goals.reminderTargets, {})
+    await Promise.all(
+      targets.map(async (t) => {
+        const { date, minute } = localDateAndMinute(t.timeZone, now)
+        const since = minute - t.minute
+        if (t.remindedOn === date || since < 0 || since >= WINDOW_MINUTES) return
+        if (!(await ctx.runMutation(internal.goals.claimReminder, { userId: t.userId, date }))) return
+        await pushToUser(ctx, t.userId, {
+          title: '🌽 Your goals for today',
+          body: 'There is still time for one, if you feel like it 💜',
+          tag: 'goal-reminder',
+          url: '/goals',
+          ttl: 3 * 60 * 60,
+        })
+      }),
+    )
+    return null
+  },
+})
 
 /** Every 5 minutes: "time for your evening routine", at each person's own time. */
 export const sendEveningRoutines = internalAction({
@@ -225,7 +251,7 @@ export const sendEveningRoutines = internalAction({
       targets.map(async (t) => {
         const { date, weekday, minute } = localDateAndMinute(t.timeZone, now)
         const since = minute - t.minute
-        if (!t.days[weekday] || t.remindedOn === date || since < 0 || since >= EVENING_WINDOW_MINUTES) return
+        if (!t.days[weekday] || t.remindedOn === date || since < 0 || since >= WINDOW_MINUTES) return
         if (!(await ctx.runMutation(internal.routines.claimEvening, { userId: t.userId, date }))) return
         await pushToUser(ctx, t.userId, {
           title: '🌙 Time to wind down',
