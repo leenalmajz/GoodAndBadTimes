@@ -1,31 +1,12 @@
 import { useMutation, useQuery } from 'convex/react'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
+import { WEEKDAYS, minuteToTime, timeToMinute } from '../lib/clockTime'
+import { useRoutines } from '../lib/routines'
 import { useNow } from '../lib/useNow'
 
-/** Shown Monday first; stored Sunday first (JS getDay order). */
-const DAYS = [
-  { index: 1, name: 'Monday' },
-  { index: 2, name: 'Tuesday' },
-  { index: 3, name: 'Wednesday' },
-  { index: 4, name: 'Thursday' },
-  { index: 5, name: 'Friday' },
-  { index: 6, name: 'Saturday' },
-  { index: 0, name: 'Sunday' },
-]
 /** A day switched on from "no wake-up" starts at this time. */
 const NEW_DAY_MINUTE = 7 * 60 + 30
-
-function minuteToTime(minute: number) {
-  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
-}
-
-/** "07:32" → 450 (rounded to 5 minutes, the steps the wake-up check runs in). */
-function timeToMinute(value: string): number | null {
-  const [h, m] = value.split(':').map(Number)
-  if (!Number.isFinite(h) || !Number.isFinite(m)) return null
-  return (h * 60 + Math.round(m / 5) * 5) % (24 * 60)
-}
 
 function clock(t: number) {
   return new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
@@ -38,13 +19,14 @@ function everydayTime(times: (number | null)[]) {
 }
 
 /** On the Corn Path, folded by default: how this morning went, and the wake-up time (every day, or per weekday). */
-export function WakeUpCard() {
+export function WakeUpCard({ onStartMorning }: { onStartMorning: () => void }) {
   const schedule = useQuery(api.wakeUp.mySchedule)
   const today = useQuery(api.wakeUp.myToday)
   const setSchedule = useMutation(api.wakeUp.setSchedule)
   const answer = useMutation(api.wakeUp.answer)
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const now = useNow(60_000)
+  const routine = useRoutines()?.morning
   const [open, setOpen] = useState(false)
   // Per-day view: chosen with "Customize days", or already in use when the days differ.
   const [perDay, setPerDay] = useState<boolean | null>(null)
@@ -65,7 +47,7 @@ export function WakeUpCard() {
 
   /** Back to one time for every day: the first day's time that is set (Monday first), else 7:30. */
   const useEveryday = () => {
-    const first = DAYS.map((d) => schedule.times[d.index]).find((t) => t !== null && t !== undefined) ?? NEW_DAY_MINUTE
+    const first = WEEKDAYS.map((d) => schedule.times[d.index]).find((t) => t !== null && t !== undefined) ?? NEW_DAY_MINUTE
     save(true, Array<number>(7).fill(first))
     setPerDay(false)
   }
@@ -118,6 +100,11 @@ export function WakeUpCard() {
       {open && (
         <>
           {status}
+          {(today?.answer === 'on_time' || today?.answer === 'late') && routine?.onToday && !routine.run?.finished && (
+            <button type="button" className="secondary" onClick={onStartMorning}>
+              Start my morning
+            </button>
+          )}
           <label className="toggle-row">
             <input type="checkbox" checked={schedule.on} onChange={(e) => save(e.target.checked)} />
             <span>
@@ -156,7 +143,7 @@ export function WakeUpCard() {
           {schedule.on && showDays && (
             <>
               <ul className="wake-days">
-                {DAYS.map(({ index, name }) => {
+                {WEEKDAYS.map(({ index, name }) => {
                   const minute = schedule.times[index]
                   const on = minute !== null && minute !== undefined
                   return (

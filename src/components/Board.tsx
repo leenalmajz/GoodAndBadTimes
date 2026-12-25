@@ -16,11 +16,13 @@ export function Board({
   onShop,
   onSupport,
   onStudy,
+  onStartMorning,
 }: {
   onBack: () => void
   onShop: () => void
   onSupport: (screen: SupportScreen) => void
   onStudy: () => void
+  onStartMorning: () => void
 }) {
   const offset = tzOffset()
   const state = useQuery(api.board.state, { tzOffset: offset })
@@ -105,7 +107,7 @@ export function Board({
 
           <WeeklyGoals onSupport={onSupport} />
 
-          <WakeUpCard />
+          <WakeUpCard onStartMorning={onStartMorning} />
         </>
       )}
     </main>

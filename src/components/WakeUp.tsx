@@ -2,6 +2,7 @@ import { useMutation, useQuery } from 'convex/react'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { useRoutines } from '../lib/routines'
 import { useNow } from '../lib/useNow'
 import { BedScene } from './BedScene'
 import { CharacterPortrait } from './Characters'
@@ -15,27 +16,54 @@ function joinNames(names: string[]) {
 
 /**
  * "Good morning! Did you wake up?" at my wake time, until I answer. After "Not yet" it comes back 15 minutes later.
- * `forced`: opened from the notification, so show it now.
+ * Once up, it offers the morning routine if that's on today. `forced`: opened from the notification, so show it now.
  */
-export function WakePrompt({ forced, onClose }: { forced: boolean; onClose: () => void }) {
+export function WakePrompt({
+  forced,
+  onClose,
+  onStartMorning,
+}: {
+  forced: boolean
+  onClose: () => void
+  onStartMorning: () => void
+}) {
   const morning = useQuery(api.wakeUp.myMorning)
   const me = useQuery(api.users.me)
   const answer = useMutation(api.wakeUp.answer)
   const now = useNow()
   const [hiddenId, setHiddenId] = useState<Id<'wakeDays'> | null>(null)
   const [goodMorning, setGoodMorning] = useState(false)
+  const routine = useRoutines()?.morning
+  const offerRoutine = routine?.onToday === true && !routine.run?.finished
 
   useEffect(() => {
-    if (!goodMorning) return
+    if (!goodMorning || offerRoutine) return
     const timer = window.setTimeout(() => setGoodMorning(false), 2200)
     return () => window.clearTimeout(timer)
-  }, [goodMorning])
+  }, [goodMorning, offerRoutine])
 
   if (goodMorning) {
     return (
       <div className="gift-overlay wake-overlay" role="dialog" aria-label="Good morning">
         <CharacterPortrait character={me?.character} accessory={me?.accessory} size={160} />
         <p className="gift-overlay-title">Good morning! Have a lovely day ☀️</p>
+        {offerRoutine && (
+          <div className="gift-overlay-actions">
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                setGoodMorning(false)
+                onStartMorning()
+              }}
+            >
+              Start my morning
+            </button>
+            <button type="button" className="secondary" onClick={() => setGoodMorning(false)}>
+              Later
+            </button>
+          </div>
+        )}
       </div>
     )
   }

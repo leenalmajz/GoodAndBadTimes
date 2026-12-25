@@ -21,6 +21,9 @@ import { NewYearSend } from './components/NewYearSend'
 import { OpenPost } from './components/OpenPost'
 import { OpenVoices } from './components/OpenVoices'
 import { type GiftMode, PostReveal } from './components/PostReveal'
+import { Routine } from './components/Routine'
+import { RoutineGoals } from './components/RoutineGoals'
+import { RoutineSettings } from './components/RoutineSettings'
 import { SendGift } from './components/SendGift'
 import { SendHug } from './components/SendHug'
 import { SendSong } from './components/SendSong'
@@ -36,6 +39,7 @@ import { Shop } from './components/Shop'
 import { SignIn } from './components/SignIn'
 import { Toolkit } from './components/Toolkit'
 import { WritePostcard } from './components/WritePostcard'
+import type { RoutineKind } from '../convex/routineSteps'
 import type { Id } from '../convex/_generated/dataModel'
 import { needsSupport } from './emotions'
 
@@ -45,7 +49,7 @@ const MiniGames = lazy(() => import('./components/MiniGames').then((m) => ({ def
 const StudyRoom = lazy(() => import('./components/StudyRoom').then((m) => ({ default: m.StudyRoom })))
 
 type View =
-  | { name: 'checkin' }
+  | { name: 'checkin'; back?: View }
   | { name: 'home' }
   | { name: 'board' }
   | { name: 'shop' }
@@ -57,8 +61,11 @@ type View =
   | { name: 'write-postcard'; back?: View }
   | { name: 'open-voices' }
   | { name: 'voice-message'; back?: View }
-  | { name: 'journal' }
-  | { name: 'breathing' }
+  | { name: 'journal'; back?: View }
+  | { name: 'breathing'; back?: View }
+  | { name: 'routine'; kind: RoutineKind; opened?: string }
+  | { name: 'routine-goals'; kind: RoutineKind; day: number; back: View }
+  | { name: 'routines'; kind: RoutineKind; back: View }
   | { name: 'grounding' }
   | { name: 'mini-games' }
   | { name: 'gifts' }
@@ -127,12 +134,26 @@ function readWakeUp(): boolean {
 }
 const openWakeUp = readWakeUp()
 
+/** The evening notification opens /evening-routine. Read it once at launch, then put the address back to /. */
+function readEveningRoutine(): boolean {
+  if (typeof window === 'undefined' || window.location.pathname !== '/evening-routine') return false
+  window.history.replaceState(null, '', '/')
+  return true
+}
+const openEvening = readEveningRoutine()
+
 // The New Year notification opens /check-in, which is where the app starts anyway: just put the address back.
 if (typeof window !== 'undefined' && window.location.pathname === '/check-in') window.history.replaceState(null, '', '/')
 
 function SignedIn() {
   const [view, setView] = useState<View>(
-    sharedSong !== null ? { name: 'send-song' } : openJournal ? { name: 'journal' } : { name: 'checkin' },
+    sharedSong !== null
+      ? { name: 'send-song' }
+      : openJournal
+        ? { name: 'journal' }
+        : openEvening
+          ? { name: 'routine', kind: 'evening' }
+          : { name: 'checkin' },
   )
   const [saved, setSaved] = useState<Saved | null>(null)
   const [checkedIn, setCheckedIn] = useState(false)
@@ -186,7 +207,11 @@ function SignedIn() {
       <StepReveal />
       <DayResult />
       <SleepyBuddy />
-      <WakePrompt forced={wakeForced} onClose={() => setWakeForced(false)} />
+      <WakePrompt
+        forced={wakeForced}
+        onClose={() => setWakeForced(false)}
+        onStartMorning={() => go({ name: 'routine', kind: 'morning' })}
+      />
       <AppPrompts />
       <NewYearInvite
         active={inviting && view.name === 'home'}
@@ -207,10 +232,14 @@ function SignedIn() {
       screen = (
         <CheckIn
           onDone={(result) => {
+            const { back } = view
+            // Skipped inside a routine: back to it, as if the check-in was never opened.
+            if (back && result === null) return go(back)
             setSaved(result)
             setCheckedIn(true)
             setInviting(result !== null && !needsSupport(result))
-            go({ name: 'home' })
+            // A very hard moment goes to Home, where the help is. The routine keeps its place.
+            go(back && !needsSupport(result) ? back : { name: 'home' })
           }}
         />
       )
@@ -222,6 +251,8 @@ function SignedIn() {
           onPick={(path) => go({ name: 'toolkit', path })}
           onCheckIn={() => go({ name: 'checkin' })}
           onOpenBoard={() => go({ name: 'board' })}
+          onRoutine={(kind) => go({ name: 'routine', kind })}
+          onRoutineSettings={(kind) => go({ name: 'routines', kind, back: { name: 'home' } })}
         />
       )
       break
@@ -232,6 +263,7 @@ function SignedIn() {
           onShop={() => go({ name: 'shop' })}
           onSupport={(name: SupportScreen) => go({ name, back: { name: 'board' } })}
           onStudy={() => go({ name: 'study' })}
+          onStartMorning={() => go({ name: 'routine', kind: 'morning' })}
         />
       )
       break
@@ -288,10 +320,33 @@ function SignedIn() {
       screen = <SendVoiceMessage onBack={() => go(view.back ?? { name: 'toolkit', path: 'give' })} onOpenBuddies={openBuddies} />
       break
     case 'journal':
-      screen = <Journal onBack={() => go({ name: 'toolkit', path: 'self' })} />
+      screen = <Journal onBack={() => go(view.back ?? { name: 'toolkit', path: 'self' })} />
       break
     case 'breathing':
-      screen = <Breathing onBack={() => go({ name: 'toolkit', path: 'self' })} />
+      screen = <Breathing onBack={() => go(view.back ?? { name: 'toolkit', path: 'self' })} />
+      break
+    case 'routine': {
+      const { kind } = view
+      screen = (
+        <Routine
+          key={kind}
+          kind={kind}
+          opened={view.opened}
+          onBack={home}
+          onSettings={() => go({ name: 'routines', kind, back: { name: 'routine', kind } })}
+          onOpenLink={(link, opened, day) => {
+            const back: View = { name: 'routine', kind, opened }
+            go(link === 'goals' ? { name: 'routine-goals', kind, day, back } : { name: link, back })
+          }}
+        />
+      )
+      break
+    }
+    case 'routine-goals':
+      screen = <RoutineGoals kind={view.kind} day={view.day} onBack={() => go(view.back)} />
+      break
+    case 'routines':
+      screen = <RoutineSettings kind={view.kind} onBack={() => go(view.back)} />
       break
     case 'grounding':
       screen = <Grounding onBack={() => go({ name: 'toolkit', path: 'self' })} onBreathe={() => go({ name: 'breathing' })} />

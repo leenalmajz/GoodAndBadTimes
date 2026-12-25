@@ -20,6 +20,11 @@ function audio() {
   return { ctx, master: master! }
 }
 
+/** Call from a tap: browsers only allow sound that a tap has unlocked, and a chime may come much later. */
+export function unlockAudio() {
+  audio()
+}
+
 /** A few seconds of noise to loop: white for rain, "brown" (deeper, softer) for fire. */
 function noiseBuffer(c: AudioContext, brown: boolean) {
   const length = c.sampleRate * 4

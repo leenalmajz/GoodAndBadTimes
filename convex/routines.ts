@@ -174,7 +174,8 @@ const statusView = v.object({
 
 /** Both routines right now: whether they're on today, and how far I am. */
 export const now = query({
-  args: { tzOffset: v.number() },
+  // stamp: changes when a new morning or evening begins, so an app left open asks again.
+  args: { tzOffset: v.number(), stamp: v.optional(v.number()) },
   returns: v.union(v.null(), v.object({ morning: statusView, evening: statusView, suggestTiny: v.boolean() })),
   handler: async (ctx, args) => {
     const me = await requireUser(ctx).catch(() => null)
