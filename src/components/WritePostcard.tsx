@@ -1,10 +1,12 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useConvex, useMutation, useQuery } from 'convex/react'
 import { useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { NEW_YEAR, newYearOn } from '../../convex/newYearEvent'
 import { MAX_STICKERS } from '../../convex/stickers'
 import { strokesToBlob, type Stroke } from '../lib/drawing'
+import { sealJson } from '../lib/seal'
+import { uploadFile } from '../lib/upload'
 import { tzOffset } from '../lib/tzOffset'
 import { useStickerPlacer } from '../lib/useStickerPlacer'
 import { DrawingCanvas } from './DrawingCanvas'
@@ -45,6 +47,7 @@ export function WritePostcard({
   onReady?: (draft: CardDraft) => void
   onAddGift?: (toId: Id<'users'>) => void
 }) {
+  const convex = useConvex()
   const contacts = useQuery(api.postcards.contacts)
   const me = useQuery(api.users.me)
   const generateUploadUrl = useMutation(api.postcards.generateUploadUrl)
@@ -369,22 +372,18 @@ export function WritePostcard({
           setBusy(true)
           setError(null)
           try {
+            // Locked for them, if they've turned their lock on.
+            const publicKey = await convex.query(api.locks.keyFor, { userId: toId })
+            const text = message.trim() || undefined
             let drawingId: Id<'_storage'> | undefined
             if (!newYear && strokes.current.length > 0) {
               const blob = await strokesToBlob(strokes.current)
               if (!blob) throw new Error('drawing')
-              const uploadUrl = await generateUploadUrl()
-              const res = await fetch(uploadUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'image/png' },
-                body: blob,
-              })
-              if (!res.ok) throw new Error('upload')
-              drawingId = ((await res.json()) as { storageId: Id<'_storage'> }).storageId
+              drawingId = await uploadFile(await generateUploadUrl(), blob, 'image/png', publicKey)
             }
             await send({
               toId,
-              message: message.trim() || undefined,
+              ...(publicKey ? { sealed: await sealJson(publicKey, { message: text }) } : { message: text }),
               drawingId,
               stickers: placed,
               design: newYear ? NEW_YEAR.design : undefined,

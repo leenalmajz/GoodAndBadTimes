@@ -2,13 +2,20 @@ import { useMutation, useQuery } from 'convex/react'
 import { useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { useLock } from '../lib/useLock'
 import { DeleteButton } from './DeleteButton'
+import { lockFile, lockText } from '../lib/lockOlder'
+import { LockOlder } from './LockOlder'
+import { UnlockForm } from './PrivateLock'
 import { type Card, Envelope, OPEN_ANIMATION_MS, ReceivedPostcard } from './ReceivedPostcard'
 
 /** Envelopes to swipe between; tap one to open it and read the postcard. */
 export function OpenPost({ onBack, onOpenGift }: { onBack: () => void; onOpenGift: (giftId: Id<'gifts'>) => void }) {
   const inbox = useQuery(api.postcards.inbox)
   const open = useMutation(api.postcards.open)
+  const lockCard = useMutation(api.postcards.lock)
+  const generateUploadUrl = useMutation(api.postcards.generateUploadUrl)
+  const lock = useLock()
   const [active, setActive] = useState(0)
   const [opening, setOpening] = useState<Id<'postcards'> | null>(null)
   const [reading, setReading] = useState<Id<'postcards'> | null>(null)
@@ -125,6 +132,19 @@ export function OpenPost({ onBack, onOpenGift }: { onBack: () => void; onOpenGif
         </div>
       )}
       {error && <p className="error small center-text">{error}</p>}
+      {lock.state === 'closed' && <UnlockForm />}
+      <LockOlder
+        // A New Year card without a message has nothing to lock.
+        items={cards.filter((c) => c.opened && c.sealed === undefined && (c.message || c.drawingUrl))}
+        one="postcard"
+        many="postcards"
+        lock={lock}
+        lockOne={async (c, publicKey, keys) => {
+          const sealed = await lockText({ message: c.message }, publicKey, keys)
+          const drawingId = c.drawingUrl ? await lockFile(c.drawingUrl, await generateUploadUrl(), publicKey) : undefined
+          await lockCard({ postcardId: c._id, sealed, drawingId })
+        }}
+      />
     </main>
   )
 }

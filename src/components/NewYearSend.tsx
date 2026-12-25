@@ -1,9 +1,10 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useConvex, useMutation, useQuery } from 'convex/react'
 import { useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { giftShop } from '../../convex/giftShops'
 import { NEW_YEAR } from '../../convex/newYearEvent'
+import { sealJson } from '../lib/seal'
 import { uploadVoucher } from '../lib/voucher'
 import { NewYearFront } from './NewYearFront'
 import type { NewYearKind } from './NewYearInvite'
@@ -68,6 +69,7 @@ function SendBoth({
   onAddOther: (kind: NewYearKind, toId: Id<'users'>) => void
 }) {
   const me = useQuery(api.users.me)
+  const convex = useConvex()
   const sendBoth = useMutation(api.newYear.sendTogether)
   const sendCard = useMutation(api.postcards.send)
   const sendGift = useMutation(api.gifts.send)
@@ -93,7 +95,12 @@ function SendBoth({
     setBusy(true)
     setError(null)
     try {
-      const content = { message: card.message, stickers: card.stickers }
+      // The card is locked for them, if they've turned their lock on.
+      const publicKey = await convex.query(api.locks.keyFor, { userId: card.toId })
+      const content = {
+        ...(publicKey ? { sealed: await sealJson(publicKey, { message: card.message }) } : { message: card.message }),
+        stickers: card.stickers,
+      }
       if (removed === 'gift') {
         await sendCard({ toId: card.toId, ...content, design: NEW_YEAR.design })
       } else {

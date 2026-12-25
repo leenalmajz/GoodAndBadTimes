@@ -3,12 +3,15 @@ import { useMutation } from 'convex/react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api } from '../../convex/_generated/api'
+import { forgetKeys } from '../lib/lockStore'
 import { currentSubscription } from '../lib/push'
+import { useLock } from '../lib/useLock'
 
 /** "Delete my account": says what goes, and asks for the username to confirm. */
 export function DeleteAccount({ username }: { username: string }) {
   const deleteMine = useMutation(api.account.deleteMine)
   const { signOut } = useAuthActions()
+  const { publicKeys } = useLock()
   const [asking, setAsking] = useState(false)
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
@@ -40,6 +43,7 @@ export function DeleteAccount({ username }: { username: string }) {
     await currentSubscription()
       .then((s) => s?.unsubscribe())
       .catch(() => {})
+    await forgetKeys(publicKeys).catch(() => {})
     await signOut().catch(() => {})
     localStorage.clear()
     window.location.replace('/')

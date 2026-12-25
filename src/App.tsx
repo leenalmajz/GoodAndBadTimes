@@ -20,6 +20,7 @@ import { IdeasAdmin, MyIdeas, WriteIdea, type IdeasScreen } from './components/I
 import { Journal } from './components/Journal'
 import { NewYearInvite, type NewYearKind } from './components/NewYearInvite'
 import { NewYearSend } from './components/NewYearSend'
+import { LockOffer } from './components/PrivateLock'
 import { OpenPost } from './components/OpenPost'
 import { OpenVoices } from './components/OpenVoices'
 import { type GiftMode, PostReveal } from './components/PostReveal'
@@ -250,6 +251,7 @@ function SignedIn() {
           setNewYearAsked(false)
         }}
       />
+      <LockOffer active={view.name === 'home' && saved !== null && !needsSupport(saved)} />
       <RestReminder
         allowed={!NO_REST.includes(view.name)}
         onShow={setResting}

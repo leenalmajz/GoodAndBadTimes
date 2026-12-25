@@ -6,6 +6,7 @@ import { areLinked, characterOf, deleteFile, openState, requireUser, usernameOf 
 import { NEW_YEAR, newYearSendable } from './newYearEvent'
 import { markNewYearSent } from './newYearInvites'
 import { creditSupport } from './weeklyGoals'
+import { checkSealed, isSealedFile } from './sealed'
 import { MAX_STICKERS as MAX_CARD_STICKERS, isValidPlacement } from './stickers'
 
 /** Postcards are for hard days: they open when the latest check-in is "Not doing well" or lower. */
@@ -64,6 +65,8 @@ export const generateUploadUrl = mutation({
 /** What a postcard is made of, for every way of sending one. */
 export const postcardContent = {
   message: v.optional(v.string()),
+  /** Instead of a message, when it's locked for the receiver. The drawing is locked too then. */
+  sealed: v.optional(v.string()),
   drawingId: v.optional(v.id('_storage')),
   stickers: v.optional(v.array(cardSticker)),
   design: v.optional(v.literal(NEW_YEAR.design)),
@@ -74,18 +77,26 @@ type PostcardContent = ObjectType<typeof postcardContent>
 export async function insertPostcard(ctx: MutationCtx, me: Id<'users'>, toId: Id<'users'>, card: PostcardContent) {
   const message = card.message?.trim() || undefined
   const stickers = card.stickers ?? []
+  if (card.sealed !== undefined) {
+    if (message) throw new Error('A locked postcard has no other text')
+    checkSealed(card.sealed, MAX_MESSAGE)
+  }
   if (stickers.length > MAX_CARD_STICKERS || !stickers.every(isValidPlacement)) throw new Error('Invalid stickers')
   if (card.design) {
     if (!newYearSendable(Date.now())) throw new Error('This postcard is no longer available')
     if (card.drawingId) throw new Error('This postcard already has a picture')
-  } else if (!message && !card.drawingId && stickers.length === 0) throw new Error('Write or draw something first')
+  } else if (!message && card.sealed === undefined && !card.drawingId && stickers.length === 0) throw new Error('Write or draw something first')
   if (message && message.length > MAX_MESSAGE) throw new Error('Message is too long')
   if (toId === me || !(await areLinked(ctx, me, toId))) throw new Error('You can only send to your buddies')
 
   if (card.drawingId) {
     const file = await ctx.db.system.get('_storage', card.drawingId)
     const okType = file?.contentType === 'image/png' || file?.contentType === 'image/jpeg'
-    if (!file || !okType || file.size > MAX_DRAWING_BYTES) throw new Error('Drawing could not be attached')
+    const ok =
+      card.sealed !== undefined
+        ? await isSealedFile(ctx, card.drawingId, MAX_DRAWING_BYTES)
+        : file && okType && file.size <= MAX_DRAWING_BYTES
+    if (!ok) throw new Error('Drawing could not be attached')
   }
 
   const recent = await ctx.db
@@ -98,6 +109,7 @@ export async function insertPostcard(ctx: MutationCtx, me: Id<'users'>, toId: Id
     fromId: me,
     toId,
     message,
+    sealed: card.sealed,
     drawingId: card.drawingId,
     stickers: stickers.length > 0 ? stickers : undefined,
     design: card.design,
@@ -148,6 +160,7 @@ export const inbox = query({
         // The gift it was sent with, once the card is open.
         giftId: v.optional(v.id('gifts')),
         message: v.optional(v.string()),
+        sealed: v.optional(v.string()),
         drawingUrl: v.optional(v.string()),
         stickers: v.array(cardSticker),
       }),
@@ -175,6 +188,7 @@ export const inbox = query({
           design: c.design,
           giftId: opened ? c.giftId : undefined,
           message: opened ? c.message : undefined,
+          sealed: opened ? c.sealed : undefined,
           drawingUrl: opened && c.drawingId ? ((await ctx.storage.getUrl(c.drawingId)) ?? undefined) : undefined,
           stickers: opened ? (c.stickers ?? []) : [],
         }
@@ -224,6 +238,26 @@ export const open = mutation({
   },
 })
 
+/** Swap a postcard I've opened for its locked version, made on my phone. The readable one is deleted. */
+export const lock = mutation({
+  args: { postcardId: v.id('postcards'), sealed: v.string(), drawingId: v.optional(v.id('_storage')) },
+  returns: v.null(),
+  handler: async (ctx, { postcardId, sealed, drawingId }) => {
+    const me = await requireUser(ctx)
+    const card = await ctx.db.get('postcards', postcardId)
+    if (!card || card.toId !== me || card.openedAt === undefined || card.deletedAt !== undefined)
+      throw new Error('Postcard not found')
+    if (card.sealed !== undefined) return null
+    // Nothing may get lost on the way: the same drawing, locked.
+    if (!!card.drawingId !== !!drawingId) throw new Error('The drawing is missing')
+    checkSealed(sealed, MAX_MESSAGE)
+    if (drawingId && !(await isSealedFile(ctx, drawingId, MAX_DRAWING_BYTES))) throw new Error('Drawing could not be attached')
+    await ctx.db.patch('postcards', postcardId, { sealed, drawingId, message: undefined })
+    if (card.drawingId) await deleteFile(ctx, card.drawingId)
+    return null
+  },
+})
+
 /** Delete a postcard I've opened, for good. A gift that came with it stays. */
 export const remove = mutation({
   args: { postcardId: v.id('postcards') },
@@ -238,6 +272,7 @@ export const remove = mutation({
     await ctx.db.patch('postcards', card._id, {
       deletedAt: Date.now(),
       message: undefined,
+      sealed: undefined,
       drawingId: undefined,
       stickers: undefined,
       giftId: undefined,

@@ -1,7 +1,8 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useConvex, useMutation, useQuery } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
+import { SEALED_TYPE, sealFile, sealJson } from '../lib/seal'
 
 const PROMPTS = [
   'What do you love most about them?',
@@ -52,6 +53,7 @@ function upload(url: string, blob: Blob, type: string, onProgress: (p: number) =
 }
 
 export function SendVoiceMessage({ onBack, onOpenBuddies }: { onBack: () => void; onOpenBuddies: () => void }) {
+  const convex = useConvex()
   const contacts = useQuery(api.postcards.contacts)
   const generateUploadUrl = useMutation(api.videoMessages.generateUploadUrl)
   const send = useMutation(api.videoMessages.send)
@@ -282,8 +284,15 @@ export function SendVoiceMessage({ onBack, onOpenBuddies }: { onBack: () => void
             setProgress(0)
             try {
               const uploadUrl = await generateUploadUrl()
-              const storageId = await upload(uploadUrl, clip.blob, clip.type, setProgress)
-              await send({ toId, audioId: storageId as Id<'_storage'>, prompt: usedPrompt })
+              // Locked for them, if they've turned their lock on.
+              const publicKey = await convex.query(api.locks.keyFor, { userId: toId })
+              const file = publicKey ? await sealFile(publicKey, clip.blob, clip.type) : clip.blob
+              const storageId = await upload(uploadUrl, file, publicKey ? SEALED_TYPE : clip.type, setProgress)
+              await send({
+                toId,
+                audioId: storageId as Id<'_storage'>,
+                ...(publicKey ? { sealed: await sealJson(publicKey, { prompt: usedPrompt }) } : { prompt: usedPrompt }),
+              })
               setStage('sent')
             } catch {
               setError("Couldn't send it. Check your connection and try again.")

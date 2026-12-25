@@ -2,6 +2,8 @@ import { useMutation } from 'convex/react'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { HARD_EMOTIONS, LIGHTER_EMOTIONS, moodLabel } from '../emotions'
+import { sealJson } from '../lib/seal'
+import { useLock } from '../lib/useLock'
 import { MyMoodPortrait } from './MoodPortrait'
 
 type Category = 'hard' | 'lighter'
@@ -39,6 +41,7 @@ export function CheckIn({ onDone }: { onDone: (saved: Saved | null) => void }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const logMood = useMutation(api.moodLogs.log)
+  const { publicKey } = useLock()
 
   const toggle = (emotion: string) =>
     setSelected((prev) => {
@@ -65,7 +68,13 @@ export function CheckIn({ onDone }: { onDone: (saved: Saved | null) => void }) {
     setError(null)
     const emotions = [...selected]
     try {
-      await logMood({ score, emotions, note: note.trim() || undefined, tzOffset: new Date().getTimezoneOffset() })
+      const text = note.trim()
+      await logMood({
+        score,
+        emotions,
+        ...(text && (publicKey ? { sealedNote: await sealJson(publicKey, { note: text }) } : { note: text })),
+        tzOffset: new Date().getTimezoneOffset(),
+      })
       onDone({ score, emotions })
     } catch {
       setError("Couldn't save your check-in. Check your connection and try again.")

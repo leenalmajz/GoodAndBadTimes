@@ -4,9 +4,11 @@ import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { clearDraft } from '../lib/journalDraft'
+import { forgetOpened } from '../lib/useOpened'
 import { currentSubscription, pushSupport, setAlertsWanted, subscribeDevice } from '../lib/push'
 import { CharacterPortrait } from './Characters'
 import { DeleteAccount } from './DeleteAccount'
+import { PrivacyCard } from './PrivateLock'
 
 type Buddy = NonNullable<FunctionReturnType<typeof api.buddies.overview>>['buddies'][number]
 
@@ -138,6 +140,8 @@ export function Buddies({ onBack }: { onBack: () => void }) {
 
       <CheckInReminders />
 
+      <PrivacyCard />
+
       <section className="card">
         <h2>Account</h2>
         <p className="muted small">
@@ -148,6 +152,7 @@ export function Buddies({ onBack }: { onBack: () => void }) {
           className="secondary"
           onClick={() => {
             clearDraft()
+            forgetOpened()
             void signOut()
           }}
         >

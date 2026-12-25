@@ -7,9 +7,16 @@ import { MAX_STICKERS, isStickerId } from '../../convex/stickers'
 import { strokesToBlob, type Stroke } from '../lib/drawing'
 import { compressPhoto } from '../lib/image'
 import { clearDraft, loadDraft, storeDraft } from '../lib/journalDraft'
+import { sealJson } from '../lib/seal'
+import { uploadFile } from '../lib/upload'
+import { useLock } from '../lib/useLock'
+import { useOpenedFile, useOpenedJson } from '../lib/useOpened'
 import { useStickerPlacer } from '../lib/useStickerPlacer'
 import { CornIcon } from './CornIcon'
 import { DrawingCanvas } from './DrawingCanvas'
+import { lockFile, lockText } from '../lib/lockOlder'
+import { LockOlder } from './LockOlder'
+import { LockSetup, UnlockForm } from './PrivateLock'
 import { Sticker } from './Sticker'
 import { StickerGhost, StickerLayer, StickerTab, StickerTray } from './StickerPlacer'
 
@@ -31,6 +38,10 @@ export function Journal({ onBack }: { onBack: () => void }) {
   const entries = useQuery(api.journal.pages)
   const me = useQuery(api.users.me)
   const remove = useMutation(api.journal.remove)
+  const lockPage = useMutation(api.journal.lock)
+  const generateUploadUrl = useMutation(api.journal.generateUploadUrl)
+  const lock = useLock()
+  const [lockSetup, setLockSetup] = useState(false)
   const [cover, setCover] = useState<'closed' | 'opening' | 'open'>('closed')
   const [index, setIndex] = useState<number | null>(null)
   const [jumpTo, setJumpTo] = useState<Id<'journalEntries'> | null>(null)
@@ -38,7 +49,7 @@ export function Journal({ onBack }: { onBack: () => void }) {
   const [editing, setEditing] = useState(false)
   const swipe = useRef<{ x: number; y: number } | null>(null)
 
-  if (entries === undefined || me === undefined) return <main className="screen center muted">Loading…</main>
+  if (entries === undefined || me === undefined || lock.state === 'loading') return <main className="screen center muted">Loading…</main>
 
   const pages: Page[] = [{ kind: 'intro' }, ...entries.map((entry) => ({ kind: 'entry' as const, entry })), { kind: 'blank' }]
   const lastIndex = pages.length - 1
@@ -60,6 +71,7 @@ export function Journal({ onBack }: { onBack: () => void }) {
     return (
       <JournalEditor
         owner={me?.username ?? ''}
+        publicKey={lock.publicKey}
         onCancel={() => setEditing(false)}
         onSaved={(id) => {
           setJumpTo(id)
@@ -72,6 +84,7 @@ export function Journal({ onBack }: { onBack: () => void }) {
   const renderPage = (i: number) => (
     <JournalPage
       page={pages[i]}
+      keys={lock.keys}
       number={i}
       username={me?.username ?? ''}
       count={entries.length}
@@ -113,6 +126,25 @@ export function Journal({ onBack }: { onBack: () => void }) {
             </span>
           </button>
         </div>
+        {lock.state === 'off' && (
+          <button type="button" className="secondary" onClick={() => setLockSetup(true)}>
+            🔒 Lock my journal, so only I can read it
+          </button>
+        )}
+        {lockSetup && <LockSetup onClose={() => setLockSetup(false)} />}
+        {lock.state === 'closed' && <UnlockForm />}
+        <LockOlder
+          items={entries.filter((e) => e.sealed === undefined)}
+          one="page"
+          many="pages"
+          lock={lock}
+          lockOne={async (e, publicKey, keys) => {
+            const sealed = await lockText({ title: e.title, body: e.body }, publicKey, keys)
+            const drawingId = e.drawingUrl ? await lockFile(e.drawingUrl, await generateUploadUrl(), publicKey) : undefined
+            const photoId = e.photoUrl ? await lockFile(e.photoUrl, await generateUploadUrl(), publicKey) : undefined
+            await lockPage({ entryId: e._id, sealed, drawingId, photoId })
+          }}
+        />
       </main>
     )
   }
@@ -168,6 +200,7 @@ export function Journal({ onBack }: { onBack: () => void }) {
 
 function JournalPage({
   page,
+  keys,
   number,
   username,
   count,
@@ -175,6 +208,7 @@ function JournalPage({
   onDelete,
 }: {
   page: Page
+  keys: CryptoKey[]
   number: number
   username: string
   count: number
@@ -202,7 +236,25 @@ function JournalPage({
       </div>
     )
   }
-  const { entry } = page
+  return <EntryPage entry={page.entry} number={number} keys={keys} onDelete={onDelete} />
+}
+
+function EntryPage({
+  entry,
+  number,
+  keys,
+  onDelete,
+}: {
+  entry: Entry
+  number: number
+  keys: CryptoKey[]
+  onDelete: (id: Id<'journalEntries'>) => void
+}) {
+  const locked = entry.sealed !== undefined
+  const text = useOpenedJson<{ title: string; body: string }>(entry.sealed, keys)
+  const drawing = useOpenedFile(entry.drawingUrl, locked, keys)
+  const photo = useOpenedFile(entry.photoUrl, locked, keys)
+  const { title, body } = !locked ? entry : text.is === 'open' ? text.value : {}
   const legacy = entry.stickers.flatMap((s) => (!('x' in s) && isStickerId(s.id) ? [s.id] : []))
   const placed = entry.stickers.flatMap((s) => ('x' in s ? [s] : []))
   return (
@@ -212,14 +264,21 @@ function JournalPage({
         <span className="page-date">{longDate(entry._creationTime)}</span>
         <span className="page-time">{time(entry._creationTime)}</span>
       </div>
-      {entry.title && <h2 className="page-title">{entry.title}</h2>}
+      {title && <h2 className="page-title">{title}</h2>}
       <div className="page-body" onPointerDown={(e) => e.stopPropagation()}>
-        {entry.body && <p className="page-text">{entry.body}</p>}
-        {entry.drawingUrl && <img className="page-sketch" src={entry.drawingUrl} alt="Sketch" />}
-        {entry.photoUrl && (
+        {text.is === 'locked' && (
+          <p className="locked-note muted">🔒 This page is locked. Close the journal and enter your code to read it.</p>
+        )}
+        {body && <p className="page-text">{body}</p>}
+        {drawing.is === 'open' && drawing.value && <img className="page-sketch" src={drawing.value} alt="Sketch" />}
+        {photo.is === 'open' && photo.value && (
           <figure className="page-photo">
-            <img src={entry.photoUrl} alt="Photo" />
+            <img src={photo.value} alt="Photo" />
           </figure>
+        )}
+        {(drawing.is === 'wait' || photo.is === 'wait') && <p className="muted small">Opening your picture…</p>}
+        {(drawing.is === 'failed' || photo.is === 'failed') && (
+          <p className="muted small">The picture couldn’t be loaded. Check your connection.</p>
         )}
         {legacy.length > 0 && (
           <div className="page-stickers">
@@ -245,10 +304,13 @@ type Media = 'none' | 'sketch' | 'photo'
 
 function JournalEditor({
   owner,
+  publicKey,
   onCancel,
   onSaved,
 }: {
   owner: string
+  /** What to lock this page with, or null while the lock is off. */
+  publicKey: string | null
   onCancel: () => void
   onSaved: (id: Id<'journalEntries'>) => void
 }) {
@@ -314,11 +376,7 @@ function JournalEditor({
     }
   }
 
-  const upload = async (blob: Blob, type: string) => {
-    const res = await fetch(await generateUploadUrl(), { method: 'POST', headers: { 'Content-Type': type }, body: blob })
-    if (!res.ok) throw new Error('upload')
-    return ((await res.json()) as { storageId: Id<'_storage'> }).storageId
-  }
+  const upload = async (blob: Blob, type: string) => uploadFile(await generateUploadUrl(), blob, type, publicKey)
 
   const save = async () => {
     setBusy(true)
@@ -333,7 +391,13 @@ function JournalEditor({
       }
       if (media === 'photo' && photo) photoId = await upload(photo.blob, 'image/jpeg')
       const placements = stickers.placements().map(({ id, x, y, r }) => ({ id, x, y, r }))
-      const id = await add({ title: title.trim() || undefined, body, drawingId, photoId, stickers: placements })
+      const text = { title: title.trim() || undefined, body: body.trim() }
+      const id = await add({
+        ...(publicKey ? { body: '', sealed: await sealJson(publicKey, text) } : text),
+        drawingId,
+        photoId,
+        stickers: placements,
+      })
       clearDraft()
       onSaved(id)
     } catch {

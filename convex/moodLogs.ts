@@ -5,6 +5,7 @@ import { type MutationCtx, mutation, query } from './_generated/server'
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { moodOverTime } from './dailyMood'
 import { lowAlertContacts, usernameOf } from './lib'
+import { checkSealed } from './sealed'
 
 const MAX_EMOTIONS = 30
 const MAX_EMOTION_LENGTH = 40
@@ -25,6 +26,7 @@ const moodLogValidator = v.object({
   score: v.number(),
   emotions: v.array(v.string()),
   note: v.optional(v.string()),
+  sealedNote: v.optional(v.string()),
 })
 
 /** Save a check-in for the signed-in user. */
@@ -33,6 +35,8 @@ export const log = mutation({
     score: v.number(),
     emotions: v.array(v.string()),
     note: v.optional(v.string()),
+    /** The note, locked on my phone, instead of the readable one. */
+    sealedNote: v.optional(v.string()),
     /** The device's Date.getTimezoneOffset(), so "a day" is the user's own day. */
     tzOffset: v.optional(v.number()),
   },
@@ -51,11 +55,14 @@ export const log = mutation({
     const note = args.note?.trim()
     if (note && note.length > MAX_NOTE_LENGTH) throw new Error('Note is too long')
 
+    if (args.sealedNote !== undefined) checkSealed(args.sealedNote, MAX_NOTE_LENGTH)
+
     const id = await ctx.db.insert('moodLogs', {
       userId,
       score: Math.round(args.score),
       emotions,
-      note: note || undefined,
+      note: args.sealedNote === undefined ? note || undefined : undefined,
+      sealedNote: args.sealedNote,
     })
     await maybeAlertHardDays(ctx, userId, args.tzOffset ?? 0)
     return id

@@ -47,6 +47,8 @@ export default defineSchema({
     score: v.number(), // 0 (worst) – 100 (best)
     emotions: v.array(v.string()),
     note: v.optional(v.string()),
+    // The note, locked on their phone instead (convex/locks.ts).
+    sealedNote: v.optional(v.string()),
   }).index('by_user', ['userId']),
 
   // One buddy connection per pair: ownerId sent the request, buddyId accepted it.
@@ -144,6 +146,8 @@ export default defineSchema({
     fromId: v.id('users'),
     toId: v.id('users'),
     message: v.optional(v.string()),
+    // Locked for the receiver on the sender's phone: the message is in here, and the drawing is locked too.
+    sealed: v.optional(v.string()),
     drawingId: v.optional(v.id('_storage')),
     // Stickers placed on either side: x/y in % of the card, r = tilt in degrees.
     stickers: v.optional(
@@ -187,6 +191,8 @@ export default defineSchema({
     videoId: v.id('_storage'), // the recording (voice now; older messages are videos)
     kind: v.optional(v.union(v.literal('video'), v.literal('audio'))),
     prompt: v.optional(v.string()),
+    // Locked for the receiver on the sender's phone: the prompt is in here, and the recording is locked too.
+    sealed: v.optional(v.string()),
     openedAt: v.optional(v.number()),
     // The receiver deleted it: its content is gone, and only this row stays (for the sender's list and limits).
     deletedAt: v.optional(v.number()),
@@ -194,11 +200,20 @@ export default defineSchema({
     .index('by_to', ['toId'])
     .index('by_from', ['fromId']),
 
+  // Public keys, and private keys wrapped with a code only their owner has (convex/locks.ts).
+  locks: defineTable({
+    userId: v.id('users'),
+    publicKey: v.string(),
+    wrapped: v.string(),
+  }).index('by_user', ['userId']),
+
   // Private journal. Only the owner can ever read it.
+  // sealed: the title and text, locked on their phone; then body is empty, and the sketch or photo is locked too.
   journalEntries: defineTable({
     userId: v.id('users'),
     title: v.optional(v.string()),
     body: v.string(),
+    sealed: v.optional(v.string()),
     drawingId: v.optional(v.id('_storage')),
     photoId: v.optional(v.id('_storage')),
     // Older pages store bare sticker ids (shown in a row); newer ones store where each sticker was placed.
