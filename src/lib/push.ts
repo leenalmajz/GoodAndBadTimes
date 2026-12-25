@@ -39,3 +39,24 @@ export async function subscribeDevice(publicKey: string) {
   if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) throw new Error('BAD_SUBSCRIPTION')
   return { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth }
 }
+
+const WANTED_KEY = 'pc-alerts-on-for'
+
+/** Whether this person turned alerts on, on this phone (and not off again). */
+export function alertsWanted(username: string) {
+  try {
+    return localStorage.getItem(WANTED_KEY) === username
+  } catch {
+    return false
+  }
+}
+
+/** null: turned off. */
+export function setAlertsWanted(username: string | null) {
+  try {
+    if (username) localStorage.setItem(WANTED_KEY, username)
+    else localStorage.removeItem(WANTED_KEY)
+  } catch {
+    // Private mode: they just aren't turned back on by themselves.
+  }
+}

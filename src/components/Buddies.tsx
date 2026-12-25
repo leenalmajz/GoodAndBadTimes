@@ -4,7 +4,7 @@ import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { clearDraft } from '../lib/journalDraft'
-import { currentSubscription, pushSupport, subscribeDevice } from '../lib/push'
+import { currentSubscription, pushSupport, setAlertsWanted, subscribeDevice } from '../lib/push'
 import { CharacterPortrait } from './Characters'
 import { DeleteAccount } from './DeleteAccount'
 
@@ -143,10 +143,14 @@ export function Buddies({ onBack }: { onBack: () => void }) {
         <p className="muted small">
           Signed in as <strong>{me?.username ?? '…'}</strong>. Share this username with your buddy so they can add you.
         </p>
-        <button type="button" className="secondary" onClick={() => {
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
             clearDraft()
             void signOut()
-          }}>
+          }}
+        >
           Sign out
         </button>
         {me?.username && <DeleteAccount username={me.username} />}
@@ -232,7 +236,6 @@ function BuddyCard({ buddy: b, onClose }: { buddy: Buddy; onClose: () => void })
   )
 }
 
-/** Lets a buddy turn on push alerts for this phone. */
 /** Optional nudges to check in, morning, afternoon and evening. */
 function CheckInReminders() {
   const me = useQuery(api.users.me)
@@ -286,6 +289,7 @@ function CheckInReminders() {
   )
 }
 
+/** Lets a buddy turn on push alerts for this phone. */
 function AlertsOnThisDevice() {
   const publicKey = useQuery(api.pushStore.publicKey)
   const subscribe = useMutation(api.pushStore.subscribe)
@@ -334,13 +338,20 @@ function AlertsOnThisDevice() {
                 disabled={busy}
                 onClick={async () => {
                   setBusy(true)
-                  const sub = await currentSubscription()
-                  if (sub) {
-                    await unsubscribe({ endpoint: sub.endpoint })
-                    await sub.unsubscribe()
+                  setError(null)
+                  try {
+                    const sub = await currentSubscription()
+                    if (sub) {
+                      await unsubscribe({ endpoint: sub.endpoint })
+                      await sub.unsubscribe()
+                    }
+                    setAlertsWanted(null)
+                    setEndpoint(null)
+                  } catch {
+                    setError("Couldn't turn off alerts. Try again.")
+                  } finally {
+                    setBusy(false)
                   }
-                  setEndpoint(null)
-                  setBusy(false)
                 }}
               >
                 Turn off alerts

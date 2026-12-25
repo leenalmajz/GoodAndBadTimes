@@ -45,6 +45,7 @@ import { WritePostcard } from './components/WritePostcard'
 import type { RoutineKind } from '../convex/routineSteps'
 import type { Id } from '../convex/_generated/dataModel'
 import { needsSupport } from './emotions'
+import { useKeepInTouch } from './lib/useKeepInTouch'
 
 // The puzzle engines are only downloaded when someone opens Mini games.
 const MiniGames = lazy(() => import('./components/MiniGames').then((m) => ({ default: m.MiniGames })))
@@ -193,6 +194,7 @@ function SignedIn() {
       .catch(() => setView({ name: 'checkin' }))
       .finally(() => setQuickSaving(false))
   }, [logMood])
+  useKeepInTouch()
   const me = useQuery(api.users.me)
   const overview = useQuery(api.buddies.overview)
   const pendingRequests = overview?.buddies.filter((b) => b.state === 'incoming').length ?? 0
