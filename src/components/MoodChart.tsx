@@ -1,6 +1,7 @@
 import { useQuery } from 'convex/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
+import { moodOverTime } from '../../convex/dailyMood'
 import { moodLabel } from '../emotions'
 import { MyMoodPortrait } from './MoodPortrait'
 
@@ -14,8 +15,8 @@ const RANGES: { id: Range; label: string }[] = [
   { id: 'month', label: 'Month' },
 ]
 
-/** One dot: a check-in (24 hours) or a day's average (7 days, month). */
-type Point = { at: number; score: number; count: number }
+/** One dot: a check-in (24 hours) or a day's mood over time (7 days, month). */
+type Point = { at: number; score: number }
 
 const HEIGHT = 180
 const PAD = { top: 12, right: 14, bottom: 26, left: 34 }
@@ -59,24 +60,20 @@ function pointLabel(range: Range, p: Point) {
     range === 'day'
       ? new Date(p.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
       : new Date(p.at).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })
-  return { when, mood: moodLabel(p.score), note: p.count > 1 ? `Average of ${p.count} check-ins` : null }
+  return { when, mood: moodLabel(p.score) }
 }
 
-/** Raw check-ins for 24 hours; one averaged dot per day otherwise. */
+/** Raw check-ins for 24 hours; one dot per day otherwise, where a mood that lasted longer counts for more. */
 function toPoints(range: Range, logs: { at: number; score: number }[]): Point[] {
-  if (range === 'day') return logs.map((l) => ({ ...l, count: 1 }))
-  const days = new Map<number, number[]>()
+  if (range === 'day') return logs
+  const days = new Map<number, { at: number; score: number }[]>()
   for (const l of logs) {
     const d = startOfDay(l.at)
-    days.set(d, [...(days.get(d) ?? []), l.score])
+    days.set(d, [...(days.get(d) ?? []), l])
   }
   return [...days.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([d, scores]) => ({
-      at: d + DAY / 2,
-      score: Math.round(scores.reduce((s, x) => s + x, 0) / scores.length),
-      count: scores.length,
-    }))
+    .map(([d, checkIns]) => ({ at: d + DAY / 2, score: Math.round(moodOverTime(checkIns)) }))
 }
 
 /** "14:30", with "Yesterday" in front when the 24-hour list reaches back into yesterday. */
@@ -127,7 +124,11 @@ export function MoodChart() {
     points.length > 1
       ? `${line}L${x(points.at(-1)!.at).toFixed(1)},${y(0)}L${x(points[0].at).toFixed(1)},${y(0)}Z`
       : ''
-  const average = points.length > 0 ? Math.round(points.reduce((s, p) => s + p.score, 0) / points.length) : null
+  // 24 hours: weighted by time, like a day. 7 days and month: every day counts the same.
+  const mostly =
+    points.length === 0
+      ? null
+      : Math.round(range === 'day' ? moodOverTime(points) : points.reduce((s, p) => s + p.score, 0) / points.length)
   const checkIns = logs?.length ?? 0
   const hovered = hover !== null ? points[hover] : null
 
@@ -173,9 +174,9 @@ export function MoodChart() {
       <p className="muted small mood-chart-sub">
         {logs === undefined
           ? 'Loading…'
-          : average === null
+          : mostly === null
             ? 'No check-ins in this time.'
-            : `Mostly ${moodLabel(average).toLowerCase()} · ${checkIns} check-in${checkIns === 1 ? '' : 's'}`}
+            : `Mostly ${moodLabel(mostly).toLowerCase()} · ${checkIns} check-in${checkIns === 1 ? '' : 's'}`}
       </p>
 
       <div className="mood-plot" ref={boxRef}>
@@ -190,9 +191,9 @@ export function MoodChart() {
           height={HEIGHT}
           role="img"
           aria-label={
-            average === null
+            mostly === null
               ? 'Mood chart: no check-ins in this time'
-              : `Mood chart: mostly ${moodLabel(average).toLowerCase()}, ${points.length} points`
+              : `Mood chart: mostly ${moodLabel(mostly).toLowerCase()}, ${points.length} points`
           }
           onPointerMove={(e) => setHover(nearest(e.clientX, e.currentTarget))}
           onPointerDown={(e) => {
@@ -237,10 +238,7 @@ export function MoodChart() {
             <MyMoodPortrait score={hovered.score} size={30} />
             <span>
               <strong>{pointLabel(range, hovered).mood}</strong>
-              <span className="muted small">
-                {pointLabel(range, hovered).when}
-                {pointLabel(range, hovered).note && ` · ${pointLabel(range, hovered).note}`}
-              </span>
+              <span className="muted small">{pointLabel(range, hovered).when}</span>
             </span>
           </div>
         )}
@@ -290,10 +288,7 @@ export function MoodChart() {
             return (
               <tr key={p.at}>
                 <td>{l.when}</td>
-                <td>
-                  {l.mood}
-                  {l.note && ` (${l.note})`}
-                </td>
+                <td>{l.mood}</td>
               </tr>
             )
           })}
