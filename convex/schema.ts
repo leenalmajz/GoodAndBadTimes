@@ -324,9 +324,12 @@ export default defineSchema({
     answer: v.optional(v.union(v.literal('on_time'), v.literal('late'), v.literal('not_yet'))),
     answeredAt: v.optional(v.number()),
     remindAt: v.optional(v.number()),
+    // No answer yet: when the next reminder goes out (every 5 minutes for an hour).
+    nagAt: v.optional(v.number()),
   })
     .index('by_user_and_date', ['userId', 'date'])
-    .index('by_remind_at', ['remindAt']),
+    .index('by_remind_at', ['remindAt'])
+    .index('by_nag_at', ['nagAt']),
 
   // A buddy nudging someone who hasn't woken up yet.
   wakeNudges: defineTable({

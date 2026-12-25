@@ -16,6 +16,14 @@ export const BUDDY_DELAY_MS = 30 * MINUTE
 const BUDDY_WINDOW_MS = 6 * 60 * MINUTE
 /** "Not yet" asks again after this. */
 const ASK_AGAIN_MS = 15 * MINUTE
+/** No answer: remind them this long after the question... */
+const NAG_AFTER_MS = 10 * MINUTE
+/** ...then this often... */
+const NAG_EVERY_MS = 5 * MINUTE
+/** ...for an hour. */
+const NAG_UNTIL_MS = NAG_AFTER_MS + 60 * MINUTE
+/** The check runs every 5 minutes, sometimes a few seconds early: close enough counts. */
+const EARLY_MS = MINUTE
 /** One nudge per buddy in this window. */
 const NUDGE_GAP_MS = 10 * MINUTE
 
@@ -140,6 +148,8 @@ export const answer = mutation({
       answer: args.answer,
       answeredAt: now,
       remindAt: args.answer === 'not_yet' ? now + ASK_AGAIN_MS : undefined,
+      // "Not yet" pauses the reminders; they go on after it asks again.
+      nagAt: undefined,
     })
     // Waking up on time is one of the day's three kernels.
     if (args.answer === 'on_time') {
@@ -277,21 +287,45 @@ export const startMorning = internalMutation({
       .withIndex('by_user_and_date', (q) => q.eq('userId', args.userId).eq('date', args.date))
       .first()
     if (existing) return false
-    await ctx.db.insert('wakeDays', { userId: args.userId, date: args.date, askedAt: Date.now() })
+    const now = Date.now()
+    await ctx.db.insert('wakeDays', { userId: args.userId, date: args.date, askedAt: now, nagAt: now + NAG_AFTER_MS })
     return true
   },
 })
 
-/** Mornings whose "Not yet" is due to be asked again. Clears them so each is asked once. */
+/** The next reminder slot after `now` for a morning (10, 15, … 70 minutes after the question), or undefined when over. */
+function nextNag(askedAt: number, now: number): number | undefined {
+  const steps = Math.floor((now + EARLY_MS - askedAt - NAG_AFTER_MS) / NAG_EVERY_MS) + 1
+  const at = askedAt + NAG_AFTER_MS + Math.max(0, steps) * NAG_EVERY_MS
+  return at <= askedAt + NAG_UNTIL_MS ? at : undefined
+}
+
+/**
+ * Who to ask again now: mornings whose "Not yet" pause is over, and mornings without an answer for a while.
+ * Each one is moved to its next time here, so a late or repeated run never asks twice.
+ */
 export const takeDueReminders = internalMutation({
   args: {},
-  returns: v.array(v.id('users')),
+  returns: v.array(v.object({ userId: v.id('users'), minutes: v.number() })),
   handler: async (ctx) => {
-    const due = await ctx.db
+    const now = Date.now()
+    const paused = await ctx.db
       .query('wakeDays')
-      .withIndex('by_remind_at', (q) => q.gt('remindAt', 0).lte('remindAt', Date.now()))
+      .withIndex('by_remind_at', (q) => q.gt('remindAt', 0).lte('remindAt', now + EARLY_MS))
       .take(200)
-    for (const m of due) await ctx.db.patch('wakeDays', m._id, { remindAt: undefined })
-    return due.map((m) => m.userId)
+    const silent = await ctx.db
+      .query('wakeDays')
+      .withIndex('by_nag_at', (q) => q.gt('nagAt', 0).lte('nagAt', now + EARLY_MS))
+      .take(200)
+    const out = []
+    for (const m of new Map([...paused, ...silent].map((d) => [d._id, d])).values()) {
+      const off = wakeTimesOf(await ctx.db.get('users', m.userId)) === null
+      const over = isUp(m) || off
+      await ctx.db.patch('wakeDays', m._id, { remindAt: undefined, nagAt: over ? undefined : nextNag(m.askedAt, now) })
+      // A reminder that comes far too late (the server was down) is dropped. "Not yet" is always asked again.
+      const late = m.remindAt === undefined && now > m.askedAt + NAG_UNTIL_MS + NAG_EVERY_MS
+      if (!over && !late) out.push({ userId: m.userId, minutes: Math.round((now - m.askedAt) / MINUTE) })
+    }
+    return out
   },
 })

@@ -81,7 +81,11 @@ export const sendSosPush = internalAction({
 async function pushToUser(
   ctx: ActionCtx,
   userId: Id<'users'>,
-  { url = '/', ...notification }: { title: string; body: string; tag: string; url?: string },
+  {
+    url = '/',
+    ttl = 24 * 60 * 60,
+    ...notification
+  }: { title: string; body: string; tag: string; url?: string; /** Seconds it's still worth delivering. */ ttl?: number },
 ) {
   const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env
   if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) return
@@ -92,7 +96,7 @@ async function pushToUser(
     subs.map(async (sub) => {
       try {
         await sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, {
-          TTL: 24 * 60 * 60,
+          TTL: ttl,
           urgency: 'normal',
           vapidDetails: { subject: VAPID_SUBJECT, publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY },
         })
@@ -242,7 +246,18 @@ export const sendNewYearInvites = internalAction({
 /** Ask within this long after the wake time, so a late or skipped run still asks (once). */
 const WAKE_WINDOW_MINUTES = 30
 
-/** Every 5 minutes: ask "Did you wake up?" at each person's wake time for today's weekday, and again after "Not yet". */
+/** Reminders while there's no answer, in turn. */
+const WAKE_REMINDERS = [
+  { title: '🌤️ Still in bed?', body: 'One foot out is a good start. Tap when you’re up 💜' },
+  { title: '⏰ Time to get up', body: 'Sit up, take a sip of water, then tap to say you’re up.' },
+  { title: '🌽 Your corn is waiting for you', body: 'No rush to be cheerful. Just let us know when you’re up.' },
+  { title: '☀️ Did you wake up?', body: 'Open the curtains a little and tap to tell us 💜' },
+]
+
+/**
+ * Every 5 minutes: ask "Did you wake up?" at each person's wake time for today's weekday, again after "Not yet",
+ * and every 5 minutes for an hour while there's no answer.
+ */
 export const sendWakeUps = internalAction({
   args: {},
   returns: v.null(),
@@ -267,7 +282,17 @@ export const sendWakeUps = internalAction({
       }),
     )
     const again = await ctx.runMutation(internal.wakeUp.takeDueReminders, {})
-    await Promise.all([...new Set(again)].map(ask))
+    await Promise.all(
+      again.map((r) =>
+        pushToUser(ctx, r.userId, {
+          ...WAKE_REMINDERS[Math.floor(r.minutes / 5) % WAKE_REMINDERS.length],
+          tag: 'wake-up',
+          url: '/wake-up',
+          // A phone that was off shouldn't get them all at once later.
+          ttl: 5 * 60,
+        }),
+      ),
+    )
     return null
   },
 })
