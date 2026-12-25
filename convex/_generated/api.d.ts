@@ -13,6 +13,7 @@ import type * as board from "../board.js";
 import type * as boardSquares from "../boardSquares.js";
 import type * as buddies from "../buddies.js";
 import type * as crons from "../crons.js";
+import type * as dailyMood from "../dailyMood.js";
 import type * as days from "../days.js";
 import type * as giftShops from "../giftShops.js";
 import type * as gifts from "../gifts.js";
@@ -54,6 +55,7 @@ declare const fullApi: ApiFromModules<{
   boardSquares: typeof boardSquares;
   buddies: typeof buddies;
   crons: typeof crons;
+  dailyMood: typeof dailyMood;
   days: typeof days;
   giftShops: typeof giftShops;
   gifts: typeof gifts;

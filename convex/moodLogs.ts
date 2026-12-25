@@ -3,6 +3,7 @@ import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import { type MutationCtx, mutation, query } from './_generated/server'
 import { getAuthUserId } from '@convex-dev/auth/server'
+import { moodOverTime } from './dailyMood'
 import { lowAlertContacts, usernameOf } from './lib'
 
 const MAX_EMOTIONS = 30
@@ -10,7 +11,7 @@ const MAX_EMOTION_LENGTH = 40
 const MAX_NOTE_LENGTH = 2000
 
 const DAY_MS = 24 * 60 * 60 * 1000
-/** A day whose check-ins average this or lower counts as a hard day ("Not doing well" or lower). */
+/** A day whose mood over time (convex/dailyMood.ts) is this or lower counts as a hard day ("Not doing well" or lower). */
 const HARD_DAY_AT_OR_BELOW = 30
 /** This many hard days in a row, ending today, quietly lets emergency buddies know. */
 const HARD_DAYS_IN_A_ROW = 3
@@ -76,14 +77,14 @@ async function maybeAlertHardDays(ctx: MutationCtx, userId: Id<'users'>, tzOffse
     .query('moodLogs')
     .withIndex('by_user', (q) => q.eq('userId', userId).gte('_creationTime', since))
     .take(200)
-  const days = new Map<number, number[]>()
+  const days = new Map<number, { at: number; score: number }[]>()
   for (const l of logs) {
     const d = dayOf(l._creationTime)
-    days.set(d, [...(days.get(d) ?? []), l.score])
+    days.set(d, [...(days.get(d) ?? []), { at: l._creationTime, score: l.score }])
   }
   for (let d = today - HARD_DAYS_IN_A_ROW + 1; d <= today; d++) {
-    const scores = days.get(d)
-    if (!scores || scores.reduce((a, b) => a + b, 0) / scores.length > HARD_DAY_AT_OR_BELOW) return
+    const checkIns = days.get(d)
+    if (!checkIns || moodOverTime(checkIns) > HARD_DAY_AT_OR_BELOW) return
   }
 
   const last = await ctx.db
