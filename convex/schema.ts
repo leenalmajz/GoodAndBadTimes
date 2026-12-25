@@ -168,13 +168,15 @@ export default defineSchema({
     .index('by_to', ['toId'])
     .index('by_from', ['fromId']),
 
-  // The New Year event, one row per person: when they were last invited (their local date), when the
-  // notification went out, and when they first sent something from it (which ends the invitations).
+  // The New Year event, one row per person: when they were last invited (their local date), when the last
+  // notification went out, when they first sent something from it (which ends the invitations in the app),
+  // and when they said they don't want to (which ends the notifications too).
   newYearInvites: defineTable({
     userId: v.id('users'),
     shownOn: v.optional(v.string()),
     pushedAt: v.optional(v.number()),
     sentAt: v.optional(v.number()),
+    declinedAt: v.optional(v.number()),
   }).index('by_user', ['userId']),
 
   // Recorded or uploaded video messages for one buddy. Revealed when opened.

@@ -6,7 +6,7 @@ import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import { type ActionCtx, env, internalAction } from './_generated/server'
 import { offsetMsOf } from './days'
-import { NEW_YEAR } from './newYearEvent'
+import { NEW_YEAR, newYearSendable } from './newYearEvent'
 
 /** Send the SOS notification to every device of every accepted buddy. */
 export const sendSosPush = internalAction({
@@ -243,30 +243,39 @@ export const sendEveningRoutines = internalAction({
 /** Not later than this local hour: a missed run still sends that day, but not in the night. */
 const NEW_YEAR_LAST_HOUR = 21
 
-/** On January 1: invite people to send a New Year postcard, once each, from 10:00 local time. */
+/**
+ * Until the New Year event ends: invite people to send a postcard, from 10:00 local time, and again every 3 days
+ * until they've sent one or said they don't want to.
+ */
 export const sendNewYearInvites = internalAction({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
     const now = new Date()
-    if (now.getUTCFullYear() !== NEW_YEAR.year) return null
+    if (!newYearSendable(now.getTime())) return null
     const targets = await ctx.runQuery(internal.newYear.pushTargets, {})
     await Promise.all(
       targets.map(async (t) => {
         // No saved time zone: use the offset the app last sent.
-        const local =
+        const localAt = (at: number) =>
           t.timeZone === null && t.tzOffset !== null
-            ? localDateAndMinute('UTC', new Date(now.getTime() - offsetMsOf(t.tzOffset)))
-            : localDateAndMinute(t.timeZone, now)
+            ? localDateAndMinute('UTC', new Date(at - offsetMsOf(t.tzOffset)))
+            : localDateAndMinute(t.timeZone, new Date(at))
+        const local = localAt(now.getTime())
         const hour = Math.floor(local.minute / 60)
-        if (local.date !== NEW_YEAR.pushDay || hour < NEW_YEAR.pushHour || hour > NEW_YEAR_LAST_HOUR) return
+        if (local.date > NEW_YEAR.lastDay || hour < NEW_YEAR.pushHour || hour > NEW_YEAR_LAST_HOUR) return
+        // Whole local days, so each one can come at 10:00 again.
+        const daysSince =
+          t.lastPush === null ? Infinity : (Date.parse(local.date) - Date.parse(localAt(t.lastPush).date)) / 86_400_000
+        if (daysSince < NEW_YEAR.pushEveryDays) return
         // Claimed first, so nobody is ever asked twice.
-        if (!(await ctx.runMutation(internal.newYear.claimPush, { userId: t.userId }))) return
+        if (!(await ctx.runMutation(internal.newYear.claimPush, { userId: t.userId, lastPush: t.lastPush }))) return
         await pushToUser(ctx, t.userId, {
-          title: `🎆 Happy New Year! Send your buddy a postcard for ${NEW_YEAR.year}`,
-          body: 'Tap to check in and make one 💜',
+          title: `🎆 Send your buddy a postcard for ${NEW_YEAR.year}`,
+          body: 'A few kind words for the new year. Tap to make one 💜',
           tag: 'new-year-invite',
-          url: '/check-in',
+          url: '/new-year',
+          ttl: 12 * 60 * 60,
         })
       }),
     )
