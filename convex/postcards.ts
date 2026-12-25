@@ -188,7 +188,7 @@ export const inbox = query({
   },
 })
 
-/** Number of unopened postcards, for the badge. */
+/** Number of unopened postcards. Only for installed apps not updated yet: the badge now uses support.openNow. */
 export const unopenedCount = query({
   args: {},
   returns: v.number(),

@@ -39,10 +39,7 @@ export function Home({
   onCheckIn: () => void
   onOpenBoard: () => void
 }) {
-  const unopenedPostcards = useQuery(api.postcards.unopenedCount) ?? 0
-  const unopenedVideos = useQuery(api.videoMessages.unopenedCount) ?? 0
-  const wrappedGifts = useQuery(api.gifts.unopenedCount) ?? 0
-  const unopened = unopenedPostcards + unopenedVideos + wrappedGifts
+  const openNow = useQuery(api.support.openNow) ?? 0
   const goals = useQuery(api.goals.today, { tzOffset: tzOffset() })
   const morning = useQuery(api.wakeUp.myToday)
   const shop = useQuery(api.kernels.shop)
@@ -103,9 +100,9 @@ export function Home({
         <span>
           <strong>
             Get support
-            {unopened > 0 && (
-              <span className="badge" aria-label={`${unopened} unopened messages`}>
-                {unopened}
+            {openNow > 0 && (
+              <span className="badge" aria-label={`${openNow} to open`}>
+                {openNow}
               </span>
             )}
           </strong>

@@ -13,6 +13,8 @@ export default defineSchema({
     // A reminder to journal at 21:00 local time.
     journalReminder: v.optional(v.boolean()),
     timeZone: v.optional(v.string()),
+    // Admin: the newest idea or reply there when the ideas inbox was last open (its _creationTime).
+    ideasSeenAt: v.optional(v.number()),
     // The Corn Path: the square this person's character stands on (missing = 0, the start)
     // and the outfit it wears (an id from the shop in convex/boardSquares.ts; missing = none).
     boardSquare: v.optional(v.number()),

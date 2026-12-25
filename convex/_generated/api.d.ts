@@ -34,6 +34,7 @@ import type * as pushStore from "../pushStore.js";
 import type * as songs from "../songs.js";
 import type * as sos from "../sos.js";
 import type * as stickers from "../stickers.js";
+import type * as support from "../support.js";
 import type * as users from "../users.js";
 import type * as videoMessages from "../videoMessages.js";
 import type * as videos from "../videos.js";
@@ -74,6 +75,7 @@ declare const fullApi: ApiFromModules<{
   songs: typeof songs;
   sos: typeof sos;
   stickers: typeof stickers;
+  support: typeof support;
   users: typeof users;
   videoMessages: typeof videoMessages;
   videos: typeof videos;

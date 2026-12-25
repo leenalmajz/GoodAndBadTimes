@@ -152,6 +152,42 @@ export const inbox = query({
   },
 })
 
+/** Admin: ideas and replies that came in since the inbox was last open, for the red number. */
+export const newCount = query({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const me = await requireUser(ctx).catch(() => null)
+    if (me === null || !(await isAdmin(ctx, me))) return 0
+    const seenAt = (await ctx.db.get('users', me))?.ideasSeenAt ?? 0
+    const ideas = await ctx.db.query('ideas').order('desc').take(200)
+    let count = 0
+    for (const idea of ideas) {
+      // Never opened since this was added: ideas already read don't count again.
+      if (idea._creationTime > seenAt && (seenAt > 0 || idea.status === 'sent')) {
+        count++
+        continue
+      }
+      const last = (await messagesOf(ctx, idea._id)).at(-1)
+      if (last && !last.fromAdmin && last.at > seenAt) count++
+    }
+    return count
+  },
+})
+
+/** Admin: the inbox is on screen, showing everything up to `at`. */
+export const markSeen = mutation({
+  args: { at: v.number() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const me = await requireAdmin(ctx)
+    const seenAt = (await ctx.db.get('users', me))?.ideasSeenAt ?? 0
+    const at = Math.min(args.at, Date.now())
+    if (at > seenAt) await ctx.db.patch('users', me, { ideasSeenAt: at })
+    return null
+  },
+})
+
 /** Admin: opening the inbox marks new ideas "read". */
 export const markAllRead = mutation({
   args: {},

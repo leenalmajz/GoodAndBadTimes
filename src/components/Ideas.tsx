@@ -33,10 +33,9 @@ function waitingOnMe(idea: { status: Status; messages: Message[] }) {
 export function IdeasBar({ onOpen }: { onOpen: (screen: IdeasScreen) => void }) {
   const mine = useQuery(api.ideas.mine)
   const amAdmin = useQuery(api.ideas.amAdmin)
-  const inbox = useQuery(api.ideas.inbox, amAdmin ? {} : 'skip')
+  const newIdeas = useQuery(api.ideas.newCount, amAdmin ? {} : 'skip') ?? 0
   if (mine === undefined) return null
   const toAnswer = mine.filter(waitingOnMe).length
-  const newIdeas = inbox?.filter((i) => i.status === 'sent' || (i.messages.at(-1) && !i.messages.at(-1)?.fromAdmin)).length ?? 0
 
   return (
     <section className="card ideas-bar">
@@ -251,12 +250,19 @@ export function IdeasAdmin({ onBack }: { onBack: () => void }) {
   const markAllRead = useMutation(api.ideas.markAllRead)
   const setStatus = useMutation(api.ideas.setStatus)
   const adminMessage = useMutation(api.ideas.adminMessage)
+  const markSeen = useMutation(api.ideas.markSeen)
   const unread = ideas?.some((i) => i.status === 'sent') ?? false
+  const newest = Math.max(0, ...(ideas ?? []).flatMap((i) => [i.at, ...i.messages.map((m) => m.at)]))
 
   // Seeing an idea here marks it "read" for whoever wrote it.
   useEffect(() => {
     if (unread) void markAllRead()
   }, [unread, markAllRead])
+
+  // Everything shown here has been seen, also what arrives while it's open: no red number for it any more.
+  useEffect(() => {
+    if (newest > 0) void markSeen({ at: newest })
+  }, [newest, markSeen])
 
   return (
     <main className="screen checkin">
